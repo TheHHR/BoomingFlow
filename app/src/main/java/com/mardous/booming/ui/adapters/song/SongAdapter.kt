@@ -50,6 +50,7 @@ import com.mardous.booming.ui.component.base.MediaEntryViewHolder
 import com.mardous.booming.ui.component.menu.OnClickMenu
 import com.mardous.booming.ui.screen.player.PlayerViewModel
 import com.mardous.booming.util.Preferences
+import com.mardous.booming.util.SwipeToQueueCallback
 import me.zhanghai.android.fastscroll.PopupTextProvider
 import org.koin.androidx.viewmodel.ext.android.getViewModel
 
@@ -136,6 +137,11 @@ open class SongAdapter(
         callback?.songsMenuItemClick(selection, menuItem)
     }
 
+    override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
+        super.onAttachedToRecyclerView(recyclerView)
+        SwipeToQueueCallback.attach(recyclerView)
+    }
+
     override fun getPopupText(view: View, position: Int): CharSequence {
         val song = dataSet.getOrNull(position) ?: return ""
         return when (sortMode?.selectedKey) {
@@ -148,7 +154,7 @@ open class SongAdapter(
         }
     }
 
-    open inner class ViewHolder(view: View) : MediaEntryViewHolder(view) {
+    open inner class ViewHolder(view: View) : MediaEntryViewHolder(view), SwipeToQueueCallback.Target {
         protected open val song: Song?
             get() = dataSet.getOrNull(bindingAdapterPosition)
 
@@ -200,6 +206,16 @@ open class SongAdapter(
             val position = bindingAdapterPosition
             if (position == RecyclerView.NO_POSITION) return false
             return toggleChecked(position)
+        }
+
+        override val canSwipeToQueue: Boolean
+            get() = !isInQuickSelectMode && song?.id?.let { it != -1L } == true
+
+        override fun onSwipeToQueue(playNext: Boolean) {
+            val song = song ?: return
+            val playerViewModel = activity.getViewModel<PlayerViewModel>()
+            if (playNext) playerViewModel.queueNext(song) else playerViewModel.enqueue(song)
+            activity.showToast(if (playNext) R.string.queue_added_next else R.string.queue_added)
         }
 
         init {

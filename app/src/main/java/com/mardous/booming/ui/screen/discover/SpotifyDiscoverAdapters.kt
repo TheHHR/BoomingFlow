@@ -27,6 +27,7 @@ import com.mardous.booming.online.data.spotify.thumbnailUrl
 import com.mardous.booming.online.download.DownloadRegistry
 import com.mardous.booming.ui.component.base.AbsMultiSelectAdapter
 import com.mardous.booming.util.Preferences
+import com.mardous.booming.util.SwipeToQueueCallback
 import coil3.load
 import kotlin.properties.Delegates
 
@@ -129,12 +130,21 @@ class SpotifyTrackAdapter(
         onMultipleItemsAction(menuItem, selection)
     }
 
-    class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
+    inner class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView), SwipeToQueueCallback.Target {
         val image: ShapeableImageView = itemView.findViewById(R.id.image)
         val badge: ShapeableImageView = itemView.findViewById(R.id.badge)
         val title: MaterialTextView = itemView.findViewById(R.id.title)
         val text: MaterialTextView = itemView.findViewById(R.id.text)
         val menu: View = itemView.findViewById(R.id.menu)
+
+        override val canSwipeToQueue: Boolean
+            get() = !isInQuickSelectMode && bindingAdapterPosition != RecyclerView.NO_POSITION
+
+        override fun onSwipeToQueue(playNext: Boolean) {
+            val position = bindingAdapterPosition
+            if (position == RecyclerView.NO_POSITION) return
+            if (playNext) onPlayNext(position) else onAddToQueue(position)
+        }
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -240,6 +250,11 @@ class SpotifyTrackAdapter(
             }
             popup.show()
         }
+    }
+
+    override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
+        super.onAttachedToRecyclerView(recyclerView)
+        SwipeToQueueCallback.attach(recyclerView)
     }
 
     override fun getItemCount(): Int = dataSet.size

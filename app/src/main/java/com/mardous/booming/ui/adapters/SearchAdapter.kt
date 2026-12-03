@@ -63,9 +63,13 @@ import com.mardous.booming.extensions.media.songInfo
 import com.mardous.booming.ui.ISearchCallback
 import com.mardous.booming.ui.component.base.AbsMultiSelectAdapter
 import com.mardous.booming.ui.component.menu.OnClickMenu
+import com.mardous.booming.ui.screen.player.PlayerViewModel
+import com.mardous.booming.util.SwipeToQueueCallback
+import com.mardous.booming.extensions.showToast
+import org.koin.androidx.viewmodel.ext.android.getViewModel
 
 class SearchAdapter(
-    activity: FragmentActivity,
+    private val activity: FragmentActivity,
     private val callback: ISearchCallback? = null,
     private val spotifyCallback: com.mardous.booming.ui.ISpotifySearchCallback? = null
 ) : AbsMultiSelectAdapter<SearchAdapter.ViewHolder, Song>(activity, R.menu.menu_media_selection) {
@@ -310,12 +314,18 @@ class SearchAdapter(
         }
     }
 
+    override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
+        super.onAttachedToRecyclerView(recyclerView)
+        SwipeToQueueCallback.attach(recyclerView)
+    }
+
     override fun getItemCount(): Int {
         return dataSet.size
     }
 
     inner class ViewHolder(itemView: View, private val itemViewType: Int) :
-        RecyclerView.ViewHolder(itemView), View.OnClickListener, View.OnLongClickListener {
+        RecyclerView.ViewHolder(itemView), View.OnClickListener, View.OnLongClickListener,
+        SwipeToQueueCallback.Target {
 
         val image: ImageView? = itemView.findViewById(R.id.image)
         val title: TextView? = itemView.findViewById(R.id.title)
@@ -396,6 +406,25 @@ class SearchAdapter(
                     it.callOnClick()
                     true
                 } ?: false
+            }
+        }
+
+        override val canSwipeToQueue: Boolean
+            get() = !isInQuickSelectMode && (itemViewType == SONG || itemViewType == SPOTIFY_TRACK)
+
+        override fun onSwipeToQueue(playNext: Boolean) {
+            when (val item = dataSet.getOrNull(bindingAdapterPosition)) {
+                is SpotifyTrack -> if (playNext) {
+                    spotifyCallback?.spotifyTrackPlayNext(item)
+                } else {
+                    spotifyCallback?.spotifyTrackEnqueue(item)
+                }
+
+                is Song -> if (item.id != -1L) {
+                    val playerViewModel = activity.getViewModel<PlayerViewModel>()
+                    if (playNext) playerViewModel.queueNext(item) else playerViewModel.enqueue(item)
+                    activity.showToast(if (playNext) R.string.queue_added_next else R.string.queue_added)
+                }
             }
         }
 
