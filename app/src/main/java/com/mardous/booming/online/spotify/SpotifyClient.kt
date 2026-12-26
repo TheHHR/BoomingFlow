@@ -931,19 +931,16 @@ object SpotifyClient {
     suspend fun artistTopTracks(artistId: String, limit: Int = 10): List<SpotifyTrack> {
         val gql = runCatching {
             val vars = buildJsonObject {
-                put("artistUri", "spotify:artist:$artistId")
-                put("locale", "en")
-                put("includePrerelease", false)
+                put("uri", "spotify:artist:$artistId")
+                put("locale", "")
+                put("includePrereleases", false)
             }
             val response = graphqlPost(operationName = "queryArtistOverview", variables = vars)
-            val items = response.obj("data")?.obj("artistOverview")
+            val items = response.obj("data")?.obj("artistUnion")
                 ?.obj("discography")?.obj("topTracks")?.arr("items")
                 ?: return@runCatching emptyList()
             items.mapNotNull { elem ->
-                val trackData = elem.jsonObject.obj("track")?.obj("data")
-                    ?: elem.jsonObject.obj("data")
-                    ?: return@mapNotNull null
-                parseGqlTrack(trackData)
+                elem.jsonObject.obj("track")?.let { parseGqlTrack(it) }
             }.take(limit)
         }.getOrDefault(emptyList())
         if (gql.isNotEmpty()) return gql
@@ -962,6 +959,7 @@ object SpotifyClient {
     }
 
     /** An album's tracks via the getAlbum GQL operation. */
+    // shortcut: one page, and Spotify caps it at 50 tracks; page with offset when longer albums matter.
     suspend fun albumTracks(albumId: String, limit: Int = 50): List<SpotifyTrack> =
         runCatching {
             val vars = buildJsonObject {
@@ -970,14 +968,17 @@ object SpotifyClient {
                 put("limit", limit)
             }
             val response = graphqlPost(operationName = "getAlbum", variables = vars)
-            val items = response.obj("data")?.obj("album")?.obj("tracks")?.arr("items")
+            val albumData = response.obj("data")?.obj("albumUnion")
                 ?: return@runCatching emptyList()
-            items.mapNotNull { elem ->
-                val obj = elem.jsonObject
-                val trackData = obj.obj("track")?.obj("data")
-                    ?: obj.obj("data")
-                    ?: obj
-                parseGqlTrack(trackData)
+            // Album tracks carry no albumOfTrack, so name and cover come from the album itself.
+            val album = SpotifySimpleAlbum(
+                id = albumId,
+                name = albumData.str("name").orEmpty(),
+                images = parseGqlImages(albumData.obj("coverArt")?.arr("sources")),
+                uri = "spotify:album:$albumId",
+            )
+            albumData.obj("tracksV2")?.arr("items").orEmpty().mapNotNull { elem ->
+                elem.jsonObject.obj("track")?.let { parseGqlTrack(it, albumOverride = album) }
             }
         }.getOrDefault(emptyList())
 
