@@ -33,13 +33,13 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -1294,7 +1294,7 @@ private fun ProfileSelectorDialog(
                                                 horizontalAlignment = Alignment.CenterHorizontally,
                                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                                             ) {
-                                                Button(onClick = onImportAutoEqProfile) {
+                                                Button(onClick = onImportAutoEqProfile, shapes = ButtonDefaults.shapes()) {
                                                     Icon(
                                                         painter = painterResource(R.drawable.ic_file_open_24dp),
                                                         contentDescription = null
@@ -1304,7 +1304,7 @@ private fun ProfileSelectorDialog(
                                                 }
                                                 when (autoEqSyncState) {
                                                     is AutoEqSyncState.Success -> {
-                                                        TextButton(onClick = { focusRequester.requestFocus() }) {
+                                                        TextButton(onClick = { focusRequester.requestFocus() }, shapes = ButtonDefaults.shapes()) {
                                                             Icon(
                                                                 painter = painterResource(R.drawable.ic_search_24dp),
                                                                 contentDescription = null
@@ -1315,7 +1315,7 @@ private fun ProfileSelectorDialog(
                                                     }
 
                                                     else -> {
-                                                        TextButton(onClick = onSyncAutoEq) {
+                                                        TextButton(onClick = onSyncAutoEq, shapes = ButtonDefaults.shapes()) {
                                                             Icon(
                                                                 painter = painterResource(R.drawable.ic_restart_alt_24dp),
                                                                 contentDescription = null
@@ -1492,13 +1492,14 @@ private fun ProfileCheckDialog(
         confirmButton = {
             Button(
                 onClick = { onConfirm(selectedProfiles) },
-                enabled = selectedProfiles.isNotEmpty()
+                enabled = selectedProfiles.isNotEmpty(),
+                shapes = ButtonDefaults.shapes()
             ) {
                 Text(confirmButton)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(android.R.string.cancel))
             }
         },
@@ -1603,13 +1604,13 @@ private fun EqualizerProfileItem(
         trailingContent = {
             if (!profile.isCustom) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onEditClick) {
+                    IconButton(onClick = onEditClick, shapes = IconButtonDefaults.shapes()) {
                         Icon(
                             painter = painterResource(R.drawable.ic_edit_24dp),
                             contentDescription = "Edit profile ${profile.getName(LocalContext.current)}"
                         )
                     }
-                    IconButton(onClick = onDeleteClick) {
+                    IconButton(onClick = onDeleteClick, shapes = IconButtonDefaults.shapes()) {
                         Icon(
                             painter = painterResource(R.drawable.ic_delete_24dp),
                             contentDescription = "Delete profile ${profile.getName(LocalContext.current)}"
@@ -1660,7 +1661,7 @@ private fun AutoEqProfileItem(
             )
         },
         trailingContent = {
-            IconButton(onClick = onDeleteClick) {
+            IconButton(onClick = onDeleteClick, shapes = IconButtonDefaults.shapes()) {
                 Icon(
                     painter = painterResource(R.drawable.ic_delete_24dp),
                     contentDescription = "Delete profile ${profile.name}"
@@ -1760,12 +1761,12 @@ private fun EngineSelectorDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onConfirm(selectedMode) }) {
+            Button(onClick = { onConfirm(selectedMode) }, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(android.R.string.ok))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(android.R.string.cancel))
             }
         },
@@ -1864,7 +1865,7 @@ private fun EQValueText(
 
 @Composable
 private fun ResetButton(onClick: () -> Unit) {
-    TextButton(onClick = onClick) {
+    TextButton(onClick = onClick, shapes = ButtonDefaults.shapes()) {
         Icon(
             painter = painterResource(R.drawable.ic_restart_alt_24dp),
             contentDescription = null
@@ -1881,14 +1882,12 @@ private fun SyncProgressIndicator(
 ) {
     if (autoEqSyncState is AutoEqSyncState.Syncing) {
         if (autoEqSyncState.isIndeterminate) {
-            CircularProgressIndicator(
-                strokeWidth = 3.dp,
+            CircularWavyProgressIndicator(
                 modifier = modifier.size(24.dp)
             )
         } else {
-            CircularProgressIndicator(
+            CircularWavyProgressIndicator(
                 progress = { autoEqSyncState.fraction },
-                strokeWidth = 3.dp,
                 modifier = modifier.size(24.dp)
             )
         }

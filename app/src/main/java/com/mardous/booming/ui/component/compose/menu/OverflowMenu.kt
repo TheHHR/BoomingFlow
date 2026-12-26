@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -104,7 +105,8 @@ fun TopAppBarMenu(
                             colors = IconButtonDefaults.filledIconButtonColors(
                                 containerColor = colors.actionContainerColor,
                                 contentColor = colors.actionContentColor
-                            )
+                            ),
+                            shapes = IconButtonDefaults.shapes()
                         ) {
                             Icon(
                                 painter = action.icon,
@@ -112,7 +114,7 @@ fun TopAppBarMenu(
                             )
                         }
                     } else {
-                        IconButton(onClick = action.onClick) {
+                        IconButton(onClick = action.onClick, shapes = IconButtonDefaults.shapes()) {
                             Icon(
                                 painter = action.icon,
                                 contentDescription = action.text
@@ -120,7 +122,7 @@ fun TopAppBarMenu(
                         }
                     }
                 } else {
-                    TextButton(onClick = action.onClick) {
+                    TextButton(onClick = action.onClick, shapes = ButtonDefaults.shapes()) {
                         Text(
                             text = action.text,
                             maxLines = 1,
@@ -168,7 +170,8 @@ fun OverflowMenu(
                     containerColor = colors.overflowContainerColor,
                     contentColor = colors.overflowIconColor
                 ),
-                enabled = enabled
+                enabled = enabled,
+                shapes = IconButtonDefaults.shapes()
             ) {
                 Icon(
                     painter = icon,
@@ -178,7 +181,8 @@ fun OverflowMenu(
         } else {
             IconButton(
                 onClick = { expanded = !expanded },
-                enabled = enabled
+                enabled = enabled,
+                shapes = IconButtonDefaults.shapes()
             ) {
                 Icon(
                     painter = icon,

@@ -41,7 +41,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -219,7 +219,7 @@ class AudioPreviewActivity : ComponentActivity(), MediaController.Listener {
                             .fillMaxWidth()
                             .padding(vertical = 32.dp)
                     ) {
-                        CircularWavyProgressIndicator()
+                        LoadingIndicator()
                     }
                 } else {
                     Column(
@@ -252,7 +252,7 @@ class AudioPreviewActivity : ComponentActivity(), MediaController.Listener {
                             }
 
                             if ((song as? QueueSong)?.isUnindexed == false) {
-                                IconButton(onClick = onOpenFullPlayer) {
+                                IconButton(onClick = onOpenFullPlayer, shapes = IconButtonDefaults.shapes()) {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_open_in_new_24dp),
                                         contentDescription = "Open app"

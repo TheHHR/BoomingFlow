@@ -260,6 +260,7 @@ androidComponents {
 kotlin {
     compilerOptions {
         optIn.add("kotlin.RequiresOptIn")
+        optIn.add("androidx.compose.material3.ExperimentalMaterial3ExpressiveApi")
         freeCompilerArgs.add("-Xannotation-default-target=param-property")
     }
     jvmToolchain(21)

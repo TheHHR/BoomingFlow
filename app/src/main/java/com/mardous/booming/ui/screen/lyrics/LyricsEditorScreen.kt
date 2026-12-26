@@ -50,9 +50,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.selectAll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
@@ -320,13 +321,14 @@ fun LyricsEditorScreen(
                     onClick = {
                         context.openUrl(viewModel.getSearchUrl(song))
                         showManualSearchDialog = false
-                    }
+                    },
+                    shapes = ButtonDefaults.shapes()
                 ) {
                     Text(stringResource(R.string.yes))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showManualSearchDialog = false }) {
+                TextButton(onClick = { showManualSearchDialog = false }, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(R.string.close_action))
                 }
             }
@@ -338,7 +340,7 @@ fun LyricsEditorScreen(
             onDismissRequest = { showNoConnectionDialog = false },
             text = { Text(stringResource(R.string.connection_unavailable)) },
             confirmButton = {
-                Button(onClick = { showNoConnectionDialog = false }) {
+                Button(onClick = { showNoConnectionDialog = false }, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(R.string.close_action))
                 }
             }
@@ -423,7 +425,7 @@ fun LyricsEditorScreen(
             TopAppBar(
                 title = {},
                 navigationIcon = {
-                    IconButton(onClick = onBackClick) {
+                    IconButton(onClick = onBackClick, shapes = IconButtonDefaults.shapes()) {
                         Icon(
                             painter = painterResource(R.drawable.ic_back_24dp),
                             contentDescription = stringResource(R.string.back_action)
@@ -646,13 +648,14 @@ fun LyricsSelectorDialog(
             Button(
                 onClick = {
                     onModeSelected(selectedMode)
-                }
+                },
+                shapes = ButtonDefaults.shapes()
             ) {
                 Text(stringResource(android.R.string.ok))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismissRequest) {
+            TextButton(onClick = onDismissRequest, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(android.R.string.cancel))
             }
         }
@@ -752,13 +755,14 @@ private fun LyricsSearchDialog(
                         selectedProviders
                     )
                 },
-                enabled = !showProviders || selectedProviders.isNotEmpty()
+                enabled = !showProviders || selectedProviders.isNotEmpty(),
+                shapes = ButtonDefaults.shapes()
             ) {
                 Text(stringResource(R.string.continue_action))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismissRequest) {
+            TextButton(onClick = onDismissRequest, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(android.R.string.cancel))
             }
         }
@@ -869,7 +873,7 @@ private fun LyricsEditorHeader(
             }
 
             if (isLoading) {
-                CircularProgressIndicator(Modifier.size(24.dp))
+                CircularWavyProgressIndicator(Modifier.size(24.dp))
             }
         }
     }
@@ -889,7 +893,8 @@ private fun LyricsEditorBottomBar(
     FlexibleBottomAppBar {
         IconButton(
             onClick = onSearchClick,
-            enabled = enabled
+            enabled = enabled,
+            shapes = IconButtonDefaults.shapes()
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_search_24dp),
@@ -898,7 +903,8 @@ private fun LyricsEditorBottomBar(
         }
         IconButton(
             onClick = onDownloadClick,
-            enabled = enabled
+            enabled = enabled,
+            shapes = IconButtonDefaults.shapes()
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_download_24dp),
@@ -920,7 +926,8 @@ private fun LyricsEditorBottomBar(
         }
         IconButton(
             onClick = onPasteClick,
-            enabled = enabled
+            enabled = enabled,
+            shapes = IconButtonDefaults.shapes()
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_content_paste_24dp),

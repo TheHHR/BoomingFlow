@@ -518,7 +518,8 @@ fun QueueScreen(
                             listState.animateScrollToItem(position.current)
                         }
                     },
-                    contentPadding = ButtonDefaults.MediumContentPadding
+                    contentPadding = ButtonDefaults.MediumContentPadding,
+                    shapes = ButtonDefaults.shapes()
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_recenter_24dp),

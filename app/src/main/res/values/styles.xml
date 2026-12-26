@@ -81,7 +81,7 @@
 
     <style name="ModalBottomSheetStyle" parent="Widget.Material3.BottomSheet.Modal">
         <item name="backgroundTint">?colorSurfaceContainer</item>
-        <item name="shapeAppearance">?shapeAppearanceCornerLarge</item>
+        <item name="shapeAppearance">?shapeAppearanceCornerExtraLarge</item>
     </style>
 
     <style name="ModalBottomSheetStyle.EdgeToEdge">

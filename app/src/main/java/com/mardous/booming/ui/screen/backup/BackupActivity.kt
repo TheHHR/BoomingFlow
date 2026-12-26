@@ -46,12 +46,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -213,7 +214,8 @@ class BackupActivity : AbsThemeActivity() {
                         onClick = {
                             showRestartDialog = false
                             activity?.let { App.restart(it) }
-                        }
+                        },
+                        shapes = ButtonDefaults.shapes()
                     ) {
                         Text(text = stringResource(android.R.string.ok))
                     }
@@ -240,7 +242,7 @@ class BackupActivity : AbsThemeActivity() {
                 onDismissRequest = { backupToDelete = null },
                 text = { Text(text = stringResource(R.string.confirm_delete_backup)) },
                 confirmButton = {
-                    Button(onClick = {
+                    Button(shapes = ButtonDefaults.shapes(), onClick = {
                         viewModel.deleteBackup(it)
                         backupToDelete = null
                     }) {
@@ -248,7 +250,7 @@ class BackupActivity : AbsThemeActivity() {
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { backupToDelete = null }) {
+                    TextButton(onClick = { backupToDelete = null }, shapes = ButtonDefaults.shapes()) {
                         Text(text = stringResource(R.string.no))
                     }
                 }
@@ -296,7 +298,7 @@ class BackupActivity : AbsThemeActivity() {
                 when (val currentState = state) {
                     is BackupsState.Loading -> {
                         Box(modifier = Modifier.fillMaxSize()) {
-                            CircularWavyProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                            LoadingIndicator(modifier = Modifier.align(Alignment.Center))
                         }
                     }
 
@@ -305,7 +307,7 @@ class BackupActivity : AbsThemeActivity() {
                             icon = painterResource(R.drawable.ic_folder_off_24dp),
                             title = stringResource(R.string.no_backup_folder_selected),
                             button = {
-                                Button(onClick = { folderPickerLauncher.launch(null) }) {
+                                Button(onClick = { folderPickerLauncher.launch(null) }, shapes = ButtonDefaults.shapes()) {
                                     Text(text = stringResource(R.string.select_backup_folder))
                                 }
                             },
@@ -341,8 +343,7 @@ class BackupActivity : AbsThemeActivity() {
                                             modifier = Modifier.weight(1f)
                                         )
                                         if (currentState.isInBackupOperation) {
-                                            CircularProgressIndicator(
-                                                strokeWidth = 2.dp,
+                                            CircularWavyProgressIndicator(
                                                 modifier = Modifier.size(20.dp)
                                             )
                                         }
@@ -403,13 +404,13 @@ class BackupActivity : AbsThemeActivity() {
             },
             trailingContent = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onShareClick) {
+                    IconButton(onClick = onShareClick, shapes = IconButtonDefaults.shapes()) {
                         Icon(
                             painter = painterResource(R.drawable.ic_share_24dp),
                             contentDescription = stringResource(R.string.share_backup)
                         )
                     }
-                    IconButton(onClick = onDeleteClick) {
+                    IconButton(onClick = onDeleteClick, shapes = IconButtonDefaults.shapes()) {
                         Icon(
                             painter = painterResource(R.drawable.ic_delete_24dp),
                             contentDescription = stringResource(R.string.delete_action)
@@ -472,7 +473,8 @@ class BackupActivity : AbsThemeActivity() {
                 interactionSource = createInteractionSource,
                 contentPadding = ButtonDefaults.ButtonWithIconContentPadding +
                         PaddingValues(vertical = 8.dp),
-                modifier = Modifier.weight(createWeight)
+                modifier = Modifier.weight(createWeight),
+                shapes = ButtonDefaults.shapes()
             ) {
                 Icon(painterResource(R.drawable.ic_add_24dp), null)
                 Spacer(Modifier.width(ButtonDefaults.IconSpacing))
@@ -488,7 +490,8 @@ class BackupActivity : AbsThemeActivity() {
                 interactionSource = importInteractionSource,
                 contentPadding = ButtonDefaults.ButtonWithIconContentPadding +
                         PaddingValues(vertical = 8.dp),
-                modifier = Modifier.weight(importWeight)
+                modifier = Modifier.weight(importWeight),
+                shapes = ButtonDefaults.shapes()
             ) {
                 Icon(painterResource(R.drawable.ic_file_open_24dp), null)
                 Spacer(Modifier.width(ButtonDefaults.IconSpacing))
@@ -595,13 +598,14 @@ class BackupActivity : AbsThemeActivity() {
             confirmButton = {
                 Button(
                     onClick = { onConfirm(selectedContent) },
-                    enabled = selectedContent.isNotEmpty()
+                    enabled = selectedContent.isNotEmpty(),
+                    shapes = ButtonDefaults.shapes()
                 ) {
                     Text(stringResource(android.R.string.ok))
                 }
             },
             dismissButton = {
-                TextButton(onClick = onDismiss) {
+                TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(android.R.string.cancel))
                 }
             },

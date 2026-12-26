@@ -190,7 +190,7 @@
         <item name="android:popupBackground">@drawable/popupmenu_background</item>
     </style>
 
-    <style name="AlertDialogTheme" parent="ThemeOverlay.MaterialComponents.Dialog.Alert">
+    <style name="AlertDialogTheme" parent="ThemeOverlay.Material3Expressive.Dialog.Alert">
         <item name="dialogCornerRadius">@dimen/m3_dialog_corner_size</item>
         <item name="colorBackgroundFloating">?colorSurfaceContainerHigh</item>
         <item name="android:windowAnimationStyle">@style/MaterialAlertDialog.Material3.Animation</item>

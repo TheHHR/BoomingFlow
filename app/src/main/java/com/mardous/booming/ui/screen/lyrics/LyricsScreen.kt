@@ -28,6 +28,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
@@ -336,7 +337,7 @@ private fun LyricsSurface(
             }
 
             is LyricsUiState.Loading -> {
-                CircularWavyProgressIndicator(
+                LoadingIndicator(
                     color = contentColor,
                     modifier = Modifier.align(Alignment.Center)
                 )
@@ -602,12 +603,12 @@ private fun ProviderSwitchDialog(
             // Clear removes the stored (downloaded) lyrics and falls
             // back to embedded tags / .lrc files; disabled when there
             // is nothing stored to remove.
-            TextButton(onClick = onClearStored, enabled = canClearStored) {
+            TextButton(onClick = onClearStored, enabled = canClearStored, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(R.string.clear_action))
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(R.string.action_done))
             }
         }

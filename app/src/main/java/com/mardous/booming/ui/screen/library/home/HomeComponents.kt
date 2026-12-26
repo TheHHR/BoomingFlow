@@ -384,7 +384,7 @@ private fun AlbumCarouselItem(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            FilledIconButton(onClick = onPlayClick) {
+                            FilledIconButton(onClick = onPlayClick, shapes = IconButtonDefaults.shapes()) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_play_24dp),
                                     contentDescription = stringResource(R.string.action_play_x, album.name)

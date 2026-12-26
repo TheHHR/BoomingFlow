@@ -9,6 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
@@ -51,12 +52,12 @@ fun ConfirmDialog(
         },
         text = { Text(message) },
         confirmButton = {
-            Button(onClick = onConfirm) {
+            Button(onClick = onConfirm, shapes = ButtonDefaults.shapes()) {
                 Text(confirmButton)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
                 Text(dismissButton)
             }
         }
@@ -172,13 +173,14 @@ fun InputDialog(
         confirmButton = {
             Button(
                 onClick = { onConfirm(inputState.text.toString()) },
-                enabled = isInputValid
+                enabled = isInputValid,
+                shapes = ButtonDefaults.shapes()
             ) {
                 Text(confirmButton)
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
                 Text(dismissButton)
             }
         }

@@ -65,7 +65,7 @@ fun ProgressIndicatorPreferenceItem(
         },
         trailingContent = {
             if (showIndicator) {
-                CircularProgressIndicator(
+                CircularWavyProgressIndicator(
                     modifier = Modifier
                         .align(Alignment.Center)
                         .size(24.dp)

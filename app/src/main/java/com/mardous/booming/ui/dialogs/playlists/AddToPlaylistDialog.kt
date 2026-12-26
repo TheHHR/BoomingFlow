@@ -45,10 +45,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -206,7 +207,8 @@ class AddToPlaylistDialog : BottomSheetDialogFragment() {
                     Button(
                         onClick = onCreatePlaylistClick,
                         contentPadding = ButtonDefaults.ButtonWithIconContentPadding,
-                        enabled = uiState?.isLoading?.not() ?: false
+                        enabled = uiState?.isLoading?.not() ?: false,
+                        shapes = ButtonDefaults.shapes()
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_playlist_add_24dp),
@@ -238,7 +240,7 @@ class AddToPlaylistDialog : BottomSheetDialogFragment() {
                             },
                             trailingIcon = {
                                 if (searchQuery.isNotEmpty()) {
-                                    IconButton(onClick = { searchQuery = "" }) {
+                                    IconButton(onClick = { searchQuery = "" }, shapes = IconButtonDefaults.shapes()) {
                                         Icon(
                                             painter = painterResource(R.drawable.ic_cancel_24dp),
                                             contentDescription = null
@@ -269,7 +271,7 @@ class AddToPlaylistDialog : BottomSheetDialogFragment() {
                                         .fillMaxWidth()
                                         .padding(top = 72.dp)
                                 ) {
-                                    CircularWavyProgressIndicator()
+                                    LoadingIndicator()
                                 }
                             }
                         }
@@ -368,7 +370,8 @@ class AddToPlaylistDialog : BottomSheetDialogFragment() {
                                 onClick = {
                                     libraryViewModel.addToPlaylists(checkedPlaylists, songs)
                                 },
-                                contentPadding = ButtonDefaults.MediumContentPadding
+                                contentPadding = ButtonDefaults.MediumContentPadding,
+                                shapes = ButtonDefaults.shapes()
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_check_24dp),

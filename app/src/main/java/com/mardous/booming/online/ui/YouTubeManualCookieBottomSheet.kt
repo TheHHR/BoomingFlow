@@ -294,11 +294,11 @@ fun YouTubeManualCookieBottomSheet(
                             modifier = Modifier.padding(end = 4.dp)
                         ) {
                             if (cookieInput.isNotEmpty()) {
-                                IconButton(onClick = { cookieInput = "" }, modifier = Modifier.size(28.dp)) {
+                                IconButton(onClick = { cookieInput = "" }, modifier = Modifier.size(28.dp), shapes = IconButtonDefaults.shapes()) {
                                     Icon(Icons.Default.Clear, contentDescription = "Clear", modifier = Modifier.size(16.dp))
                                 }
                             }
-                            IconButton(onClick = { pasteFromClipboard() }, modifier = Modifier.size(28.dp)) {
+                            IconButton(onClick = { pasteFromClipboard() }, modifier = Modifier.size(28.dp), shapes = IconButtonDefaults.shapes()) {
                                 Icon(Icons.Default.ContentPaste, contentDescription = "Paste", modifier = Modifier.size(16.dp))
                             }
                         }
@@ -427,10 +427,9 @@ fun YouTubeManualCookieBottomSheet(
                     enabled = !isLoading && cookieInput.isNotBlank()
                 ) {
                     if (isLoading) {
-                        CircularProgressIndicator(
+                        CircularWavyProgressIndicator(
                             modifier = Modifier.size(18.dp),
-                            color = Color.White,
-                            strokeWidth = 2.dp
+                            color = Color.White
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Verifying...", fontWeight = FontWeight.Bold)

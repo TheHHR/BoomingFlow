@@ -229,11 +229,11 @@ fun SpotifyManualTokenBottomSheet(
                     trailingIcon = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             if (tokenInput.isNotEmpty()) {
-                                IconButton(onClick = { tokenInput = "" }) {
+                                IconButton(onClick = { tokenInput = "" }, shapes = IconButtonDefaults.shapes()) {
                                     Icon(Icons.Default.Clear, contentDescription = "Clear input", modifier = Modifier.size(18.dp))
                                 }
                             }
-                            IconButton(onClick = { pasteFromClipboard() }) {
+                            IconButton(onClick = { pasteFromClipboard() }, shapes = IconButtonDefaults.shapes()) {
                                 Icon(Icons.Default.ContentPaste, contentDescription = "Paste from clipboard", modifier = Modifier.size(18.dp))
                             }
                         }
@@ -364,7 +364,8 @@ fun SpotifyManualTokenBottomSheet(
                         }
                     },
                     modifier = Modifier.weight(1f),
-                    enabled = !isLoading
+                    enabled = !isLoading,
+                    shapes = ButtonDefaults.shapes()
                 ) {
                     Text("Cancel")
                 }
@@ -395,13 +396,13 @@ fun SpotifyManualTokenBottomSheet(
                         }
                     },
                     modifier = Modifier.weight(1.5f),
-                    enabled = !isLoading && tokenInput.isNotBlank()
+                    enabled = !isLoading && tokenInput.isNotBlank(),
+                    shapes = ButtonDefaults.shapes()
                 ) {
                     if (isLoading) {
-                        CircularProgressIndicator(
+                        CircularWavyProgressIndicator(
                             modifier = Modifier.size(18.dp),
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            strokeWidth = 2.dp
+                            color = MaterialTheme.colorScheme.onPrimary
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Verifying...")

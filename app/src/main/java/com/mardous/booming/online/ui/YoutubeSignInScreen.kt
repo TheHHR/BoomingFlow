@@ -28,13 +28,15 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -130,13 +132,14 @@ fun YoutubeSignInScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateUp) {
+                    IconButton(onClick = onNavigateUp, shapes = IconButtonDefaults.shapes()) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
                 actions = {
                     IconButton(
-                        onClick = { showManualCookieSheet = true }
+                        onClick = { showManualCookieSheet = true },
+                        shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(Icons.Default.Key, contentDescription = "Manual Cookie Login", tint = youtubeRed)
                     }
@@ -144,7 +147,8 @@ fun YoutubeSignInScreen(
                         onClick = {
                             errorMessage = null
                             webViewRef?.reload()
-                        }
+                        },
+                        shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(Icons.Default.Refresh, contentDescription = "Reload Page")
                     }
@@ -156,7 +160,8 @@ fun YoutubeSignInScreen(
                             CookieManager.getInstance().removeAllCookies(null)
                             webViewRef?.loadUrl("https://accounts.google.com/ServiceLogin?service=youtube&passive=true&continue=https://music.youtube.com/")
                             OnlineToast.show("Cookies cleared. Refreshing login...")
-                        }
+                        },
+                        shapes = IconButtonDefaults.shapes()
                     ) {
                         Icon(Icons.Default.Delete, contentDescription = "Clear Session")
                     }
@@ -175,14 +180,14 @@ fun YoutubeSignInScreen(
         ) {
             // Animated Web Load Progress Bar
             if (webProgress in 1..99 && !isLoading) {
-                LinearProgressIndicator(
+                LinearWavyProgressIndicator(
                     progress = { animatedProgress },
                     modifier = Modifier.fillMaxWidth(),
                     color = youtubeRed,
                     trackColor = youtubeRed.copy(alpha = 0.2f)
                 )
             } else if (isLoading) {
-                LinearProgressIndicator(
+                LinearWavyProgressIndicator(
                     modifier = Modifier.fillMaxWidth(),
                     color = youtubeRed,
                     trackColor = youtubeRed.copy(alpha = 0.2f)
@@ -304,7 +309,7 @@ fun YoutubeSignInScreen(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(16.dp)
                             ) {
-                                CircularProgressIndicator(color = youtubeRed)
+                                LoadingIndicator(color = youtubeRed)
                                 Text(
                                     "Signing In to YouTube...",
                                     style = MaterialTheme.typography.titleMedium,
@@ -357,7 +362,8 @@ fun YoutubeSignInScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     OutlinedButton(
-                                        onClick = { errorMessage = null }
+                                        onClick = { errorMessage = null },
+                                        shapes = ButtonDefaults.shapes()
                                     ) {
                                         Text("Dismiss")
                                     }
@@ -367,7 +373,8 @@ fun YoutubeSignInScreen(
                                             hasSubmittedCookies = false
                                             isLoading = false
                                             webViewRef?.reload()
-                                        }
+                                        },
+                                        shapes = ButtonDefaults.shapes()
                                     ) {
                                         Text("Retry")
                                     }

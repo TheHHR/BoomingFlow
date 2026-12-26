@@ -19,9 +19,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularWavyProgressIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -164,7 +165,7 @@ class ScrobblingServiceLoginFragment : BottomSheetDialogFragment() {
                                 modifier = Modifier.fillMaxWidth()
                             )
 
-                            Button(onClick = { viewModel.logoutFromService(service) }) {
+                            Button(onClick = { viewModel.logoutFromService(service) }, shapes = ButtonDefaults.shapes()) {
                                 Text(stringResource(R.string.logout_action))
                             }
                         }
@@ -177,7 +178,7 @@ class ScrobblingServiceLoginFragment : BottomSheetDialogFragment() {
                                 .fillMaxWidth()
                                 .padding(horizontal = 24.dp, vertical = 48.dp)
                         ) {
-                            CircularWavyProgressIndicator()
+                            LoadingIndicator()
                         }
                     }
                 }
@@ -239,7 +240,7 @@ class ScrobblingServiceLoginFragment : BottomSheetDialogFragment() {
                     } else {
                         painterResource(R.drawable.ic_visibility_24dp)
                     }
-                    IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                    IconButton(onClick = { passwordVisible = !passwordVisible }, shapes = IconButtonDefaults.shapes()) {
                         Icon(
                             painter = icon,
                             contentDescription = stringResource(R.string.lastfm_login_toggle_password_visibility)
@@ -329,7 +330,7 @@ class ScrobblingServiceLoginFragment : BottomSheetDialogFragment() {
                     } else {
                         painterResource(R.drawable.ic_visibility_24dp)
                     }
-                    IconButton(onClick = { tokenVisible = !tokenVisible }) {
+                    IconButton(onClick = { tokenVisible = !tokenVisible }, shapes = IconButtonDefaults.shapes()) {
                         Icon(
                             painter = icon,
                             contentDescription = stringResource(R.string.listenbrainz_toggle_token_visibility)

@@ -27,11 +27,10 @@
 
         <com.google.android.material.progressindicator.LinearProgressIndicator
             android:id="@+id/progress"
+            style="@style/Widget.Material3Expressive.LinearProgressIndicator.Wavy"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            app:trackCornerRadius="2dp"
-            app:trackThickness="4dp"/>
+            android:layout_marginTop="6dp"/>
 
     </LinearLayout>
 
@@ -43,13 +42,14 @@
         android:textColor="?android:attr/textColorSecondary"
         tools:text="42%"/>
 
-    <ImageButton
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/delete"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
+        style="?materialIconButtonStyle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
         android:layout_marginStart="4dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:src="@drawable/ic_delete_24dp"
+        android:contentDescription="@string/delete_action"
+        app:icon="@drawable/ic_delete_24dp"
         android:visibility="gone"
         tools:visibility="visible"/>
 

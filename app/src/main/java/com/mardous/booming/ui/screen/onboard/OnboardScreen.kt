@@ -64,9 +64,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
@@ -699,7 +700,8 @@ private fun RestoreBackupButton(onClick: () -> Unit) {
     if (LocalConfiguration.current.isLandscape) {
         FilledTonalIconButton(
             onClick = onClick,
-            modifier = Modifier.size(IconButtonDefaults.mediumContainerSize())
+            modifier = Modifier.size(IconButtonDefaults.mediumContainerSize()),
+            shapes = IconButtonDefaults.shapes()
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_settings_backup_restore_24dp),
@@ -708,7 +710,7 @@ private fun RestoreBackupButton(onClick: () -> Unit) {
             )
         }
     } else {
-        FilledTonalButton(onClick = onClick) {
+        FilledTonalButton(onClick = onClick, shapes = ButtonDefaults.shapes()) {
             Text(stringResource(R.string.restore_from_backup))
         }
     }
@@ -719,13 +721,17 @@ private fun MinDurationSlider() {
     var draggedDuration by remember {
         mutableFloatStateOf(Preferences.minimumSongDuration.toFloat())
     }
+    val sliderState = rememberSliderState(value = draggedDuration, trackRange = 0f..120f)
     Row(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Slider(
-            state = rememberSliderState(value = draggedDuration, trackRange = 0f..120f),
-            onValueChange = { draggedDuration = it },
+            state = sliderState,
+            onValueChange = {
+                draggedDuration = it
+                sliderState.value = it
+            },
             onValueChangeFinished = {
                 val seconds = draggedDuration.roundToInt()
                 if (seconds != Preferences.minimumSongDuration) {
@@ -753,7 +759,7 @@ private fun RestoreDialog(state: RestoreState, onRestart: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    CircularProgressIndicator()
+                    LoadingIndicator()
                     Text(text = stringResource(R.string.restoring_data))
                 }
             },
@@ -765,7 +771,7 @@ private fun RestoreDialog(state: RestoreState, onRestart: () -> Unit) {
             title = { Text(text = stringResource(R.string.data_restored_successfully)) },
             text = { Text(text = stringResource(R.string.restart_app_message)) },
             confirmButton = {
-                TextButton(onClick = onRestart) {
+                TextButton(onClick = onRestart, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(android.R.string.ok))
                 }
             }
@@ -795,7 +801,7 @@ private fun LanguagePickerDialog(
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(android.R.string.cancel))
             }
         }
@@ -1004,7 +1010,8 @@ private fun ContinueButton(
         FilledIconButton(
             onClick = onClick,
             enabled = enabled,
-            modifier = modifier.size(IconButtonDefaults.largeContainerSize())
+            modifier = modifier.size(IconButtonDefaults.largeContainerSize()),
+            shapes = IconButtonDefaults.shapes()
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_arrow_forward_24dp),
@@ -1039,7 +1046,7 @@ private fun ContinueButton(
 
 @Composable
 private fun BackButton(onClick: () -> Unit) {
-    IconButton(onClick = onClick) {
+    IconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) {
         Icon(
             painter = painterResource(R.drawable.ic_back_24dp),
             contentDescription = stringResource(R.string.back_action),

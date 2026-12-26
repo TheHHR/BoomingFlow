@@ -57,7 +57,7 @@ fun CollapsibleAppBarScaffold(
     snackbarHost: @Composable () -> Unit = {},
     showNavigationButton: Boolean = true,
     navigationButton: @Composable () -> Unit = {
-        IconButton(onClick = onBackClick) {
+        IconButton(onClick = onBackClick, shapes = IconButtonDefaults.shapes()) {
             Icon(
                 painter = painterResource(R.drawable.ic_back_24dp),
                 contentDescription = stringResource(R.string.back_action)
@@ -176,7 +176,8 @@ fun TopAppBarFilledIconButton(
         colors = IconButtonDefaults.filledIconButtonColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
-        modifier = modifier
+        modifier = modifier,
+        shapes = IconButtonDefaults.shapes()
     ) {
         Icon(
             painter = icon,

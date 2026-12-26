@@ -37,6 +37,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -207,7 +209,8 @@ class SongDetailFragment : BottomSheetDialogFragment() {
                         FilledTonalButton(
                             onClick = onLyricsEditorClick,
                             enabled = uiState.isLoading.not(),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            shapes = ButtonDefaults.shapes()
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_lyrics_outline_24dp),
@@ -221,7 +224,8 @@ class SongDetailFragment : BottomSheetDialogFragment() {
                         Button(
                             onClick = onTagEditorClick,
                             enabled = uiState.isLoading.not(),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier.weight(1f),
+                            shapes = ButtonDefaults.shapes()
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_edit_24dp),
@@ -351,7 +355,8 @@ class SongDetailFragment : BottomSheetDialogFragment() {
             titleEndContent = {
                 IconButton(
                     onClick = onResetPlaybackStacks,
-                    modifier = Modifier.size(30.dp)
+                    modifier = Modifier.size(30.dp),
+                    shapes = IconButtonDefaults.shapes()
                 ) {
                     Icon(painterResource(R.drawable.ic_restart_alt_24dp), contentDescription = null)
                 }
