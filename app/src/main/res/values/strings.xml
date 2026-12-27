@@ -1026,7 +1026,7 @@
     <string name="yt_stream_test_summary">Smoke-test YouTube streaming playback (temporary entry)</string>
     <string name="discover_label">Discover</string>
     <string name="discover_connect_title">Explore your Spotify</string>
-    <string name="discover_connect_summary">Connect Spotify to browse your personalized home feed. Tracks stream via YouTube Music.</string>
+    <string name="discover_connect_summary">Connect Spotify for your own home page and playlists. Songs stream via YouTube Music.</string>
     <string name="discover_connect_button">Connect Spotify</string>
     <string name="discover_error">Couldn\'t load your Spotify home feed</string>
     <string name="discover_empty_home">Nothing to show here yet</string>
@@ -1074,7 +1074,6 @@
     <string name="download_state_done">Done</string>
     <string name="download_state_failed">Failed</string>
     <string name="download_failed_track">Couldn\'t download "%1$s"</string>
-    <string name="spotify_artist_subtitle">Top tracks • Spotify</string>
     <string name="spotify_album_subtitle">Spotify Album</string>
     <string name="download_started_label">Download</string>
     <string name="network_downloads_title">Downloads</string>
@@ -1084,6 +1083,23 @@
     <string name="show_spotify_library_in_playlists_title">Show Spotify library in Playlists tab</string>
     <string name="show_spotify_library_in_playlists_summary">When off, the Playlists tab shows only local playlists and your Spotify library appears on the Discover tab</string>
     <string name="spotify_library_shelf_title">Your Spotify library</string>
+    <string name="like_on_spotify_title">Like on Spotify too</string>
+    <string name="like_on_spotify_summary">Adding a Spotify song to Favorites, or removing it, does the same on your Spotify account. Spotify may close accounts that are used with unofficial apps.</string>
+    <string name="like_on_spotify_failed">Couldn\'t change the like on Spotify</string>
+    <string name="discover_chip_all">All</string>
+    <string name="spotify_popular_title">Popular</string>
+    <string name="spotify_popular_show_all">Show all</string>
+    <string name="spotify_popular_show_less">Show less</string>
+    <string name="spotify_singles_title">Singles and EPs</string>
+    <string name="spotify_compilations_title">Compilations</string>
+    <string name="spotify_related_title">Fans also like</string>
+    <string name="spotify_appears_on_title">Appears on</string>
+    <string name="spotify_verified_artist">Verified artist</string>
+    <string name="spotify_artist_error">Couldn\'t load this artist</string>
+    <plurals name="spotify_monthly_listeners">
+        <item quantity="one">%s monthly listener</item>
+        <item quantity="other">%s monthly listeners</item>
+    </plurals>
     <plurals name="auto_download_playlists_count">
         <item quantity="one">%d playlist set to auto download</item>
         <item quantity="other">%d playlists set to auto download</item>

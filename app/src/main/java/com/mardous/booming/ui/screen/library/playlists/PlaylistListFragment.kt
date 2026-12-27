@@ -245,10 +245,10 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<RecyclerView.
         yourHeaderAdapter = SectionHeaderAdapter(getString(R.string.playlists_section_your))
         likedHeaderAdapter = SectionHeaderAdapter(getString(R.string.liked_songs_label))
         likedRowAdapter = LikedSongsRowAdapter { openLikedSongs() }
-        spotifyCardAdapter = SpotifyCardAdapter { playlistId ->
+        spotifyCardAdapter = SpotifyCardAdapter { playlist ->
             findNavController().navigate(
                 R.id.nav_spotify_playlist,
-                spotifyPlaylistArgs(playlistId)
+                spotifyPlaylistArgs(playlist.id)
             )
         }
         spotifyCardAdapter?.dataSet = mapToCards(spotifyPlaylists)

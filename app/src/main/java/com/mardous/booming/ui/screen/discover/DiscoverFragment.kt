@@ -13,10 +13,13 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.mardous.booming.R
 import com.mardous.booming.databinding.FragmentDiscoverBinding
+import com.mardous.booming.databinding.ItemSpotifyConnectBinding
 import com.mardous.booming.extensions.launchAndRepeatWithViewLifecycle
 import com.mardous.booming.extensions.collectPlayerAccent
 import com.mardous.booming.extensions.resources.applyPlayerAccent
 import com.mardous.booming.extensions.navigation.spotifyPlaylistArgs
+import com.mardous.booming.online.data.spotify.SpotifyAlbum
+import com.mardous.booming.online.data.spotify.SpotifyArtist
 import com.mardous.booming.online.data.spotify.SpotifyHomeItem
 import com.mardous.booming.online.data.spotify.SpotifyPlaylist
 import com.mardous.booming.online.data.spotify.SpotifyPrefs
@@ -55,6 +58,9 @@ class DiscoverFragment : AbsMainActivityFragment(R.layout.fragment_discover), IS
     private var likedTotal: Int? = null
     private var spotifyConnected = false
 
+    /** What the list was made of last. */
+    private var shown: List<Any?>? = null
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentDiscoverBinding.bind(view)
@@ -70,10 +76,6 @@ class DiscoverFragment : AbsMainActivityFragment(R.layout.fragment_discover), IS
             binding.recyclerView.updatePadding(bottom = it.getWithSpace())
         }
 
-        binding.connectButton.setOnClickListener {
-            StreamingLoginDialogFragment.create(StreamingService.Spotify, StreamingLoginMode.WebView)
-                .show(childFragmentManager, "spotify_connect")
-        }
         binding.retryButton.setOnClickListener { discoverViewModel.load(force = true) }
         collectPlayerAccent { accent ->
             binding.retryButton.applyPlayerAccent(accent)
@@ -112,6 +114,9 @@ class DiscoverFragment : AbsMainActivityFragment(R.layout.fragment_discover), IS
                     }
             }
             launch {
+                discoverViewModel.facet.collect { render(discoverViewModel.uiState.value) }
+            }
+            launch {
                 sectionsViewModel.likedTotal.collect { total ->
                     likedTotal = total
                     render(discoverViewModel.uiState.value)
@@ -127,57 +132,78 @@ class DiscoverFragment : AbsMainActivityFragment(R.layout.fragment_discover), IS
     }
 
     private fun render(state: DiscoverUiState) {
-        binding.progress.isVisible = false
-        binding.connectContainer.isVisible = false
-        binding.errorContainer.isVisible = false
-        binding.recyclerView.isVisible = false
-        binding.stateContainer.isVisible = true
-
-        // The connect card takes over when there is no session: the
-        // library shelf requires one just like the home feed.
-        if (state == DiscoverUiState.NotConnected) {
-            binding.connectContainer.isVisible = true
-            return
-        }
-
-        // The Spotify library lives on Discover ("Show Spotify library in
-        // Playlists tab" off): its shelf renders from the cache while the
-        // home feed loads, and feed errors never blank the library out.
         val libraryShelf = libraryShelfAdapter()
-        if (libraryShelf != null) {
-            binding.stateContainer.isVisible = false
-            binding.recyclerView.isVisible = true
-            val adapters = mutableListOf<RecyclerView.Adapter<*>>(libraryShelf)
-            if (state is DiscoverUiState.Success) {
-                adapters += feedShelfAdapters(state)
-            }
-            binding.recyclerView.adapter = ConcatAdapter(adapters)
-            return
+        // The Spotify library lives on Discover ("Show Spotify library in Playlists tab" off):
+        // its shelf renders from the cache while the home feed loads, and feed errors never
+        // blank the library out.
+        val showList = state is DiscoverUiState.Success || libraryShelf != null
+        binding.recyclerView.isVisible = showList
+        val nothing = state == DiscoverUiState.Empty ||
+            (state is DiscoverUiState.Success && state.feed.sections.isEmpty())
+        binding.stateContainer.isVisible = !showList || nothing
+        binding.progress.isVisible = !showList && state == DiscoverUiState.Loading
+        binding.errorContainer.isVisible = nothing || (!showList && state is DiscoverUiState.Error)
+        binding.errorText.setText(if (nothing) R.string.discover_empty_home else R.string.discover_error)
+        binding.appBarLayout.title = (state as? DiscoverUiState.Success)?.feed?.greeting
+            ?: getString(R.string.discover_label)
+
+        // Several flows end here, most of them without news. A new adapter would lose the place.
+        val content = listOf(state, likedTotal, spotifyPlaylists, spotifyConnected, discoverViewModel.facet.value)
+        if (!showList || (content == shown && binding.recyclerView.adapter != null)) return
+        shown = content
+        val place = binding.recyclerView.layoutManager?.onSaveInstanceState()
+        val adapters = buildList {
+            if (state is DiscoverUiState.Success) addAll(headAdapters(state))
+            libraryShelf?.let(::add)
+            if (state is DiscoverUiState.Success) addAll(feedShelfAdapters(state))
         }
+        binding.recyclerView.adapter = ConcatAdapter(adapters)
+        binding.recyclerView.layoutManager?.onRestoreInstanceState(place)
+    }
 
-        when (state) {
-            DiscoverUiState.Loading -> {
-                binding.progress.isVisible = true
-            }
+    /** What stands above the shelves. */
+    private fun headAdapters(state: DiscoverUiState.Success): List<RecyclerView.Adapter<*>> = buildList {
+        if (!state.personal) {
+            add(SingleItemAdapter(ItemSpotifyConnectBinding::inflate) { row ->
+                row.connectButton.setOnClickListener {
+                    StreamingLoginDialogFragment.create(StreamingService.Spotify, StreamingLoginMode.WebView)
+                        .show(childFragmentManager, "spotify_connect")
+                }
+            })
+            return@buildList
+        }
+        if (state.feed.chips.isNotEmpty()) {
+            add(chipsAdapter(state.feed.chips, discoverViewModel.facet.value, discoverViewModel::chooseFacet))
+        }
+        state.feed.sections.firstOrNull()?.let { section ->
+            add(shortcutsAdapter(section.items.take(SHORTCUTS)) { open(it, section.items) })
+        }
+    }
 
-            DiscoverUiState.NotConnected -> {
-                binding.connectContainer.isVisible = true
-            }
-
-            DiscoverUiState.Empty -> {
-                binding.errorText.setText(R.string.discover_empty_home)
-                binding.errorContainer.isVisible = true
-            }
-
-            is DiscoverUiState.Error -> {
-                binding.errorText.setText(R.string.discover_error)
-                binding.errorContainer.isVisible = true
-            }
-
-            is DiscoverUiState.Success -> {
-                binding.stateContainer.isVisible = false
-                binding.recyclerView.isVisible = true
-                binding.recyclerView.adapter = ConcatAdapter(feedShelfAdapters(state))
+    private fun open(item: SpotifyHomeItem, among: List<SpotifyHomeItem>) {
+        when (item) {
+            is SpotifyHomeItem.Playlist -> findNavController().navigate(
+                R.id.nav_spotify_playlist,
+                spotifyPlaylistArgs(item.id)
+            )
+            is SpotifyHomeItem.Album -> findNavController().navigate(
+                R.id.nav_spotify_album,
+                SpotifyAlbumFragment.args(
+                    SpotifyAlbum(
+                        id = item.id,
+                        name = item.name,
+                        artistName = item.artists.joinToString { it.name },
+                        imageUrl = item.imageUrl
+                    )
+                )
+            )
+            is SpotifyHomeItem.Artist -> findNavController().navigate(
+                R.id.nav_spotify_artist,
+                SpotifyArtistFragment.args(SpotifyArtist(item.id, item.name, item.imageUrl))
+            )
+            is SpotifyHomeItem.Track -> {
+                val tracks = among.filterIsInstance<SpotifyHomeItem.Track>()
+                playSpotifyTracks(tracks.map { it.track }, tracks.indexOf(item))
             }
         }
     }
@@ -215,35 +241,19 @@ class DiscoverFragment : AbsMainActivityFragment(R.layout.fragment_discover), IS
             )
         }
 
-        val inner = SpotifyCardAdapter { playlistId ->
-            findNavController().navigate(
-                R.id.nav_spotify_playlist,
-                spotifyPlaylistArgs(playlistId)
-            )
-        }
+        val inner = SpotifyCardAdapter { open(it, cards) }
         inner.dataSet = cards
         return HorizontalListAdapter(getString(R.string.spotify_library_shelf_title), inner)
             .also { it.setVisible(true) }
     }
 
-    private fun feedShelfAdapters(state: DiscoverUiState.Success): List<RecyclerView.Adapter<*>> {
-        val adapters = mutableListOf<RecyclerView.Adapter<*>>()
-        for (section in state.feed.sections) {
-            val playlists = section.items.filterIsInstance<SpotifyHomeItem.Playlist>()
-            if (playlists.isEmpty()) continue
-            val inner = SpotifyCardAdapter { playlistId ->
-                findNavController().navigate(
-                    R.id.nav_spotify_playlist,
-                    spotifyPlaylistArgs(playlistId)
-                )
-            }
-            inner.dataSet = playlists
-            val shelf = HorizontalListAdapter(section.title.orEmpty(), inner)
-            shelf.setVisible(true)
-            adapters += shelf
+    private fun feedShelfAdapters(state: DiscoverUiState.Success): List<RecyclerView.Adapter<*>> =
+        // The first section of an account stands above as shortcuts.
+        state.feed.sections.drop(if (state.personal) 1 else 0).map { section ->
+            val inner = SpotifyCardAdapter { open(it, section.items) }
+            inner.dataSet = section.items
+            HorizontalListAdapter(section.title.orEmpty(), inner).also { it.setVisible(true) }
         }
-        return adapters
-    }
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         inflater.inflate(R.menu.menu_discover, menu)
@@ -265,5 +275,9 @@ class DiscoverFragment : AbsMainActivityFragment(R.layout.fragment_discover), IS
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    private companion object {
+        const val SHORTCUTS = 6
     }
 }

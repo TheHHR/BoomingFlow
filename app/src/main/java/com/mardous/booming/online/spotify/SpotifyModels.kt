@@ -52,6 +52,7 @@ data class SpotifyTrack(
     @SerialName("track_number") val trackNumber: Int? = null,
     val uri: String? = null,
     val popularity: Int? = null,
+    val playcount: Long? = null,
 )
 
 @Immutable
@@ -190,7 +191,16 @@ data class SpotifyLibraryFolder(
 @Serializable
 data class SpotifyHomeFeed(
     val greeting: String? = null,
+    /** What the feed can be narrowed to. Spotify sends them to signed-in listeners only. */
+    val chips: List<SpotifyHomeChip> = emptyList(),
     val sections: List<SpotifyHomeSection> = emptyList(),
+)
+
+@Immutable
+@Serializable
+data class SpotifyHomeChip(
+    val id: String,
+    val label: String,
 )
 
 @Stable
@@ -237,4 +247,29 @@ sealed class SpotifyHomeItem {
         val name: String,
         val imageUrl: String? = null,
     ) : SpotifyHomeItem()
+
+    @Stable
+    @Serializable
+    data class Track(
+        override val uri: String,
+        override val id: String,
+        val track: SpotifyTrack,
+    ) : SpotifyHomeItem()
 }
+
+/** All of an artist's page. */
+@Immutable
+data class SpotifyArtistPage(
+    val id: String,
+    val name: String,
+    val imageUrl: String? = null,
+    val monthlyListeners: Long = 0,
+    val verified: Boolean = false,
+    val biography: String? = null,
+    val topTracks: List<SpotifyTrack> = emptyList(),
+    val albums: List<SpotifyAlbum> = emptyList(),
+    val singles: List<SpotifyAlbum> = emptyList(),
+    val compilations: List<SpotifyAlbum> = emptyList(),
+    val appearsOn: List<SpotifyAlbum> = emptyList(),
+    val related: List<SpotifyArtist> = emptyList(),
+)

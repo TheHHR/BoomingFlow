@@ -8,6 +8,8 @@ import androidx.core.view.isVisible
 import androidx.core.view.isInvisible
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.imageview.ShapeableImageView
+import com.google.android.material.shape.RelativeCornerSize
+import com.google.android.material.shape.ShapeAppearanceModel
 import com.google.android.material.textview.MaterialTextView
 import com.mardous.booming.R
 import com.mardous.booming.core.model.theme.AccentSchemes
@@ -16,6 +18,7 @@ import com.mardous.booming.extensions.isNightMode
 import com.mardous.booming.extensions.resources.RowSelectionStyle
 import com.mardous.booming.extensions.resources.applyBadgePlayerAccent
 import com.mardous.booming.extensions.resources.applyRowSelectionPlayerAccent
+import com.mardous.booming.coil.DEFAULT_ARTIST_IMAGE
 import com.mardous.booming.coil.DEFAULT_PLAYLIST_IMAGE
 import com.mardous.booming.coil.DEFAULT_SONG_IMAGE
 import com.mardous.booming.coil.placeholderDrawableRes
@@ -32,10 +35,10 @@ import coil3.load
 import kotlin.properties.Delegates
 
 class SpotifyCardAdapter(
-    private val onPlaylistClick: (String) -> Unit
+    private val onClick: (SpotifyHomeItem) -> Unit
 ) : RecyclerView.Adapter<SpotifyCardAdapter.ViewHolder>() {
 
-    var dataSet: List<SpotifyHomeItem.Playlist> by Delegates.observable(emptyList()) { _, _, _ ->
+    var dataSet: List<SpotifyHomeItem> by Delegates.observable(emptyList()) { _, _, _ ->
         notifyDataSetChanged()
     }
 
@@ -43,7 +46,10 @@ class SpotifyCardAdapter(
         val image: ShapeableImageView = itemView.findViewById(R.id.image)
         val title: MaterialTextView = itemView.findViewById(R.id.title)
         val text: MaterialTextView = itemView.findViewById(R.id.text)
+        val squareShape = image.shapeAppearanceModel
     }
+
+    private val round = ShapeAppearanceModel.builder().setAllCornerSizes(RelativeCornerSize(0.5f)).build()
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val view = LayoutInflater.from(parent.context).inflate(R.layout.item_spotify_card, parent, false)
@@ -52,12 +58,21 @@ class SpotifyCardAdapter(
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val item = dataSet[position]
-        holder.title.text = item.name
-        holder.text.text = item.ownerName ?: "Playlist"
-        holder.image.load(item.imageUrl) {
-            placeholderDrawableRes(holder.itemView.context, DEFAULT_PLAYLIST_IMAGE)
+        val look = item.look(holder.itemView.context)
+        holder.title.text = look.title
+        holder.text.text = look.text
+        holder.image.shapeAppearanceModel = if (look.round) round else holder.squareShape
+        holder.image.load(look.imageUrl) {
+            placeholderDrawableRes(
+                holder.itemView.context,
+                when (item) {
+                    is SpotifyHomeItem.Artist -> DEFAULT_ARTIST_IMAGE
+                    is SpotifyHomeItem.Playlist -> DEFAULT_PLAYLIST_IMAGE
+                    else -> DEFAULT_SONG_IMAGE
+                }
+            )
         }
-        holder.itemView.setOnClickListener { onPlaylistClick(item.id) }
+        holder.itemView.setOnClickListener { onClick(item) }
     }
 
     override fun getItemCount(): Int = dataSet.size
@@ -171,6 +186,7 @@ class SpotifyTrackAdapter(
             val artists = track.artists.joinToString { it.name }
             if (artists.isNotEmpty()) add(artists)
             add(formatDuration(track.durationMs))
+            track.playcount?.let { add(java.text.NumberFormat.getIntegerInstance().format(it)) }
         }
         holder.text.text = parts.joinToString(" \u2022 ")
 

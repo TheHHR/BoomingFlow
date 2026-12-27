@@ -7,12 +7,9 @@ import android.widget.TextView
 import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.imageview.ShapeableImageView
 import com.mardous.booming.R
-import com.mardous.booming.coil.DEFAULT_PLAYLIST_IMAGE
-import com.mardous.booming.coil.placeholderDrawableRes
 import com.mardous.booming.online.data.spotify.SpotifyHomeItem
-import coil3.load
+import com.mardous.booming.ui.screen.discover.SpotifyCardAdapter
 
 /**
  * One-row shelf: a section title above a horizontally scrolling row of
@@ -30,9 +27,12 @@ class SpotifyShelfAdapter(
         setHasStableIds(true)
     }
 
+    private val cardAdapter = SpotifyCardAdapter(onItemClickListener)
+
     var items: List<SpotifyHomeItem> = emptyList()
         set(value) {
             field = value
+            cardAdapter.dataSet = value
             notifyDataSetChanged()
         }
 
@@ -40,51 +40,6 @@ class SpotifyShelfAdapter(
         val title: TextView = itemView.findViewById(R.id.title)
         val shelf: RecyclerView = itemView.findViewById(R.id.shelf)
     }
-
-    private inner class CardAdapter : RecyclerView.Adapter<CardAdapter.CardViewHolder>() {
-
-        inner class CardViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
-            val image: ShapeableImageView = itemView.findViewById(R.id.image)
-            val title: TextView = itemView.findViewById(R.id.title)
-            val text: TextView = itemView.findViewById(R.id.text)
-        }
-
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): CardViewHolder =
-            CardViewHolder(
-                LayoutInflater.from(parent.context)
-                    .inflate(R.layout.item_spotify_card, parent, false)
-            )
-
-        override fun onBindViewHolder(holder: CardViewHolder, position: Int) {
-            val item = items[position]
-            val context = holder.itemView.context
-            val imageUrl = when (item) {
-                is SpotifyHomeItem.Playlist -> {
-                    holder.title.text = item.name
-                    holder.text.text = item.ownerName ?: "Playlist"
-                    item.imageUrl
-                }
-                is SpotifyHomeItem.Album -> {
-                    holder.title.text = item.name
-                    holder.text.text = item.artists.joinToString { it.name }.ifEmpty { "Album" }
-                    item.imageUrl
-                }
-                is SpotifyHomeItem.Artist -> {
-                    holder.title.text = item.name
-                    holder.text.text = "Artist"
-                    item.imageUrl
-                }
-            }
-            holder.image.load(imageUrl) {
-                placeholderDrawableRes(context, DEFAULT_PLAYLIST_IMAGE)
-            }
-            holder.itemView.setOnClickListener { onItemClickListener(item) }
-        }
-
-        override fun getItemCount(): Int = items.size
-    }
-
-    private val cardAdapter = CardAdapter()
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ShelfViewHolder {
         val view = LayoutInflater.from(parent.context)
@@ -100,7 +55,6 @@ class SpotifyShelfAdapter(
         if (holder.shelf.adapter == null) {
             holder.shelf.adapter = cardAdapter
         }
-        cardAdapter.notifyDataSetChanged()
     }
 
     override fun getItemCount(): Int = if (items.isEmpty()) 0 else 1

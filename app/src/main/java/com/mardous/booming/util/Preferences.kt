@@ -127,6 +127,10 @@ object Preferences : KoinComponent {
     val showSpotifyLibraryInPlaylists: Boolean
         get() = preferences.getBoolean(SHOW_SPOTIFY_LIBRARY_IN_PLAYLISTS, true)
 
+    /** Whether a favorite also becomes a like on the Spotify account. */
+    val likeOnSpotify: Boolean
+        get() = preferences.getBoolean(LIKE_ON_SPOTIFY, false)
+
     val appBarMode: TopAppBarLayout.AppBarMode
         get() = TopAppBarLayout.AppBarMode.SIMPLE
 
@@ -693,6 +697,7 @@ private const val ARTIST_ALIAS_MAX_CHAIN = 10
 const val FOLLOW_PLAYER_COLOR = "follow_player_color"
 const val USE_CUSTOM_FONT = "use_custom_font"
 const val SHOW_SPOTIFY_LIBRARY_IN_PLAYLISTS = "show_spotify_library_in_playlists"
+const val LIKE_ON_SPOTIFY = "like_on_spotify"
 const val AUTO_DOWNLOAD_PLAYLISTS = "auto_download_playlists"
 const val GENERAL_THEME = "general_theme"
 const val LIBRARY_CATEGORIES = "library_categories"

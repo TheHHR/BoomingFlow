@@ -569,6 +569,7 @@ object SpotifyClient {
 
     /** Fetches the personalized Spotify web-player Home feed. */
     suspend fun home(
+        facet: String = "",
         sectionItemsLimit: Int = 10,
         timeZone: String = java.util.TimeZone.getDefault().id,
     ): Result<SpotifyHomeFeed> = runCatching {
@@ -576,7 +577,7 @@ object SpotifyClient {
             put("homeEndUserIntegration", "INTEGRATION_WEB_PLAYER")
             put("timeZone", timeZone)
             put("sp_t", "")
-            put("facet", "")
+            put("facet", facet)
             put("sectionItemsLimit", sectionItemsLimit)
             put("includeEpisodeContentRatingsV2", false)
         }
@@ -588,6 +589,12 @@ object SpotifyClient {
             .orEmpty()
         SpotifyHomeFeed(
             greeting = homeData.obj("greeting")?.str("transformedLabel"),
+            chips = homeData.arr("homeChips").orEmpty().mapNotNull { chip ->
+                val label = chip.jsonObject.obj("label")
+                val name = label?.str("transformedLabel") ?: label?.str("translatedBaseText")
+                val id = chip.jsonObject.str("id")
+                if (id != null && name != null) SpotifyHomeChip(id, name) else null
+            },
             sections = sections,
         )
     }
@@ -596,8 +603,9 @@ object SpotifyClient {
         val data = sectionObj.obj("data") ?: return null
         val sectionItems = sectionObj.obj("sectionItems") ?: return null
         val items = sectionItems.arr("items")
-            ?.mapNotNull { parseHomeItem(it.jsonObject) }
+            ?.flatMap { parseHomeItems(it.jsonObject) }
             .orEmpty()
+            .distinctBy { it.uri }
         if (items.isEmpty()) return null
 
         val title = data.obj("title")
@@ -607,6 +615,49 @@ object SpotifyClient {
             totalCount = items.size,
             items = items,
         )
+    }
+
+    /** One entry of a section, or those of the list it holds, as with "Jump back in". */
+    private fun parseHomeItems(itemObj: JsonObject): List<SpotifyHomeItem> {
+        val content = itemObj.obj("content") ?: return emptyList()
+        if (content.str("__typename") == "ListResponseWrapper") {
+            return content.obj("data")?.obj("items")?.arr("items").orEmpty()
+                .mapNotNull { entry -> (entry.jsonObject.obj("entity") ?: entry.jsonObject).let(::parseEntity) }
+        }
+        return listOfNotNull(parseHomeItem(itemObj))
+    }
+
+    /** An entity described by its traits, in place of the fields of its own type. */
+    private fun parseEntity(wrapper: JsonObject): SpotifyHomeItem? {
+        val data = wrapper.obj("data") ?: return null
+        if (data.str("__typename") != "Entity") {
+            return parseHomeItem(buildJsonObject { put("content", wrapper) })
+        }
+        val uri = data.str("uri") ?: wrapper.str("_uri") ?: wrapper.str("uri") ?: return null
+        val identity = data.obj("identityTrait") ?: return null
+        val name = identity.str("name") ?: return null
+        val by = identity.obj("contributors")?.arr("items").orEmpty()
+            .mapNotNull { it.jsonObject.str("name") }
+        val imageUrl = data.obj("visualIdentityTrait")?.let(::findImage)
+        val id = uri.substringAfterLast(":")
+        return when {
+            uri.contains(":playlist:") ->
+                SpotifyHomeItem.Playlist(uri, id, name, imageUrl = imageUrl, ownerName = by.firstOrNull())
+            uri.contains(":album:") ->
+                SpotifyHomeItem.Album(uri, id, name, by.map { SpotifySimpleArtist(name = it) }, imageUrl)
+            uri.contains(":artist:") -> SpotifyHomeItem.Artist(uri, id, name, imageUrl)
+            else -> null
+        }
+    }
+
+    /** The largest image anywhere in [element]. Spotify nests them differently for each kind. */
+    private fun findImage(element: kotlinx.serialization.json.JsonElement): String? {
+        fun all(e: kotlinx.serialization.json.JsonElement): List<SpotifyImage> = when (e) {
+            is JsonObject -> parseGqlImages(e.arr("sources")) + e.values.flatMap(::all)
+            is JsonArray -> e.flatMap(::all)
+            else -> emptyList()
+        }
+        return all(element).maxByOrNull { it.width ?: 0 }?.url
     }
 
     private fun parseHomeItem(itemObj: JsonObject): SpotifyHomeItem? {
@@ -622,6 +673,9 @@ object SpotifyClient {
                 parseHomeAlbum(data)
             type.contains("Artist", ignoreCase = true) || uri.startsWith("spotify:artist:") ->
                 parseHomeArtist(data)
+            type.contains("Track", ignoreCase = true) || uri.startsWith("spotify:track:") ->
+                parseGqlTrack(data, uriOverride = uri).takeIf { it.id.isNotBlank() }
+                    ?.let { SpotifyHomeItem.Track(uri, it.id, it) }
             else -> null
         }
     }
@@ -695,6 +749,90 @@ object SpotifyClient {
             imageUrl = imageUrl,
         )
     }
+
+    /**
+     * Likes a song on the listener's Spotify account, or takes that back.
+     * Needs their own token: a signed-out one has no account to write to.
+     */
+    suspend fun setLiked(trackId: String, liked: Boolean): Result<Unit> = runCatching {
+        if (accessToken == null) throw SpotifyException(401, "Not authenticated")
+        graphqlPost(
+            operationName = if (liked) "addToLibrary" else "removeFromLibrary",
+            variables = buildJsonObject {
+                putJsonArray("libraryItemUris") { add("spotify:track:$trackId") }
+            },
+        )
+        Unit
+    }
+
+    /** Everything on an artist's page: one request, which also works signed out. */
+    suspend fun artistPage(artistId: String): Result<SpotifyArtistPage> = runCatching {
+        val response = graphqlPost(
+            operationName = "queryArtistOverview",
+            variables = buildJsonObject {
+                put("uri", "spotify:artist:$artistId")
+                put("locale", "")
+                put("includePrereleases", false)
+            },
+        )
+        val artist = response.obj("data")?.obj("artistUnion")
+            ?: throw SpotifyException(500, "Invalid queryArtistOverview response")
+        val profile = artist.obj("profile")
+        val name = profile?.str("name").orEmpty()
+        val discography = artist.obj("discography")
+        val related = artist.obj("relatedContent")
+
+        // An entry can hold several editions of the same record: the first is the one to show.
+        fun releases(group: JsonObject?): List<SpotifyAlbum> = group?.arr("items").orEmpty()
+            .mapNotNull { entry ->
+                val album = entry.jsonObject.obj("releases")?.arr("items")?.firstOrNull()?.jsonObject
+                    ?: entry.jsonObject
+                val uri = album.str("uri") ?: return@mapNotNull null
+                SpotifyAlbum(
+                    id = uri.substringAfterLast(":"),
+                    name = album.str("name").orEmpty(),
+                    artistName = album.obj("artists")?.arr("items").orEmpty()
+                        .mapNotNull { it.jsonObject.obj("profile")?.str("name") }
+                        .joinToString().ifEmpty { name },
+                    year = album.obj("date")?.int("year"),
+                    imageUrl = largest(album.obj("coverArt")),
+                )
+            }
+            .distinctBy { it.id }
+
+        SpotifyArtistPage(
+            id = artistId,
+            name = name,
+            imageUrl = largest(artist.obj("visuals")?.obj("avatarImage")),
+            monthlyListeners = artist.obj("stats")?.long("monthlyListeners") ?: 0,
+            verified = profile?.str("verified") == "true",
+            biography = profile?.obj("biography")?.str("text")?.let(::plainText)?.takeIf { it.isNotBlank() },
+            topTracks = discography?.obj("topTracks")?.arr("items").orEmpty().mapNotNull { entry ->
+                entry.jsonObject.obj("track")?.let { track ->
+                    parseGqlTrack(track).copy(playcount = track.str("playcount")?.toLongOrNull())
+                }
+            },
+            albums = releases(discography?.obj("albums")),
+            singles = releases(discography?.obj("singles")),
+            compilations = releases(discography?.obj("compilations")),
+            appearsOn = releases(related?.obj("appearsOn")),
+            related = related?.obj("relatedArtists")?.arr("items").orEmpty().mapNotNull { entry ->
+                val uri = entry.jsonObject.str("uri") ?: return@mapNotNull null
+                SpotifyArtist(
+                    id = uri.substringAfterLast(":"),
+                    name = entry.jsonObject.obj("profile")?.str("name").orEmpty(),
+                    imageUrl = largest(entry.jsonObject.obj("visuals")?.obj("avatarImage")),
+                )
+            },
+        )
+    }
+
+    private fun largest(images: JsonObject?): String? =
+        parseGqlImages(images?.arr("sources")).maxByOrNull { it.width ?: 0 }?.url
+
+    private fun plainText(html: String): String =
+        androidx.core.text.HtmlCompat.fromHtml(html, androidx.core.text.HtmlCompat.FROM_HTML_MODE_COMPACT)
+            .toString().trim()
 
     /** Fetches a Spotify Artist's basic info by ID. */
     suspend fun artist(artistId: String): Result<SpotifyHomeItem.Artist> = runCatching {
@@ -924,40 +1062,6 @@ object SpotifyClient {
             put("includeLocalConcertsField", false)
         }
 
-    /**
-     * An artist's top tracks via the queryArtistOverview GQL operation,
-     * with a REST fallback.
-     */
-    suspend fun artistTopTracks(artistId: String, limit: Int = 10): List<SpotifyTrack> {
-        val gql = runCatching {
-            val vars = buildJsonObject {
-                put("uri", "spotify:artist:$artistId")
-                put("locale", "")
-                put("includePrereleases", false)
-            }
-            val response = graphqlPost(operationName = "queryArtistOverview", variables = vars)
-            val items = response.obj("data")?.obj("artistUnion")
-                ?.obj("discography")?.obj("topTracks")?.arr("items")
-                ?: return@runCatching emptyList()
-            items.mapNotNull { elem ->
-                elem.jsonObject.obj("track")?.let { parseGqlTrack(it) }
-            }.take(limit)
-        }.getOrDefault(emptyList())
-        if (gql.isNotEmpty()) return gql
-
-        return runCatching {
-            val token = getEffectiveToken() ?: return@runCatching emptyList()
-            val response = restClient.get("https://api.spotify.com/v1/artists/$artistId/top-tracks") {
-                header("Authorization", "Bearer $token")
-                parameter("market", "from_token")
-            }
-            if (response.status != HttpStatusCode.OK) return@runCatching emptyList()
-            val parsed = json.parseToJsonElement(response.bodyAsText()).jsonObject
-            val items = parsed.arr("tracks") ?: return@runCatching emptyList()
-            items.mapNotNull { parseRestTrack(it.jsonObject) }.take(limit)
-        }.getOrDefault(emptyList())
-    }
-
     /** An album's tracks via the getAlbum GQL operation. */
     // shortcut: one page, and Spotify caps it at 50 tracks; page with offset when longer albums matter.
     suspend fun albumTracks(albumId: String, limit: Int = 50): List<SpotifyTrack> =
@@ -1063,42 +1167,6 @@ object SpotifyClient {
         )
     }
 
-    private fun parseRestTrack(trackObj: JsonObject): SpotifyTrack? {
-        val id = trackObj.str("id") ?: return null
-        val artists = trackObj.arr("artists")?.mapNotNull { elem ->
-            val artistObj = elem.jsonObject
-            val artistId = artistObj.str("id") ?: return@mapNotNull null
-            SpotifySimpleArtist(
-                id = artistId,
-                name = artistObj.str("name") ?: "",
-                uri = artistObj.str("uri"),
-            )
-        }.orEmpty()
-        val albumObj = trackObj.obj("album")
-        val images = albumObj?.arr("images")?.mapNotNull { elem ->
-            val imageObj = elem.jsonObject
-            val url = imageObj.str("url") ?: return@mapNotNull null
-            SpotifyImage(
-                url = url,
-                height = imageObj.int("height"),
-                width = imageObj.int("width"),
-            )
-        }.orEmpty()
-        return SpotifyTrack(
-            id = id,
-            name = trackObj.str("name") ?: return null,
-            artists = artists,
-            album = albumObj?.let {
-                SpotifySimpleAlbum(
-                    id = it.str("id") ?: "",
-                    name = it.str("name") ?: "",
-                    images = images,
-                )
-            },
-            durationMs = trackObj.long("duration_ms")?.coerceAtMost(Int.MAX_VALUE.toLong())?.toInt() ?: 0,
-            explicit = trackObj.str("explicit") == "true",
-        )
-    }
 }
 
 /** Returns the highest resolution thumbnail URL from a SpotifyPlaylist. */

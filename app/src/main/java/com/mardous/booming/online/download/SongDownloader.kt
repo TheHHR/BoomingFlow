@@ -127,7 +127,7 @@ class SongDownloader(
     private fun registeredUri(videoId: String): String? =
         DownloadRegistry.get(context, videoId) ?: DownloadRegistry.get(context, "sp:$videoId")
 
-    enum class FavoriteResult { APPLIED, DEFERRED, CANCELED }
+    enum class FavoriteResult { ADDED, REMOVED, DEFERRED, CANCELED }
 
     /**
      * Favorites a remote song by its real local-library twin. If the track
@@ -136,7 +136,7 @@ class SongDownloader(
      */
     suspend fun favoriteRemoteSong(song: com.mardous.booming.data.model.Song): FavoriteResult {
         val videoId = song.data.removePrefix("yt:")
-        if (videoId.isBlank()) return FavoriteResult.APPLIED
+        if (videoId.isBlank()) return FavoriteResult.REMOVED
 
         if (pendingFavoriteVideoIds.remove(videoId)) {
             return FavoriteResult.CANCELED
@@ -146,8 +146,7 @@ class SongDownloader(
         if (uri != null) {
             val realSong = repository.songsByUri(Uri.parse(uri)).firstOrNull()
             if (realSong != null && realSong != com.mardous.booming.data.model.Song.emptySong) {
-                repository.toggleFavorite(realSong)
-                return FavoriteResult.APPLIED
+                return if (repository.toggleFavorite(realSong)) FavoriteResult.ADDED else FavoriteResult.REMOVED
             }
         }
 

@@ -395,7 +395,7 @@ private val viewModule = module {
     }
 
     viewModel {
-        com.mardous.booming.ui.screen.discover.SpotifyArtistViewModel(application = androidApplication())
+        com.mardous.booming.ui.screen.discover.SpotifyArtistViewModel()
     }
 
     viewModel {

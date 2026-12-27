@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.mardous.booming.online.data.spotify.SpotifyClient
 import com.mardous.booming.online.data.spotify.SpotifyHomeFeed
 import com.mardous.booming.online.data.spotify.SpotifyPrefs
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -15,9 +17,9 @@ import java.io.File
 
 sealed interface DiscoverUiState {
     data object Loading : DiscoverUiState
-    data object NotConnected : DiscoverUiState
     data object Empty : DiscoverUiState
-    data class Success(val feed: SpotifyHomeFeed) : DiscoverUiState
+    /** [personal] is false for what Spotify shows to everyone who is not signed in. */
+    data class Success(val feed: SpotifyHomeFeed, val personal: Boolean = true) : DiscoverUiState
     data class Error(val message: String?) : DiscoverUiState
 }
 
@@ -28,7 +30,13 @@ class DiscoverViewModel(application: Application) : AndroidViewModel(application
     private val _uiState = MutableStateFlow<DiscoverUiState>(DiscoverUiState.Loading)
     val uiState = _uiState.asStateFlow()
 
+    private val _facet = MutableStateFlow("")
+
+    /** The chip that is chosen, by its id. Empty for all of the page. */
+    val facet = _facet.asStateFlow()
+
     private var loaded = false
+    private var loading: Job? = null
 
     private val json = Json {
         encodeDefaults = true
@@ -36,7 +44,7 @@ class DiscoverViewModel(application: Application) : AndroidViewModel(application
     }
 
     init {
-        restoreCache()
+        if (SpotifyPrefs.isConnected(context)) restoreCache()
         load()
     }
 
@@ -45,37 +53,47 @@ class DiscoverViewModel(application: Application) : AndroidViewModel(application
      * explicit refreshes (menu refresh, retry, reconnect). A restored
      * cache keeps the shelves visible and is silently revalidated.
      */
-    fun load(force: Boolean = false) = viewModelScope.launch {
-        if (loaded && !force) return@launch
+    fun load(force: Boolean = false) {
+        if (loaded && !force) return
         loaded = true
-        if (_uiState.value !is DiscoverUiState.Success) {
-            _uiState.value = DiscoverUiState.Loading
-        }
-        if (!SpotifyPrefs.isConnected(context)) {
-            _uiState.value = DiscoverUiState.NotConnected
-            return@launch
-        }
-        if (!SpotifyClient.isAuthenticated()) {
-            // User token not installed yet (session restore in progress).
-            // Never fall back to an anonymous token here — it would render a
-            // generic feed as if it were the account's own home page.
-            return@launch
-        }
-        SpotifyClient.home()
-            .onSuccess { feed ->
-                if (feed.sections.isEmpty()) {
-                    _uiState.value = DiscoverUiState.Empty
-                } else {
-                    _uiState.value = DiscoverUiState.Success(feed)
-                    saveCache(feed)
+        loading?.cancel()
+        loading = viewModelScope.launch {
+            val personal = SpotifyPrefs.isConnected(context)
+            val shown = _uiState.value as? DiscoverUiState.Success
+            // The page of an account that is gone must not stay, nor the public one after signing in.
+            if (shown?.personal != personal) _uiState.value = DiscoverUiState.Loading
+            // User token not installed yet (session restore in progress): asked now, Spotify
+            // would answer with the public page. Being connected loads again.
+            if (personal && !SpotifyClient.isAuthenticated()) return@launch
+
+            val facet = _facet.value
+            SpotifyClient.home(facet)
+                .onSuccess { feed ->
+                    // Without its chips an empty page, as that of podcasts, would have no way back.
+                    if (feed.sections.isEmpty() && facet.isEmpty()) {
+                        _uiState.value = DiscoverUiState.Empty
+                    } else {
+                        _uiState.value = DiscoverUiState.Success(
+                            if (feed.chips.isEmpty() && shown != null) feed.copy(chips = shown.feed.chips) else feed,
+                            personal
+                        )
+                        if (personal && facet.isEmpty()) saveCache(feed)
+                    }
                 }
-            }
-        .onFailure { error ->
-            // A refresh failure must not blank out the cached shelves.
-            if (_uiState.value !is DiscoverUiState.Success) {
-                _uiState.value = DiscoverUiState.Error(error.message)
-            }
+                .onFailure { error ->
+                    if (error is CancellationException) throw error
+                    // A refresh failure must not blank out the cached shelves.
+                    if (_uiState.value !is DiscoverUiState.Success) {
+                        _uiState.value = DiscoverUiState.Error(error.message)
+                    }
+                }
         }
+    }
+
+    fun chooseFacet(id: String) {
+        if (_facet.value == id) return
+        _facet.value = id
+        load(force = true)
     }
 
     private fun cacheFile(): File {
@@ -97,6 +115,7 @@ class DiscoverViewModel(application: Application) : AndroidViewModel(application
     }.getOrDefault(false)
 
     fun onNotConnected() {
-        _uiState.value = DiscoverUiState.NotConnected
+        _facet.value = ""
+        if ((_uiState.value as? DiscoverUiState.Success)?.personal != false) load(force = true)
     }
 }

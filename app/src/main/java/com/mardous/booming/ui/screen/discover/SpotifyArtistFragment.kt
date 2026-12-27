@@ -9,124 +9,228 @@ import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
+import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import coil3.load
 import com.mardous.booming.R
-import com.mardous.booming.databinding.FragmentDetailListBinding
+import com.mardous.booming.coil.DEFAULT_ARTIST_IMAGE
+import com.mardous.booming.coil.placeholderDrawableRes
 import com.mardous.booming.data.model.Song
+import com.mardous.booming.databinding.FragmentSpotifyArtistBinding
+import com.mardous.booming.databinding.ItemSpotifyArtistHeaderBinding
+import com.mardous.booming.databinding.ItemSpotifyMoreBinding
 import com.mardous.booming.extensions.collectPlayerAccent
 import com.mardous.booming.extensions.launchAndRepeatWithViewLifecycle
 import com.mardous.booming.extensions.resources.applyPlayerAccent
 import com.mardous.booming.extensions.setSupportActionBar
 import com.mardous.booming.extensions.showToast
+import com.mardous.booming.online.data.spotify.SpotifyAlbum
 import com.mardous.booming.online.data.spotify.SpotifyArtist
+import com.mardous.booming.online.data.spotify.SpotifyArtistPage
+import com.mardous.booming.online.data.spotify.SpotifyHomeItem
+import com.mardous.booming.online.data.spotify.SpotifySimpleArtist
 import com.mardous.booming.online.data.spotify.SpotifyTrack
 import com.mardous.booming.online.download.DownloadRegistry
 import com.mardous.booming.online.download.SongDownloader
-import com.mardous.booming.online.spotify.resolveBatchForPlayback
 import com.mardous.booming.online.spotify.resolveForPlayback
+import com.mardous.booming.ui.adapters.HorizontalListAdapter
+import com.mardous.booming.ui.adapters.SectionHeaderAdapter
+import com.mardous.booming.ui.adapters.WikiAdapter
 import com.mardous.booming.ui.component.base.AbsMainActivityFragment
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
+import java.text.NumberFormat
 
-/**
- * Unified Spotify artist page: the artist's LOCAL library songs (matched
- * by name) above their Spotify top tracks, in one list. Either section
- * hides when it has nothing to show.
- */
-class SpotifyArtistFragment : AbsMainActivityFragment(R.layout.fragment_detail_list) {
+/** An artist on Spotify: the popular songs, everything released, who is alike, and who they are. */
+class SpotifyArtistFragment : AbsMainActivityFragment(R.layout.fragment_spotify_artist) {
 
-    private var _binding: FragmentDetailListBinding? = null
+    private var _binding: FragmentSpotifyArtistBinding? = null
     private val binding get() = _binding!!
 
     private val viewModel: SpotifyArtistViewModel by viewModel()
     private val songDownloader: SongDownloader by inject()
 
-    private val artist: SpotifyArtist?
-        get() = arguments?.let {
-            val id = it.getString(ARG_ARTIST_ID).orEmpty()
-            if (id.isBlank()) null else SpotifyArtist(
-                id = id,
-                name = it.getString(ARG_NAME).orEmpty(),
-                imageUrl = it.getString(ARG_IMAGE_URL)
-            )
-        }
+    private val artistId: String get() = arguments?.getString(ARG_ARTIST_ID).orEmpty()
 
-    private lateinit var trackAdapter: SpotifyTrackAdapter
+    private var trackAdapter: SpotifyTrackAdapter? = null
+    private var accent = 0
+    private var allSongs = false
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        _binding = FragmentDetailListBinding.bind(view)
-
-        val artist = artist
-        val name = artist?.name.orEmpty()
-        setSupportActionBar(binding.toolbar, name)
+        _binding = FragmentSpotifyArtistBinding.bind(view)
+        val name = arguments?.getString(ARG_NAME).orEmpty()
+        // The name stands in the page: the bar takes it over once that is out of sight.
+        setSupportActionBar(binding.toolbar, "")
         binding.toolbar.setNavigationOnClickListener { findNavController().navigateUp() }
-        binding.title.text = name
-        binding.subtitle.text = getString(R.string.spotify_artist_subtitle)
 
         binding.recyclerView.layoutManager = LinearLayoutManager(requireContext())
+        binding.recyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                val first = (recyclerView.layoutManager as LinearLayoutManager).findFirstVisibleItemPosition()
+                binding.toolbar.title = if (first > 0) {
+                    viewModel.page.value?.getOrNull()?.name ?: name
+                } else {
+                    ""
+                }
+            }
+        })
         checkForMargins(binding.recyclerView)
         libraryViewModel.getMiniPlayerMargin().observe(viewLifecycleOwner) {
             binding.recyclerView.updatePadding(bottom = it.getWithSpace())
         }
-
-        trackAdapter = SpotifyTrackAdapter(
-            requireActivity(),
-            onTrackClick = { index -> playTrackAt(index) },
-            onPlayNext = { index -> playNextAt(index) },
-            onAddToQueue = { index -> enqueueAt(index) },
-            onDownload = { index -> downloadAt(index) },
-            onMultipleItemsAction = { menuItem, songs ->
-                handleOnlineSongsMenu(menuItem, songs)
-            }
-        )
-        binding.recyclerView.adapter = trackAdapter
-
-        binding.playAction.setOnClickListener { playAll(shuffle = false) }
-        binding.shuffleAction.setOnClickListener { playAll(shuffle = true) }
-        collectPlayerAccent { accent ->
-            binding.playAction.applyPlayerAccent(accent)
-            binding.shuffleAction.applyPlayerAccent(accent, tonal = true)
-            binding.progressIndicator.applyPlayerAccent(accent)
-            // Badge tints are applied at bind time - rebind so they follow.
-            trackAdapter.notifyDataSetChanged()
+        binding.retryButton.setOnClickListener { viewModel.load(artistId, again = true) }
+        collectPlayerAccent { color ->
+            accent = color
+            binding.progress.applyPlayerAccent(color)
+            binding.retryButton.applyPlayerAccent(color)
+            // Buttons and badges are tinted at bind time.
+            binding.recyclerView.adapter?.notifyDataSetChanged()
         }
 
-        artist?.let { viewModel.load(it.id) }
-
+        viewModel.load(artistId)
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             launch {
-                viewModel.tracks.collect { tracks ->
-                    trackAdapter.dataSet = tracks
-                    trackAdapter.downloadedTrackIds = songDownloader.downloadedSpotifyTrackIds()
+                viewModel.page.collect { page ->
+                    binding.progress.isVisible = page == null
+                    binding.errorContainer.isVisible = page?.isFailure == true
+                    binding.recyclerView.isVisible = page?.isSuccess == true
+                    // Coming back to the screen must not move the list.
+                    if (binding.recyclerView.adapter == null) page?.onSuccess(::show)
                 }
             }
             launch {
-                viewModel.loading.collect { loading ->
-                    binding.progressIndicator.isVisible = loading
-                    binding.recyclerView.isVisible = !loading && trackAdapter.itemCount > 0
-                    binding.empty.isVisible = !loading && trackAdapter.itemCount == 0
-                }
-            }
-            launch {
-                songDownloader.events.collect {
-                    trackAdapter.downloadedTrackIds = songDownloader.downloadedSpotifyTrackIds()
-                }
-            }
-            launch {
-                DownloadRegistry.downloadedSpotifyIds.collect { ids ->
-                    trackAdapter.downloadedTrackIds = ids
-                }
+                DownloadRegistry.downloadedSpotifyIds.collect { trackAdapter?.downloadedTrackIds = it }
             }
         }
     }
 
-    private fun handleOnlineSongsMenu(menuItem: android.view.MenuItem, songs: List<Song>) {
+    private fun show(page: SpotifyArtistPage) {
+        val adapters = mutableListOf<RecyclerView.Adapter<*>>(header(page))
+        if (page.topTracks.isNotEmpty()) {
+            adapters += SectionHeaderAdapter(getString(R.string.spotify_popular_title))
+            adapters += tracks(page.topTracks)
+            if (page.topTracks.size > FEW) adapters += more(page.topTracks)
+        }
+        listOf(
+            R.string.albums_label to page.albums,
+            R.string.spotify_singles_title to page.singles,
+            R.string.spotify_compilations_title to page.compilations
+        ).forEach { (title, albums) -> addShelf(adapters, title, albums.map { it.card(it.year?.toString()) }) }
+        addShelf(adapters, R.string.spotify_related_title, page.related.map {
+            SpotifyHomeItem.Artist("spotify:artist:${it.id}", it.id, it.name, it.imageUrl)
+        })
+        addShelf(adapters, R.string.spotify_appears_on_title, page.appearsOn.map { it.card(it.artistName) })
+        page.biography?.let { text ->
+            adapters += WikiAdapter().apply { update(getString(R.string.about_x_title, page.name), text) }
+        }
+        binding.recyclerView.adapter = ConcatAdapter(
+            ConcatAdapter.Config.Builder()
+                .setStableIdMode(ConcatAdapter.Config.StableIdMode.ISOLATED_STABLE_IDS)
+                .build(),
+            adapters
+        )
+    }
+
+    private fun header(page: SpotifyArtistPage) =
+        SingleItemAdapter(ItemSpotifyArtistHeaderBinding::inflate) { header ->
+            header.image.load(page.imageUrl ?: arguments?.getString(ARG_IMAGE_URL)) {
+                placeholderDrawableRes(header.root.context, DEFAULT_ARTIST_IMAGE)
+            }
+            header.name.text = page.name
+            val count = page.monthlyListeners
+            header.listeners.isVisible = count > 0
+            header.listeners.text = listOfNotNull(
+                getString(R.string.spotify_verified_artist).takeIf { page.verified },
+                resources.getQuantityString(
+                    R.plurals.spotify_monthly_listeners,
+                    count.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+                    NumberFormat.getIntegerInstance().format(count)
+                )
+            ).joinToString(" \u2022 ")
+            header.actions.isVisible = page.topTracks.isNotEmpty()
+            header.playAction.setOnClickListener { playSpotifyTracks(page.topTracks, 0) }
+            header.shuffleAction.setOnClickListener { playSpotifyTracks(page.topTracks.shuffled(), 0) }
+            header.playAction.applyPlayerAccent(accent)
+            header.shuffleAction.applyPlayerAccent(accent, tonal = true)
+        }
+
+    private fun tracks(songs: List<SpotifyTrack>) = SpotifyTrackAdapter(
+        requireActivity(),
+        onTrackClick = { playSpotifyTracks(songs, it) },
+        onPlayNext = { queueSpotifyTrack(songs[it], next = true) },
+        onAddToQueue = { queueSpotifyTrack(songs[it], next = false) },
+        onDownload = {
+            songDownloader.enqueue(listOf(songs[it]))
+            showToast(getString(R.string.download_queued_toast, 1))
+        },
+        onMultipleItemsAction = ::handleOnlineSongsMenu
+    ).also {
+        it.dataSet = if (allSongs) songs else songs.take(FEW)
+        it.downloadedTrackIds = DownloadRegistry.downloadedSpotifyIds.value
+        trackAdapter = it
+    }
+
+    private fun more(songs: List<SpotifyTrack>): RecyclerView.Adapter<*> {
+        lateinit var adapter: RecyclerView.Adapter<*>
+        adapter = SingleItemAdapter(ItemSpotifyMoreBinding::inflate) { row ->
+            row.button.setText(
+                if (allSongs) R.string.spotify_popular_show_less else R.string.spotify_popular_show_all
+            )
+            row.button.setOnClickListener {
+                allSongs = !allSongs
+                trackAdapter?.dataSet = if (allSongs) songs else songs.take(FEW)
+                adapter.notifyItemChanged(0)
+            }
+        }
+        return adapter
+    }
+
+    private fun addShelf(
+        adapters: MutableList<RecyclerView.Adapter<*>>,
+        title: Int,
+        cards: List<SpotifyHomeItem>
+    ) {
+        if (cards.isEmpty()) return
+        val inner = SpotifyCardAdapter(::open)
+        inner.dataSet = cards
+        adapters += HorizontalListAdapter(getString(title), inner).apply { setVisible(true) }
+    }
+
+    /** An album as a card, with [text] under its name. */
+    private fun SpotifyAlbum.card(text: String?) = SpotifyHomeItem.Album(
+        uri = "spotify:album:$id",
+        id = id,
+        name = name,
+        artists = listOfNotNull(text).map { SpotifySimpleArtist(name = it) },
+        imageUrl = imageUrl
+    )
+
+    private fun open(item: SpotifyHomeItem) {
+        when (item) {
+            is SpotifyHomeItem.Album -> {
+                val page = viewModel.page.value?.getOrNull() ?: return
+                val album = (page.albums + page.singles + page.compilations + page.appearsOn)
+                    .first { it.id == item.id }
+                findNavController().navigate(R.id.nav_spotify_album, SpotifyAlbumFragment.args(album))
+            }
+            is SpotifyHomeItem.Artist -> findNavController().navigate(
+                R.id.nav_spotify_artist,
+                args(SpotifyArtist(item.id, item.name, item.imageUrl))
+            )
+            else -> Unit
+        }
+    }
+
+    private fun tracks(): List<SpotifyTrack> = viewModel.page.value?.getOrNull()?.topTracks.orEmpty()
+
+    private fun handleOnlineSongsMenu(menuItem: MenuItem, songs: List<Song>) {
         val tracks = songs.mapNotNull { song ->
-            viewModel.tracks.value.firstOrNull { it.id == song.data.removePrefix("yt:") }
+            tracks().firstOrNull { it.id == song.data.removePrefix("yt:") }
         }
         when (menuItem.itemId) {
             R.id.action_play_next,
@@ -154,75 +258,20 @@ class SpotifyArtistFragment : AbsMainActivityFragment(R.layout.fragment_detail_l
         }
     }
 
-    private fun playTrackAt(index: Int) {
-        val tracks = viewModel.tracks.value
-        val track = tracks.getOrNull(index) ?: return
-        viewLifecycleOwner.lifecycleScope.launch {
-            val item = withContext(Dispatchers.IO) { track.resolveForPlayback() }
-            if (item == null) {
-                showToast(getString(R.string.no_youtube_match_found, track.name))
-                return@launch
-            }
-            playerViewModel.playSpotifyList(item, tracks.take(index), tracks.drop(index + 1), 20)
-        }
-    }
-
-    private fun playNextAt(index: Int) {
-        val track = viewModel.tracks.value.getOrNull(index) ?: return
-        viewLifecycleOwner.lifecycleScope.launch {
-            val item = withContext(Dispatchers.IO) { track.resolveForPlayback() }
-            if (item == null) {
-                showToast(getString(R.string.no_youtube_match_found, track.name))
-            } else {
-                playerViewModel.playOnlineQueueNext(listOf(item))
-                showToast(R.string.queue_added_next)
-            }
-        }
-    }
-
-    private fun enqueueAt(index: Int) {
-        val track = viewModel.tracks.value.getOrNull(index) ?: return
-        viewLifecycleOwner.lifecycleScope.launch {
-            val item = withContext(Dispatchers.IO) { track.resolveForPlayback() }
-            if (item == null) {
-                showToast(getString(R.string.no_youtube_match_found, track.name))
-            } else {
-                playerViewModel.addOnlineQueue(listOf(item))
-                showToast(R.string.queue_added)
-            }
-        }
-    }
-
-    private fun downloadAt(index: Int) {
-        val track = viewModel.tracks.value.getOrNull(index) ?: return
-        songDownloader.enqueue(listOf(track))
-        showToast(getString(R.string.download_queued_toast, 1))
-    }
-
-    private fun playAll(shuffle: Boolean) {
-        val tracks = viewModel.tracks.value
-        if (tracks.isEmpty()) return
-        val ordered = if (shuffle) tracks.shuffled() else tracks
-        viewLifecycleOwner.lifecycleScope.launch {
-            val first = withContext(Dispatchers.IO) { ordered.first().resolveForPlayback() }
-            if (first == null) {
-                showToast(getString(R.string.no_youtube_match_found, ordered.first().name))
-                return@launch
-            }
-            playerViewModel.playSpotifyList(first, emptyList(), ordered.drop(1), 20)
-        }
-    }
-
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) = Unit
 
     override fun onMenuItemSelected(menuItem: MenuItem): Boolean = false
 
     override fun onDestroyView() {
         super.onDestroyView()
+        trackAdapter = null
         _binding = null
     }
 
     companion object {
+        /** The popular songs shown at first. */
+        private const val FEW = 5
+
         const val ARG_ARTIST_ID = "artistId"
         const val ARG_NAME = "artistName"
         const val ARG_IMAGE_URL = "artistImageUrl"

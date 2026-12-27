@@ -55,6 +55,21 @@ Both calls turned errors into an empty list, so the screens looked empty rather 
 Tested by compiling the app's real Spotify files in a small JVM project and calling Spotify anonymously,
 before and after. **Not tested:** the full Android build (no Android SDK on this Mac), or anything on a phone.
 
+## Added on 2026-12-27
+
+Written in Kotlin after rustify's behaviour. Nothing of its playback was taken.
+
+| What | Where | Checked |
+|---|---|---|
+| Home page: greeting, filters, shortcuts, shelves with songs, albums, artists and playlists. Signed out it shows Spotify's public page | `DiscoverFragment`, `SpotifyPageAdapters`, `SpotifyClient.home` | Signed out against the live API. Signed in only with a made-up cache |
+| Artist page: popular songs with play counts, albums, singles, compilations, related artists, appearances, biography | `SpotifyArtistFragment`, `SpotifyClient.artistPage` | Live API, signed out |
+| Favorites also like on Spotify, off by default | `SpotifyLikes`, `SpotifyClient.setLiked` | Both requests are known to Spotify, and a refusal is shown. **A real like was not tried**: there was no account |
+
+Two Spotify accounts that were used with rustify answered "User does not exist" within a day. The cause
+is not known, but treat signing in with an unofficial app as a real risk to the account.
+
+"What's New" is not built: its answer was never seen, as it needs an account.
+
 ## Still open on Android
 
 1. **Songs may not play when signed out of YouTube.** From this network, YouTube Music's songs search

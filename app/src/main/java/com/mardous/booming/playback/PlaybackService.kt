@@ -97,6 +97,7 @@ import com.mardous.booming.online.download.SongDownloader
 import com.mardous.booming.online.playback.createStreamingDataSourceFactory
 import android.net.Uri
 import com.mardous.booming.online.playback.isOnlineContentUri
+import com.mardous.booming.online.spotify.SpotifyLikes
 import com.mardous.booming.online.ui.OnlineToast
 import com.mardous.booming.util.Preferences
 import com.mardous.booming.util.Preferences.requireString
@@ -993,10 +994,16 @@ class PlaybackService :
         withContext(IO) {
             val song = queueStateHolder.currentSong.first()
             if (song != Song.emptySong) {
-                if (song.data.startsWith("yt:")) {
+                val favorite = if (song.data.startsWith("yt:")) {
                     toggleOnlineFavorite(song)
                 } else {
                     repository.toggleFavorite(song)
+                }
+                // Not waited for: the heart answers at once, also without a connection.
+                serviceScope.launch(IO) {
+                    if (!SpotifyLikes.sync(applicationContext, song, favorite)) {
+                        OnlineToast.show(applicationContext.getString(R.string.like_on_spotify_failed))
+                    }
                 }
             }
         }
@@ -1013,16 +1020,21 @@ class PlaybackService :
      * Online songs are favorited via their real local-library twin: if
      * downloaded, instantly; otherwise the download is triggered and the
      * favorite applied when it completes (the downloader owns that flow).
+     * Returns whether the song is a favorite now, or will be.
      */
-    private suspend fun toggleOnlineFavorite(song: Song) {
+    private suspend fun toggleOnlineFavorite(song: Song): Boolean =
         when (songDownloader.favoriteRemoteSong(song)) {
-            com.mardous.booming.online.download.SongDownloader.FavoriteResult.APPLIED -> Unit
-            com.mardous.booming.online.download.SongDownloader.FavoriteResult.DEFERRED ->
+            SongDownloader.FavoriteResult.ADDED -> true
+            SongDownloader.FavoriteResult.REMOVED -> false
+            SongDownloader.FavoriteResult.DEFERRED -> {
                 OnlineToast.show(applicationContext.getString(R.string.favorite_download_started))
-            com.mardous.booming.online.download.SongDownloader.FavoriteResult.CANCELED ->
+                true
+            }
+            SongDownloader.FavoriteResult.CANCELED -> {
                 OnlineToast.show(applicationContext.getString(R.string.favorite_download_canceled))
+                false
+            }
         }
-    }
 
     private fun collectDownloadEvents() {
         serviceScope.launch {
