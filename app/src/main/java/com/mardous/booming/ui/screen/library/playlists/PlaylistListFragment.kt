@@ -31,7 +31,6 @@ import androidx.recyclerview.widget.RecyclerView
 import com.mardous.booming.R
 import com.mardous.booming.coil.DEFAULT_ALBUM_IMAGE
 import com.mardous.booming.coil.DEFAULT_ARTIST_IMAGE
-import com.mardous.booming.coil.DEFAULT_PLAYLIST_IMAGE
 import com.mardous.booming.core.model.GridViewType
 import com.mardous.booming.core.model.sort.SortKey
 import com.mardous.booming.core.sort.PlaylistSortMode
@@ -50,9 +49,9 @@ import com.mardous.booming.extensions.resources.createGatedFastScroller
 import com.mardous.booming.online.data.spotify.SpotifyHomeChip
 import com.mardous.booming.online.data.spotify.SpotifyHomeItem
 import com.mardous.booming.online.viewmodel.SpotifyAuthState
+import com.mardous.booming.ui.IBackConsumer
 import com.mardous.booming.ui.IPlaylistCallback
 import com.mardous.booming.ui.adapters.PlaylistAdapter
-import com.mardous.booming.ui.adapters.SectionHeaderAdapter
 import com.mardous.booming.ui.component.base.AbsRecyclerViewCustomGridSizeFragment
 import com.mardous.booming.ui.component.menu.onPlaylistMenu
 import com.mardous.booming.ui.component.menu.onPlaylistsMenu
@@ -63,6 +62,7 @@ import com.mardous.booming.ui.screen.discover.chipsAdapter
 import com.mardous.booming.ui.screen.discover.look
 import com.mardous.booming.ui.screen.discover.openSpotifyItem
 import com.mardous.booming.ui.screen.library.ReloadType
+import com.mardous.booming.ui.screen.library.folders.FolderBrowser
 import com.mardous.booming.online.viewmodel.StreamingAuthViewModel
 import com.mardous.booming.util.Preferences
 import kotlinx.coroutines.launch
@@ -74,7 +74,7 @@ import org.koin.androidx.viewmodel.ext.android.viewModel
  * @author Christians M. A. (mardous)
  */
 class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<RecyclerView.Adapter<*>, GridLayoutManager>(),
-    IPlaylistCallback {
+    IPlaylistCallback, IBackConsumer {
 
     override val titleRes: Int = R.string.library_header
     override val isShuffleVisible: Boolean = false
@@ -82,6 +82,7 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<RecyclerView.
         get() = when (sectionsViewModel.filter.value) {
             LibraryFilter.Albums -> R.string.no_albums_label
             LibraryFilter.Artists -> R.string.no_artists_label
+            LibraryFilter.Folders -> R.string.empty_label
             else -> R.string.no_device_playlists
         }
 
@@ -93,14 +94,12 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<RecyclerView.
     private val authViewModel: StreamingAuthViewModel by activityViewModel()
 
     private var playlistAdapter: PlaylistAdapter? = null
-    private var yourHeaderAdapter: SectionHeaderAdapter? = null
+    private var headers: Map<LibrarySection, LibrarySectionAdapter> = emptyMap()
     private var likedRowAdapter: LikedSongsRowAdapter? = null
-    private var spotifyHeaderAdapter: SectionHeaderAdapter? = null
     private var spotifyRows: LibraryRowAdapter? = null
-    private var albumsHeaderAdapter: SectionHeaderAdapter? = null
     private var albumRows: LibraryRowAdapter? = null
-    private var artistsHeaderAdapter: SectionHeaderAdapter? = null
     private var artistRows: LibraryRowAdapter? = null
+    private val folders = FolderBrowser(this)
     private var fastScrollGate: FastScrollGate? = null
 
     private var playlists: List<PlaylistWithSongs> = emptyList()
@@ -136,6 +135,7 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<RecyclerView.
             artists = list
             refreshSections()
         }
+        libraryViewModel.getFileSystem().observe(viewLifecycleOwner) { refreshFolders() }
         updateReorderState()
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             launch {
@@ -174,16 +174,42 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<RecyclerView.
 
     private val filter: LibraryFilter get() = sectionsViewModel.filter.value
 
-    /** Whether the playlists of the phone are among what is shown. */
+    /** Whether the playlists of the phone belong to the filter. */
+    private val wantsPlaylists: Boolean
+        get() = filter == LibraryFilter.All || filter == LibraryFilter.Playlists
+
+    /** Whether they can be seen as well. */
     private val showsPlaylists: Boolean
-        get() = filter != LibraryFilter.Albums && filter != LibraryFilter.Artists
+        get() = wantsPlaylists && isOpen(LibrarySection.Playlists)
+
+    private fun isOpen(section: LibrarySection) = section !in Preferences.collapsedLibrarySections
+
+    private fun fold(section: LibrarySection) {
+        if (playlistAdapter?.isDragging == true) return
+        playlistAdapter?.actionMode?.finish()
+        val collapsed = Preferences.collapsedLibrarySections
+        Preferences.collapsedLibrarySections = if (section in collapsed) collapsed - section else collapsed + section
+        refreshSections()
+        updateReorderState()
+    }
+
+    /** Shows the title of [section] if it has something, and gives back what of [all] is seen under it. */
+    private fun <T> under(section: LibrarySection, all: List<T>, hasMore: Boolean = false): List<T> {
+        headers[section]?.isVisible = all.isNotEmpty() || hasMore
+        return if (isOpen(section)) all else emptyList()
+    }
 
     private fun choose(name: String) {
         // Mid-drag the list must stay as it is.
         if (playlistAdapter?.isDragging == true) return
         playlistAdapter?.actionMode?.finish()
+        folders.adapter?.actionMode?.finish()
         sectionsViewModel.filter.value = LibraryFilter.of(name)
         refreshSections()
+        refreshFolders()
+        if (filter == LibraryFilter.Folders) folders.reload()
+        // Folders have their own sorting and actions.
+        requireActivity().invalidateMenu()
         updateReorderState()
         // The chips are bound for the filter that was chosen before.
         adapter?.notifyItemChanged(0)
@@ -192,11 +218,11 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<RecyclerView.
 
     private fun refreshSections() {
         val filter = filter
-        val spotify = Preferences.showSpotifyLibraryInPlaylists && spotifyConnected && filter != LibraryFilter.Local
+        val spotify = Preferences.showSpotifyLibraryInPlaylists && spotifyConnected && filter != LibraryFilter.Folders
         val likedVisible = spotify && likedTotal != null &&
             (filter == LibraryFilter.All || filter == LibraryFilter.Playlists)
         likedRowAdapter?.update(
-            visible = likedVisible,
+            visible = likedVisible && isOpen(LibrarySection.Spotify),
             subtitle = likedTotal?.let { getString(R.string.liked_songs_subtitle, it) }.orEmpty()
         )
 
@@ -210,21 +236,17 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<RecyclerView.
         } else {
             emptyList()
         }
-        spotifyHeaderAdapter?.setVisible(likedVisible || fromSpotify.isNotEmpty())
-        spotifyRows?.rows = fromSpotify.map(::row)
+        spotifyRows?.rows = under(LibrarySection.Spotify, fromSpotify, hasMore = likedVisible).map(::row)
 
-        val shownPlaylists = if (showsPlaylists) playlists else emptyList()
-        yourHeaderAdapter?.setVisible(shownPlaylists.isNotEmpty())
+        val shownPlaylists = under(LibrarySection.Playlists, if (wantsPlaylists) playlists else emptyList())
         // Mid-drag a new list would snap the dragged one back.
         if (playlistAdapter?.isDragging != true) playlistAdapter?.dataSet = shownPlaylists
 
         val shownAlbums = if (filter == LibraryFilter.All || filter == LibraryFilter.Albums) albums else emptyList()
-        albumsHeaderAdapter?.setVisible(shownAlbums.isNotEmpty())
-        albumRows?.rows = shownAlbums.map(::row)
+        albumRows?.rows = under(LibrarySection.Albums, shownAlbums).map(::row)
 
         val shownArtists = if (filter == LibraryFilter.All || filter == LibraryFilter.Artists) artists else emptyList()
-        artistsHeaderAdapter?.setVisible(shownArtists.isNotEmpty())
-        artistRows?.rows = shownArtists.map(::row)
+        artistRows?.rows = under(LibrarySection.Artists, shownArtists).map(::row)
     }
 
     private fun row(item: SpotifyHomeItem): LibraryRow {
@@ -238,11 +260,7 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<RecyclerView.
             title = look.title,
             text = if (look.text == kind) kind else "$kind \u2022 ${look.text}",
             image = look.imageUrl,
-            placeholder = when (item) {
-                is SpotifyHomeItem.Playlist -> DEFAULT_PLAYLIST_IMAGE
-                is SpotifyHomeItem.Album -> DEFAULT_ALBUM_IMAGE
-                else -> DEFAULT_ARTIST_IMAGE
-            },
+            placeholder = look.placeholder,
             round = look.round
         ) { openSpotifyItem(item) }
     }
@@ -262,6 +280,17 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<RecyclerView.
         round = true
     ) { findNavController().navigate(R.id.nav_artist_detail, artistDetailArgs(artist)) }
 
+    private fun refreshFolders() {
+        val fileSystem = libraryViewModel.getFileSystem().value
+        if (filter == LibraryFilter.Folders && fileSystem != null) {
+            folders.show(fileSystem, toolbar.menu)
+        } else {
+            folders.clear()
+        }
+    }
+
+    override fun handleBackPress(): Boolean = filter == LibraryFilter.Folders && folders.goUp()
+
     private fun openLikedSongs() {
         findNavController().navigate(
             R.id.nav_spotify_playlist,
@@ -274,6 +303,7 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<RecyclerView.
         libraryViewModel.forceReload(ReloadType.Playlists)
         libraryViewModel.forceReload(ReloadType.Albums)
         libraryViewModel.forceReload(ReloadType.Artists)
+        if (filter == LibraryFilter.Folders) folders.reload()
     }
 
     /**
@@ -335,13 +365,12 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<RecyclerView.
                 fastScrollGate?.touchEnabled = !sessionActive
             }
         )
-        yourHeaderAdapter = SectionHeaderAdapter(getString(R.string.playlists_section_your))
+        headers = LibrarySection.entries.associateWith { section ->
+            LibrarySectionAdapter(section, { !isOpen(section) }) { fold(section) }
+        }
         likedRowAdapter = LikedSongsRowAdapter { openLikedSongs() }
-        spotifyHeaderAdapter = SectionHeaderAdapter(getString(R.string.playlists_section_spotify))
         spotifyRows = LibraryRowAdapter()
-        albumsHeaderAdapter = SectionHeaderAdapter(getString(R.string.library_local_albums))
         albumRows = LibraryRowAdapter()
-        artistsHeaderAdapter = SectionHeaderAdapter(getString(R.string.library_local_artists))
         artistRows = LibraryRowAdapter()
 
         val concat = ConcatAdapter(
@@ -350,17 +379,19 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<RecyclerView.
                 { filter.name },
                 ::choose
             ),
-            spotifyHeaderAdapter!!,
+            headers.getValue(LibrarySection.Spotify),
             likedRowAdapter!!,
             spotifyRows!!,
-            yourHeaderAdapter!!,
+            headers.getValue(LibrarySection.Playlists),
             playlistAdapter!!,
-            albumsHeaderAdapter!!,
+            headers.getValue(LibrarySection.Albums),
             albumRows!!,
-            artistsHeaderAdapter!!,
-            artistRows!!
+            headers.getValue(LibrarySection.Artists),
+            artistRows!!,
+            folders.createAdapter()
         )
         refreshSections()
+        refreshFolders()
         playlistAdapter?.attachToRecyclerView(recyclerView)
         return concat
     }
@@ -383,6 +414,7 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<RecyclerView.
         // save at drag end keeps the DB current instead.
         if (playlistAdapter?.isDragging == true) return
         libraryViewModel.forceReload(ReloadType.Playlists)
+        if (filter == LibraryFilter.Folders) folders.reload()
     }
 
     override fun onFavoriteContentChanged() {
@@ -393,6 +425,7 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<RecyclerView.
     override fun onPause() {
         super.onPause()
         playlistAdapter?.actionMode?.finish()
+        folders.adapter?.actionMode?.finish()
         playlistAdapter?.let { adapter ->
             // Persist the (possibly dragged) manual order — never under
             // an active Name/SongCount sort, where dataSet is the sorted
@@ -407,13 +440,26 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<RecyclerView.
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         super.onCreateMenu(menu, inflater)
+        if (filter == LibraryFilter.Folders) {
+            folders.createMenu(menu, inflater)
+            menu.removeItem(R.id.action_grid_size)
+            return
+        }
         menu.removeItem(R.id.action_view_type)
         menu.add(0, R.id.action_new_playlist, 0, R.string.new_playlist_title)
         menu.add(0, R.id.action_import_playlist, 0, R.string.action_import_playlist)
         PlaylistSortMode.AllPlaylists.createMenu(menu)
     }
 
+    override fun onPrepareMenu(menu: Menu) {
+        super.onPrepareMenu(menu)
+        if (filter == LibraryFilter.Folders) folders.prepareMenu(menu)
+    }
+
     override fun onMenuItemSelected(item: MenuItem): Boolean {
+        if (filter == LibraryFilter.Folders) {
+            return folders.onMenuItemSelected(item) || super.onMenuItemSelected(item)
+        }
         if (PlaylistSortMode.AllPlaylists.sortItemSelected(item)) {
             updateReorderState()
             libraryViewModel.forceReload(ReloadType.Playlists)

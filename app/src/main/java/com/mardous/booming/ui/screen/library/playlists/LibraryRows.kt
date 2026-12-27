@@ -4,14 +4,16 @@ import android.annotation.SuppressLint
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.annotation.StringRes
+import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import coil3.load
-import com.google.android.material.shape.RelativeCornerSize
 import com.google.android.material.shape.ShapeAppearanceModel
 import com.mardous.booming.R
 import com.mardous.booming.coil.placeholderDrawableRes
+import com.mardous.booming.databinding.ItemLibrarySectionBinding
 import com.mardous.booming.databinding.ItemListBinding
+import com.mardous.booming.ui.screen.discover.roundShape
 
 /** What the Library tab is narrowed to. The names are written to the settings. */
 enum class LibraryFilter(@StringRes val titleRes: Int) {
@@ -19,7 +21,7 @@ enum class LibraryFilter(@StringRes val titleRes: Int) {
     Playlists(R.string.playlists_label),
     Albums(R.string.albums_label),
     Artists(R.string.artists_label),
-    Local(R.string.library_filter_local);
+    Folders(R.string.folders_label);
 
     companion object {
         fun of(name: String?): LibraryFilter = entries.firstOrNull { it.name == name } ?: All
@@ -50,8 +52,6 @@ class LibraryRowAdapter : RecyclerView.Adapter<LibraryRowAdapter.ViewHolder>() {
         val square: ShapeAppearanceModel = binding.image.shapeAppearanceModel
     }
 
-    private val circle = ShapeAppearanceModel.builder().setAllCornerSizes(RelativeCornerSize(0.5f)).build()
-
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder =
         ViewHolder(ItemListBinding.inflate(LayoutInflater.from(parent.context), parent, false)).apply {
             binding.menu.isVisible = false
@@ -62,7 +62,7 @@ class LibraryRowAdapter : RecyclerView.Adapter<LibraryRowAdapter.ViewHolder>() {
         val row = rows[position]
         holder.binding.title.text = row.title
         holder.binding.text.text = row.text
-        holder.binding.image.shapeAppearanceModel = if (row.round) circle else holder.square
+        holder.binding.image.shapeAppearanceModel = if (row.round) roundShape else holder.square
         holder.binding.image.load(row.image) {
             placeholderDrawableRes(holder.binding.root.context, row.placeholder)
         }
@@ -70,4 +70,55 @@ class LibraryRowAdapter : RecyclerView.Adapter<LibraryRowAdapter.ViewHolder>() {
     }
 
     override fun getItemCount(): Int = rows.size
+}
+
+/** The sections of the Library tab. The names are remembered while a section is collapsed. */
+enum class LibrarySection(@StringRes val titleRes: Int) {
+    Spotify(R.string.playlists_section_spotify),
+    Playlists(R.string.playlists_section_your),
+    Albums(R.string.library_local_albums),
+    Artists(R.string.library_local_artists)
+}
+
+/** The title of [section], which folds it up and out. */
+class LibrarySectionAdapter(
+    val section: LibrarySection,
+    private val isCollapsed: () -> Boolean,
+    private val onClick: () -> Unit
+) : RecyclerView.Adapter<LibrarySectionAdapter.ViewHolder>() {
+
+    var isVisible = false
+        @SuppressLint("NotifyDataSetChanged")
+        set(value) {
+            if (field == value) return
+            field = value
+            notifyDataSetChanged()
+        }
+
+    class ViewHolder(val binding: ItemLibrarySectionBinding) : RecyclerView.ViewHolder(binding.root)
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder =
+        ViewHolder(ItemLibrarySectionBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+
+    override fun onBindViewHolder(holder: ViewHolder, position: Int) {
+        holder.binding.title.setText(section.titleRes)
+        turn(holder, animate = false)
+        holder.itemView.setOnClickListener {
+            onClick()
+            turn(holder, animate = true)
+        }
+    }
+
+    private fun turn(holder: ViewHolder, animate: Boolean) {
+        val collapsed = isCollapsed()
+        val angle = if (collapsed) -90f else 0f
+        holder.binding.arrow.animate().cancel()
+        if (animate) holder.binding.arrow.animate().rotation(angle) else holder.binding.arrow.rotation = angle
+        ViewCompat.setStateDescription(
+            holder.itemView,
+            holder.itemView.context.getString(if (collapsed) R.string.section_collapsed else R.string.section_expanded)
+        )
+    }
+
+    override fun getItemCount(): Int = if (isVisible) 1 else 0
 }

@@ -625,6 +625,7 @@ object SpotifyClient {
         val imageUrl = data.obj("visualIdentityTrait")?.let(::findImage)
         val id = uri.substringAfterLast(":")
         return when {
+            isLikedSongs(uri) -> likedSongs(uri, name)
             uri.contains(":playlist:") ->
                 SpotifyHomeItem.Playlist(uri, id, name, imageUrl = imageUrl, ownerName = by.firstOrNull())
             uri.contains(":album:") ->
@@ -633,6 +634,13 @@ object SpotifyClient {
             else -> null
         }
     }
+
+    /** Liked Songs is no playlist to Spotify, but opens like one here. */
+    private fun isLikedSongs(uri: String): Boolean =
+        uri == "spotify:collection:tracks" || (uri.startsWith("spotify:user:") && uri.endsWith(":collection"))
+
+    private fun likedSongs(uri: String, name: String?) =
+        SpotifyHomeItem.Playlist(uri, SpotifyHomeItem.LIKED_SONGS_ID, name ?: "Liked Songs")
 
     /** The largest image anywhere in [element]. Spotify nests them differently for each kind. */
     private fun findImage(element: kotlinx.serialization.json.JsonElement): String? {
@@ -651,6 +659,7 @@ object SpotifyClient {
         val uri = data.str("uri") ?: data.str("_uri") ?: itemObj.str("uri") ?: ""
 
         return when {
+            isLikedSongs(uri) -> likedSongs(uri, data.str("name"))
             type.contains("Playlist", ignoreCase = true) || uri.startsWith("spotify:playlist:") ->
                 parseHomePlaylist(data)
             type.contains("Album", ignoreCase = true) || uri.startsWith("spotify:album:") ->

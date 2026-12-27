@@ -218,6 +218,10 @@ sealed class SpotifyHomeItem {
     abstract val uri: String
     abstract val id: String
 
+    companion object {
+        const val LIKED_SONGS_ID = "liked"
+    }
+
     @Stable
     @Serializable
     data class Playlist(

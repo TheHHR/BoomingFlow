@@ -7,14 +7,14 @@
         <item>@string/playlists_label</item>
         <item>@string/albums_label</item>
         <item>@string/artists_label</item>
-        <item>@string/library_filter_local</item>
+        <item>@string/folders_label</item>
     </string-array>
     <string-array name="pref_library_filter_values" translatable="false">
         <item>All</item>
         <item>Playlists</item>
         <item>Albums</item>
         <item>Artists</item>
-        <item>Local</item>
+        <item>Folders</item>
     </string-array>
 
     <string-array name="pref_tab_titles_mode_entries">

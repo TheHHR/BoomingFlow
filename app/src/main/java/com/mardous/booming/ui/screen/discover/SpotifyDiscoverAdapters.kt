@@ -4,12 +4,11 @@ import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import androidx.annotation.LayoutRes
 import androidx.core.view.isVisible
 import androidx.core.view.isInvisible
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.imageview.ShapeableImageView
-import com.google.android.material.shape.RelativeCornerSize
-import com.google.android.material.shape.ShapeAppearanceModel
 import com.google.android.material.textview.MaterialTextView
 import com.mardous.booming.R
 import com.mardous.booming.core.model.theme.AccentSchemes
@@ -18,8 +17,6 @@ import com.mardous.booming.extensions.isNightMode
 import com.mardous.booming.extensions.resources.RowSelectionStyle
 import com.mardous.booming.extensions.resources.applyBadgePlayerAccent
 import com.mardous.booming.extensions.resources.applyRowSelectionPlayerAccent
-import com.mardous.booming.coil.DEFAULT_ARTIST_IMAGE
-import com.mardous.booming.coil.DEFAULT_PLAYLIST_IMAGE
 import com.mardous.booming.coil.DEFAULT_SONG_IMAGE
 import com.mardous.booming.coil.placeholderDrawableRes
 import com.mardous.booming.coil.songImage
@@ -35,6 +32,7 @@ import coil3.load
 import kotlin.properties.Delegates
 
 class SpotifyCardAdapter(
+    @LayoutRes private val layout: Int = R.layout.item_spotify_card,
     private val onClick: (SpotifyHomeItem) -> Unit
 ) : RecyclerView.Adapter<SpotifyCardAdapter.ViewHolder>() {
 
@@ -49,11 +47,16 @@ class SpotifyCardAdapter(
         val squareShape = image.shapeAppearanceModel
     }
 
-    private val round = ShapeAppearanceModel.builder().setAllCornerSizes(RelativeCornerSize(0.5f)).build()
-
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-        val view = LayoutInflater.from(parent.context).inflate(R.layout.item_spotify_card, parent, false)
-        return ViewHolder(view)
+        val holder = ViewHolder(LayoutInflater.from(parent.context).inflate(layout, parent, false))
+        if (layout == R.layout.item_home_card) {
+            // As in rustify: two cards and a third of the next one, whatever the phone.
+            val density = parent.resources.displayMetrics.density
+            val width = ((parent.resources.configuration.screenWidthDp - 40f) / 2.35f).coerceIn(124f, 168f).times(density).toInt()
+            holder.itemView.layoutParams.width = width
+            holder.image.layoutParams.height = width
+        }
+        return holder
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
@@ -61,16 +64,9 @@ class SpotifyCardAdapter(
         val look = item.look(holder.itemView.context)
         holder.title.text = look.title
         holder.text.text = look.text
-        holder.image.shapeAppearanceModel = if (look.round) round else holder.squareShape
+        holder.image.shapeAppearanceModel = if (look.round) roundShape else holder.squareShape
         holder.image.load(look.imageUrl) {
-            placeholderDrawableRes(
-                holder.itemView.context,
-                when (item) {
-                    is SpotifyHomeItem.Artist -> DEFAULT_ARTIST_IMAGE
-                    is SpotifyHomeItem.Playlist -> DEFAULT_PLAYLIST_IMAGE
-                    else -> DEFAULT_SONG_IMAGE
-                }
-            )
+            placeholderDrawableRes(holder.itemView.context, look.placeholder)
         }
         holder.itemView.setOnClickListener { onClick(item) }
     }

@@ -34,7 +34,6 @@ import com.mardous.booming.online.data.spotify.SpotifyTrack
 import com.mardous.booming.online.download.DownloadRegistry
 import com.mardous.booming.online.download.SongDownloader
 import com.mardous.booming.online.spotify.resolveForPlayback
-import com.mardous.booming.ui.adapters.HorizontalListAdapter
 import com.mardous.booming.ui.adapters.SectionHeaderAdapter
 import com.mardous.booming.ui.adapters.WikiAdapter
 import com.mardous.booming.ui.component.base.AbsMainActivityFragment
@@ -196,9 +195,7 @@ class SpotifyArtistFragment : AbsMainActivityFragment(R.layout.fragment_spotify_
         cards: List<SpotifyHomeItem>
     ) {
         if (cards.isEmpty()) return
-        val inner = SpotifyCardAdapter(::open)
-        inner.dataSet = cards
-        adapters += HorizontalListAdapter(getString(title), inner).apply { setVisible(true) }
+        adapters += shelfAdapter(getString(title), cards, ::open)
     }
 
     /** An album as a card, with [text] under its name. */

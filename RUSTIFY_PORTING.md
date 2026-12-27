@@ -61,9 +61,9 @@ Written in Kotlin after rustify's behaviour. Nothing of its playback was taken.
 
 | What | Where | Checked |
 |---|---|---|
-| Home page: greeting, filters, shortcuts, shelves with songs, albums, artists and playlists. Signed out it shows Spotify's public page | `DiscoverFragment`, `SpotifyPageAdapters`, `SpotifyClient.home` | Signed out against the live API. Signed in only with a made-up cache |
+| Home page, with the measures of rustify: greeting, filters, shortcuts, shelves with songs, albums, artists and playlists. Signed out it shows Spotify's public page | `DiscoverFragment`, `SpotifyPageAdapters`, `SpotifyClient.home` | Signed out against the live API. Signed in only with a made-up cache |
 | Artist page: popular songs with play counts, albums, singles, compilations, related artists, appearances, biography | `SpotifyArtistFragment`, `SpotifyClient.artistPage` | Live API, signed out |
-| Library tab, in place of Playlists: All, Playlists, Albums, Artists, Local. The one it opens with is set in the settings | `PlaylistListFragment`, `LibraryRows`, `SpotifyClient.myLibrary` | Phone part in the emulator. The Spotify part only with a made-up cache |
+| Library tab, in place of Playlists: All, Playlists, Albums, Artists, Folders. The one it opens with is set in the settings, and folded sections are remembered | `PlaylistListFragment`, `LibraryRows`, `FolderBrowser`, `SpotifyClient.myLibrary` | Phone part in the emulator. The Spotify part only with a made-up cache |
 | Favorites also like on Spotify, off by default | `SpotifyLikes`, `SpotifyClient.setLiked` | Both requests are known to Spotify, and a refusal is shown. **A real like was not tried**: there was no account |
 
 Two Spotify accounts that were used with rustify answered "User does not exist" within a day. The cause

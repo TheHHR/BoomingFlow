@@ -35,6 +35,9 @@ class DiscoverViewModel(application: Application) : AndroidViewModel(application
     /** The chip that is chosen, by its id. Empty for all of the page. */
     val facet = _facet.asStateFlow()
 
+    private val _refreshing = MutableStateFlow(false)
+    val refreshing = _refreshing.asStateFlow()
+
     private var loaded = false
     private var loading: Job? = null
 
@@ -57,6 +60,7 @@ class DiscoverViewModel(application: Application) : AndroidViewModel(application
         if (loaded && !force) return
         loaded = true
         loading?.cancel()
+        _refreshing.value = true
         loading = viewModelScope.launch {
             val personal = SpotifyPrefs.isConnected(context)
             val shown = _uiState.value as? DiscoverUiState.Success
@@ -87,6 +91,9 @@ class DiscoverViewModel(application: Application) : AndroidViewModel(application
                         _uiState.value = DiscoverUiState.Error(error.message)
                     }
                 }
+        }.also { job ->
+            // One that was replaced says nothing: the next is on its way.
+            job.invokeOnCompletion { if (loading === job || loading == null) _refreshing.value = false }
         }
     }
 

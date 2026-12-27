@@ -1025,9 +1025,9 @@
     <string name="youtube_token_summary">Sign in by pasting your browser session cookies</string>    <string name="yt_stream_test_title">Play test stream</string>
     <string name="yt_stream_test_summary">Smoke-test YouTube streaming playback (temporary entry)</string>
     <string name="discover_label">Discover</string>
-    <string name="discover_connect_title">Explore your Spotify</string>
-    <string name="discover_connect_summary">Connect Spotify for your own home page and playlists. Songs stream via YouTube Music.</string>
-    <string name="discover_connect_button">Connect Spotify</string>
+    <string name="discover_connect_title">Connect Spotify</string>
+    <string name="discover_connect_summary">For your own home page and playlists.</string>
+    <string name="discover_connect_button">Connect</string>
     <string name="discover_error">Couldn\'t load your Spotify home feed</string>
     <string name="discover_empty_home">Nothing to show here yet</string>
     <string name="discover_retry">Retry</string>
@@ -1081,9 +1081,9 @@
     <string name="auto_download_playlists_none">No playlists are set to auto download</string>
     <string name="visibility_title">Visibility</string>
     <string name="show_spotify_library_in_playlists_title">Show Spotify in the Library tab</string>
-    <string name="show_spotify_library_in_playlists_summary">When off, the Library tab shows only what is on this phone, and your Spotify library appears on the Discover tab</string>
-    <string name="spotify_library_shelf_title">Your Spotify library</string>
-    <string name="library_filter_local">Local</string>
+    <string name="show_spotify_library_in_playlists_summary">When off, the Library tab shows only what is on this phone</string>
+    <string name="section_collapsed">Collapsed</string>
+    <string name="section_expanded">Expanded</string>
     <string name="library_local_albums">Albums on this phone</string>
     <string name="library_local_artists">Artists on this phone</string>
     <string name="default_library_filter_title">Open the Library tab with</string>

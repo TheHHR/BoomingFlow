@@ -3,13 +3,23 @@ package com.mardous.booming.ui.screen.discover
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewbinding.ViewBinding
 import coil3.load
-import com.google.android.material.chip.Chip
+import com.google.android.material.R as MaterialR
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.color.MaterialColors
+import com.google.android.material.shape.RelativeCornerSize
+import com.google.android.material.shape.ShapeAppearanceModel
 import com.mardous.booming.R
+import com.mardous.booming.coil.DEFAULT_ALBUM_IMAGE
+import com.mardous.booming.coil.DEFAULT_ARTIST_IMAGE
 import com.mardous.booming.coil.DEFAULT_PLAYLIST_IMAGE
+import com.mardous.booming.coil.DEFAULT_SONG_IMAGE
 import com.mardous.booming.coil.placeholderDrawableRes
+import com.mardous.booming.databinding.ItemHomeGreetingBinding
+import com.mardous.booming.databinding.ItemHomeShelfBinding
 import com.mardous.booming.databinding.ItemSpotifyChipsBinding
 import com.mardous.booming.databinding.ItemSpotifyShortcutBinding
 import com.mardous.booming.databinding.ItemSpotifyShortcutsBinding
@@ -40,24 +50,54 @@ class SingleItemAdapter<B : ViewBinding>(
     override fun getItemId(position: Int): Long = stableId
 }
 
-/** Filters over a list, one of which is chosen. */
+/** Filters over a list, one of which is chosen: that one is round, its neighbours are squarer. */
 fun chipsAdapter(
     chips: List<SpotifyHomeChip>,
     chosen: () -> String,
     onChoose: (String) -> Unit
 ) = SingleItemAdapter(ItemSpotifyChipsBinding::inflate) { binding ->
-    binding.chipGroup.removeAllViews()
+    val row = binding.chips
+    fun paint() = chips.forEachIndexed { index, entry ->
+        val button = row.getChildAt(index) as MaterialButton
+        val on = entry.id == chosen()
+        fun color(attr: Int) = MaterialColors.getColorStateListOrNull(row.context, attr)
+        button.backgroundTintList = color(if (on) androidx.appcompat.R.attr.colorPrimary else MaterialR.attr.colorSurfaceContainerHigh)
+        button.setTextColor(color(if (on) MaterialR.attr.colorOnPrimary else MaterialR.attr.colorOnSurfaceVariant))
+        button.cornerRadius = (row.resources.displayMetrics.density * if (on) 20 else 10).toInt()
+        button.isSelected = on
+    }
+    row.removeAllViews()
     for (entry in chips) {
-        val chip = LayoutInflater.from(binding.root.context)
-            .inflate(R.layout.item_spotify_chip, binding.chipGroup, false) as Chip
-        chip.text = entry.label
-        chip.isChecked = entry.id == chosen()
-        chip.setOnClickListener {
-            // A second press on the chosen one must not leave none chosen.
-            chip.isChecked = true
-            if (entry.id != chosen()) onChoose(entry.id)
+        val button = LayoutInflater.from(row.context).inflate(R.layout.item_spotify_chip, row, false) as MaterialButton
+        button.text = entry.label
+        button.setOnClickListener {
+            if (entry.id != chosen()) {
+                onChoose(entry.id)
+                paint()
+            }
         }
-        binding.chipGroup.addView(chip)
+        row.addView(button)
+    }
+    paint()
+}
+
+fun greetingAdapter(text: String) = SingleItemAdapter(ItemHomeGreetingBinding::inflate) { it.greeting.text = text }
+
+/** A title over cards that scroll sideways. The third card peeks in, which says that there is more. */
+fun shelfAdapter(
+    title: String,
+    items: List<SpotifyHomeItem>,
+    onClick: (SpotifyHomeItem) -> Unit
+): RecyclerView.Adapter<*> {
+    val cards = SpotifyCardAdapter(R.layout.item_home_card, onClick)
+    cards.dataSet = items
+    return SingleItemAdapter(ItemHomeShelfBinding::inflate) { binding ->
+        binding.title.text = title
+        if (binding.shelf.layoutManager == null) {
+            binding.shelf.layoutManager =
+                LinearLayoutManager(binding.root.context, LinearLayoutManager.HORIZONTAL, false)
+        }
+        if (binding.shelf.adapter !== cards) binding.shelf.adapter = cards
     }
 }
 
@@ -73,23 +113,46 @@ fun shortcutsAdapter(
         val card = ItemSpotifyShortcutBinding.inflate(inflater, columns[index % 2], true)
         val look = item.look(binding.root.context)
         card.title.text = look.title
+        if (look.round) card.image.shapeAppearanceModel = roundShape
         card.image.load(look.imageUrl) {
-            placeholderDrawableRes(card.root.context, DEFAULT_PLAYLIST_IMAGE)
+            placeholderDrawableRes(card.root.context, look.placeholder)
         }
         card.root.setOnClickListener { onClick(item) }
     }
 }
 
+/** Of the pictures of artists. */
+val roundShape: ShapeAppearanceModel =
+    ShapeAppearanceModel.builder().setAllCornerSizes(RelativeCornerSize(0.5f)).build()
+
 /** How an item of any kind is shown on a card. */
-class CardLook(val title: String, val text: String, val imageUrl: String?, val round: Boolean = false)
+class CardLook(
+    val title: String,
+    val text: String,
+    val imageUrl: String?,
+    val placeholder: Int,
+    val round: Boolean = false
+)
 
 fun SpotifyHomeItem.look(context: android.content.Context): CardLook = when (this) {
-    is SpotifyHomeItem.Playlist ->
-        CardLook(name, ownerName ?: context.getString(R.string.playlist_label), imageUrl)
-    is SpotifyHomeItem.Album ->
-        CardLook(name, artists.joinToString { it.name }.ifEmpty { context.getString(R.string.album) }, imageUrl)
+    is SpotifyHomeItem.Playlist -> CardLook(
+        title = name,
+        text = ownerName ?: context.getString(R.string.playlist_label),
+        imageUrl = imageUrl,
+        placeholder = if (id == SpotifyHomeItem.LIKED_SONGS_ID) R.drawable.ic_favorite_24dp else DEFAULT_PLAYLIST_IMAGE
+    )
+    is SpotifyHomeItem.Album -> CardLook(
+        title = name,
+        text = artists.joinToString { it.name }.ifEmpty { context.getString(R.string.album) },
+        imageUrl = imageUrl,
+        placeholder = DEFAULT_ALBUM_IMAGE
+    )
     is SpotifyHomeItem.Artist ->
-        CardLook(name, context.getString(R.string.artist), imageUrl, round = true)
-    is SpotifyHomeItem.Track ->
-        CardLook(track.name, track.artists.joinToString { it.name }, track.album?.images?.maxByOrNull { it.width ?: 0 }?.url)
+        CardLook(name, context.getString(R.string.artist), imageUrl, DEFAULT_ARTIST_IMAGE, round = true)
+    is SpotifyHomeItem.Track -> CardLook(
+        title = track.name,
+        text = track.artists.joinToString { it.name },
+        imageUrl = track.album?.images?.maxByOrNull { it.width ?: 0 }?.url,
+        placeholder = DEFAULT_SONG_IMAGE
+    )
 }

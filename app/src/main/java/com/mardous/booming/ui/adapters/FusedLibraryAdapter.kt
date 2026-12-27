@@ -27,7 +27,7 @@ class SpotifyShelfAdapter(
         setHasStableIds(true)
     }
 
-    private val cardAdapter = SpotifyCardAdapter(onItemClickListener)
+    private val cardAdapter = SpotifyCardAdapter(onClick = onItemClickListener)
 
     var items: List<SpotifyHomeItem> = emptyList()
         set(value) {

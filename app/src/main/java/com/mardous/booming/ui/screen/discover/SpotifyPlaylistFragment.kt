@@ -23,6 +23,7 @@ import com.mardous.booming.extensions.resources.applyHeaderAccentFromArt
 import com.mardous.booming.extensions.resources.applyPlayerAccent
 import com.mardous.booming.extensions.setSupportActionBar
 import com.mardous.booming.extensions.showToast
+import com.mardous.booming.online.data.spotify.SpotifyHomeItem
 import com.mardous.booming.online.data.spotify.SpotifyTrack
 import com.mardous.booming.online.data.spotify.thumbnailUrl
 import com.mardous.booming.online.download.DownloadEvent
@@ -460,6 +461,6 @@ class SpotifyPlaylistFragment : AbsMainActivityFragment(R.layout.fragment_playli
 
     companion object {
         const val ARG_PLAYLIST_ID = "playlistId"
-        const val LIKED_SONGS_ID = "liked"
+        const val LIKED_SONGS_ID = SpotifyHomeItem.LIKED_SONGS_ID
     }
 }
