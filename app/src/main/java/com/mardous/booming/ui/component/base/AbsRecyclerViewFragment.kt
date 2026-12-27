@@ -194,9 +194,12 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
     protected open val emptyMessageRes: Int
         @StringRes get() = R.string.empty_label
 
+    protected open val isListEmpty: Boolean
+        get() = adapter?.itemCount == 0
+
     private fun checkIsEmpty() {
         binding.emptyText.setText(emptyMessageRes)
-        binding.empty.isVisible = adapter!!.itemCount == 0
+        binding.empty.isVisible = isListEmpty
     }
 
     private fun checkForMargins() {

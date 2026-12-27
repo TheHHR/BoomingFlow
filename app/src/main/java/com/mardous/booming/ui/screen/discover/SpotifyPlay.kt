@@ -1,8 +1,14 @@
 package com.mardous.booming.ui.screen.discover
 
+import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
+import androidx.navigation.fragment.findNavController
 import com.mardous.booming.R
+import com.mardous.booming.extensions.navigation.spotifyPlaylistArgs
 import com.mardous.booming.extensions.showToast
+import com.mardous.booming.online.data.spotify.SpotifyAlbum
+import com.mardous.booming.online.data.spotify.SpotifyArtist
+import com.mardous.booming.online.data.spotify.SpotifyHomeItem
 import com.mardous.booming.online.data.spotify.SpotifyTrack
 import com.mardous.booming.online.spotify.resolveForPlayback
 import com.mardous.booming.ui.component.base.AbsMainActivityFragment
@@ -36,5 +42,31 @@ fun AbsMainActivityFragment.queueSpotifyTrack(track: SpotifyTrack, next: Boolean
             playerViewModel.addOnlineQueue(listOf(item))
             showToast(R.string.queue_added)
         }
+    }
+}
+
+/** Opens the page of a playlist, an album or an artist. */
+fun Fragment.openSpotifyItem(item: SpotifyHomeItem) {
+    when (item) {
+        is SpotifyHomeItem.Playlist -> findNavController().navigate(
+            R.id.nav_spotify_playlist,
+            spotifyPlaylistArgs(item.id)
+        )
+        is SpotifyHomeItem.Album -> findNavController().navigate(
+            R.id.nav_spotify_album,
+            SpotifyAlbumFragment.args(
+                SpotifyAlbum(
+                    id = item.id,
+                    name = item.name,
+                    artistName = item.artists.joinToString { it.name },
+                    imageUrl = item.imageUrl
+                )
+            )
+        )
+        is SpotifyHomeItem.Artist -> findNavController().navigate(
+            R.id.nav_spotify_artist,
+            SpotifyArtistFragment.args(SpotifyArtist(item.id, item.name, item.imageUrl))
+        )
+        is SpotifyHomeItem.Track -> Unit
     }
 }

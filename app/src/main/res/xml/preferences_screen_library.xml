@@ -79,6 +79,22 @@
     </PreferenceCategory>
 
     <PreferenceCategory
+        app:title="@string/library_header"
+        app:layout="@layout/preference_category_title">
+
+        <ListPreference
+            app:icon="@drawable/ic_library_music_24dp"
+            app:title="@string/default_library_filter_title"
+            app:entries="@array/pref_library_filter_entries"
+            app:entryValues="@array/pref_library_filter_values"
+            app:useSimpleSummaryProvider="true"
+            app:defaultValue="All"
+            app:layout="@layout/list_item_view"
+            app:key="default_library_filter"/>
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
         app:title="@string/folders_label"
         app:layout="@layout/preference_category_title">
 

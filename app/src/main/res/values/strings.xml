@@ -1080,9 +1080,13 @@
     <string name="auto_download_playlists_title">Auto-download playlists</string>
     <string name="auto_download_playlists_none">No playlists are set to auto download</string>
     <string name="visibility_title">Visibility</string>
-    <string name="show_spotify_library_in_playlists_title">Show Spotify library in Playlists tab</string>
-    <string name="show_spotify_library_in_playlists_summary">When off, the Playlists tab shows only local playlists and your Spotify library appears on the Discover tab</string>
+    <string name="show_spotify_library_in_playlists_title">Show Spotify in the Library tab</string>
+    <string name="show_spotify_library_in_playlists_summary">When off, the Library tab shows only what is on this phone, and your Spotify library appears on the Discover tab</string>
     <string name="spotify_library_shelf_title">Your Spotify library</string>
+    <string name="library_filter_local">Local</string>
+    <string name="library_local_albums">Albums on this phone</string>
+    <string name="library_local_artists">Artists on this phone</string>
+    <string name="default_library_filter_title">Open the Library tab with</string>
     <string name="like_on_spotify_title">Like on Spotify too</string>
     <string name="like_on_spotify_summary">Adding a Spotify song to Favorites, or removing it, does the same on your Spotify account. Spotify may close accounts that are used with unofficial apps.</string>
     <string name="like_on_spotify_failed">Couldn\'t change the like on Spotify</string>

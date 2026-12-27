@@ -40,23 +40,22 @@ class SingleItemAdapter<B : ViewBinding>(
     override fun getItemId(position: Int): Long = stableId
 }
 
-/** What narrows the home page to music, podcasts and so on. */
+/** Filters over a list, one of which is chosen. */
 fun chipsAdapter(
     chips: List<SpotifyHomeChip>,
-    chosen: String,
+    chosen: () -> String,
     onChoose: (String) -> Unit
 ) = SingleItemAdapter(ItemSpotifyChipsBinding::inflate) { binding ->
     binding.chipGroup.removeAllViews()
-    val all = SpotifyHomeChip("", binding.root.context.getString(R.string.discover_chip_all))
-    for (entry in listOf(all) + chips) {
+    for (entry in chips) {
         val chip = LayoutInflater.from(binding.root.context)
             .inflate(R.layout.item_spotify_chip, binding.chipGroup, false) as Chip
         chip.text = entry.label
-        chip.isChecked = entry.id == chosen
+        chip.isChecked = entry.id == chosen()
         chip.setOnClickListener {
             // A second press on the chosen one must not leave none chosen.
             chip.isChecked = true
-            if (entry.id != chosen) onChoose(entry.id)
+            if (entry.id != chosen()) onChoose(entry.id)
         }
         binding.chipGroup.addView(chip)
     }

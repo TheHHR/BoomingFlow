@@ -1,6 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
+    <!-- In the order of LibraryFilter, whose names are the values. -->
+    <string-array name="pref_library_filter_entries">
+        <item>@string/discover_chip_all</item>
+        <item>@string/playlists_label</item>
+        <item>@string/albums_label</item>
+        <item>@string/artists_label</item>
+        <item>@string/library_filter_local</item>
+    </string-array>
+    <string-array name="pref_library_filter_values" translatable="false">
+        <item>All</item>
+        <item>Playlists</item>
+        <item>Albums</item>
+        <item>Artists</item>
+        <item>Local</item>
+    </string-array>
+
     <string-array name="pref_tab_titles_mode_entries">
         <item>@string/selected</item>
         <item>@string/labeled</item>

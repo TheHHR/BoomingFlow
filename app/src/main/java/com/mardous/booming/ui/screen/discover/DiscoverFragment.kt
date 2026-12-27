@@ -17,13 +17,9 @@ import com.mardous.booming.databinding.ItemSpotifyConnectBinding
 import com.mardous.booming.extensions.launchAndRepeatWithViewLifecycle
 import com.mardous.booming.extensions.collectPlayerAccent
 import com.mardous.booming.extensions.resources.applyPlayerAccent
-import com.mardous.booming.extensions.navigation.spotifyPlaylistArgs
-import com.mardous.booming.online.data.spotify.SpotifyAlbum
-import com.mardous.booming.online.data.spotify.SpotifyArtist
+import com.mardous.booming.online.data.spotify.SpotifyHomeChip
 import com.mardous.booming.online.data.spotify.SpotifyHomeItem
-import com.mardous.booming.online.data.spotify.SpotifyPlaylist
 import com.mardous.booming.online.data.spotify.SpotifyPrefs
-import com.mardous.booming.online.data.spotify.thumbnailUrl
 import com.mardous.booming.online.viewmodel.SpotifyAuthState
 import com.mardous.booming.online.viewmodel.StreamingAuthViewModel
 import com.mardous.booming.ui.IScrollHelper
@@ -54,7 +50,7 @@ class DiscoverFragment : AbsMainActivityFragment(R.layout.fragment_discover), IS
      */
     private val sectionsViewModel: PlaylistsSectionsViewModel by viewModel()
 
-    private var spotifyPlaylists: List<SpotifyPlaylist> = emptyList()
+    private var spotifyPlaylists: List<SpotifyHomeItem.Playlist> = emptyList()
     private var likedTotal: Int? = null
     private var spotifyConnected = false
 
@@ -123,8 +119,8 @@ class DiscoverFragment : AbsMainActivityFragment(R.layout.fragment_discover), IS
                 }
             }
             launch {
-                sectionsViewModel.spotifyPlaylists.collect { list ->
-                    spotifyPlaylists = list
+                sectionsViewModel.saved.collect { list ->
+                    spotifyPlaylists = list.filterIsInstance<SpotifyHomeItem.Playlist>()
                     render(discoverViewModel.uiState.value)
                 }
             }
@@ -173,7 +169,8 @@ class DiscoverFragment : AbsMainActivityFragment(R.layout.fragment_discover), IS
             return@buildList
         }
         if (state.feed.chips.isNotEmpty()) {
-            add(chipsAdapter(state.feed.chips, discoverViewModel.facet.value, discoverViewModel::chooseFacet))
+            val all = SpotifyHomeChip("", getString(R.string.discover_chip_all))
+            add(chipsAdapter(listOf(all) + state.feed.chips, { discoverViewModel.facet.value }, discoverViewModel::chooseFacet))
         }
         state.feed.sections.firstOrNull()?.let { section ->
             add(shortcutsAdapter(section.items.take(SHORTCUTS)) { open(it, section.items) })
@@ -181,30 +178,11 @@ class DiscoverFragment : AbsMainActivityFragment(R.layout.fragment_discover), IS
     }
 
     private fun open(item: SpotifyHomeItem, among: List<SpotifyHomeItem>) {
-        when (item) {
-            is SpotifyHomeItem.Playlist -> findNavController().navigate(
-                R.id.nav_spotify_playlist,
-                spotifyPlaylistArgs(item.id)
-            )
-            is SpotifyHomeItem.Album -> findNavController().navigate(
-                R.id.nav_spotify_album,
-                SpotifyAlbumFragment.args(
-                    SpotifyAlbum(
-                        id = item.id,
-                        name = item.name,
-                        artistName = item.artists.joinToString { it.name },
-                        imageUrl = item.imageUrl
-                    )
-                )
-            )
-            is SpotifyHomeItem.Artist -> findNavController().navigate(
-                R.id.nav_spotify_artist,
-                SpotifyArtistFragment.args(SpotifyArtist(item.id, item.name, item.imageUrl))
-            )
-            is SpotifyHomeItem.Track -> {
-                val tracks = among.filterIsInstance<SpotifyHomeItem.Track>()
-                playSpotifyTracks(tracks.map { it.track }, tracks.indexOf(item))
-            }
+        if (item is SpotifyHomeItem.Track) {
+            val tracks = among.filterIsInstance<SpotifyHomeItem.Track>()
+            playSpotifyTracks(tracks.map { it.track }, tracks.indexOf(item))
+        } else {
+            openSpotifyItem(item)
         }
     }
 
@@ -230,16 +208,7 @@ class DiscoverFragment : AbsMainActivityFragment(R.layout.fragment_discover), IS
                 ownerName = getString(R.string.liked_songs_subtitle, total)
             )
         }
-        cards += spotifyPlaylists.map { playlist ->
-            SpotifyHomeItem.Playlist(
-                uri = playlist.uri ?: "spotify:playlist:${playlist.id}",
-                id = playlist.id,
-                name = playlist.name,
-                description = playlist.description,
-                imageUrl = playlist.thumbnailUrl(),
-                ownerName = playlist.owner?.displayName
-            )
-        }
+        cards += spotifyPlaylists
 
         val inner = SpotifyCardAdapter { open(it, cards) }
         inner.dataSet = cards

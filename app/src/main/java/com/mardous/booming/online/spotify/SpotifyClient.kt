@@ -375,33 +375,6 @@ object SpotifyClient {
         )
     }
 
-    private fun parseGqlPlaylistImages(imagesObj: JsonObject?): List<SpotifyImage> =
-        imagesObj?.arr("items")?.flatMap { imageGroup ->
-            parseGqlImages(imageGroup.jsonObject.arr("sources"))
-        } ?: emptyList()
-
-    private fun parsePlaylistWrapper(wrapper: JsonObject): SpotifyPlaylist? {
-        val data = wrapper.obj("data") ?: return null
-        if (data.str("__typename") != "Playlist") return null
-        val playlistUri = wrapper.str("_uri") ?: return null
-        val playlistId = playlistUri.substringAfterLast(":")
-        val ownerData = data.obj("ownerV2")?.obj("data")
-        val ownerId = ownerData?.str("uri")?.substringAfterLast(":") ?: ownerData?.str("id") ?: ""
-        return SpotifyPlaylist(
-            id = playlistId,
-            name = data.str("name") ?: "",
-            description = data.str("description"),
-            images = parseGqlPlaylistImages(data.obj("images")),
-            owner = SpotifyPlaylistOwner(
-                id = ownerId,
-                displayName = ownerData?.str("name"),
-                uri = ownerData?.str("uri"),
-            ),
-            tracks = SpotifyPlaylistTracksRef(total = parsePlaylistTrackCount(data)),
-            uri = playlistUri,
-        )
-    }
-
     private fun parsePlaylistTrackCount(data: JsonObject): Int? =
         data.obj("content")?.int("totalCount")
             ?: data.obj("contents")?.int("totalCount")
@@ -434,11 +407,14 @@ object SpotifyClient {
         }
     }
 
-    /** Fetches the user's library playlists (flattened, no folder nesting). */
-    suspend fun myPlaylists(limit: Int = 50, offset: Int = 0): Result<SpotifyPaging<SpotifyPlaylist>> =
+    /**
+     * What the listener saved: playlists, albums and artists together, in the order of the account.
+     * Folders are opened up, and podcasts left out. [SpotifyPaging.next] is set while there is more.
+     */
+    suspend fun myLibrary(limit: Int = 50, offset: Int = 0): Result<SpotifyPaging<SpotifyHomeItem>> =
         runCatching {
             val vars = buildJsonObject {
-                putJsonArray("filters") { add("Playlists") }
+                putJsonArray("filters") {}
                 put("order", null as String?)
                 put("textFilter", "")
                 putJsonArray("features") {
@@ -454,22 +430,30 @@ object SpotifyClient {
             }
 
             val response = graphqlPost(operationName = "libraryV3", variables = vars)
-            val libraryData = response.obj("data")?.obj("me")?.obj("libraryV3")
+            val library = response.obj("data")?.obj("me")?.obj("libraryV3")
                 ?: throw SpotifyException(500, "Invalid libraryV3 response")
-            val totalCount = libraryData.int("totalCount") ?: 0
-            val pagingInfo = libraryData.obj("pagingInfo")
-
-            val playlists = libraryData.arr("items")?.mapNotNull { itemElem ->
-                val wrapper = itemElem.jsonObject.obj("item") ?: return@mapNotNull null
-                if (wrapper.str("__typename") != "PlaylistResponseWrapper") return@mapNotNull null
-                parsePlaylistWrapper(wrapper)
-            } ?: emptyList()
-
+            val entries = library.arr("items").orEmpty()
+            val total = library.int("totalCount") ?: 0
+            val end = offset + entries.size
             SpotifyPaging(
-                items = playlists,
-                total = totalCount,
-                limit = pagingInfo?.int("limit") ?: limit,
-                offset = pagingInfo?.int("offset") ?: offset,
+                items = entries.mapNotNull { entry ->
+                    val wrapper = entry.jsonObject.obj("item") ?: return@mapNotNull null
+                    val data = wrapper.obj("data") ?: return@mapNotNull null
+                    // The address may stand on the wrapper alone.
+                    val uri = data["uri"] ?: wrapper["_uri"] ?: wrapper["uri"] ?: return@mapNotNull null
+                    val whole = JsonObject(data + ("uri" to uri))
+                    when (data.str("__typename")) {
+                        "Playlist" -> parseHomePlaylist(whole)
+                        "Album" -> parseHomeAlbum(whole)
+                        "Artist" -> parseHomeArtist(whole)
+                        else -> null
+                    }
+                },
+                total = total,
+                limit = limit,
+                offset = offset,
+                // Counted by entries: those that are left out are no sign of the end.
+                next = if (entries.isNotEmpty() && end < total) end.toString() else null,
             )
         }
 

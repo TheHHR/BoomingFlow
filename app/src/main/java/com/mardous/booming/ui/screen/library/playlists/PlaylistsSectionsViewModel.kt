@@ -4,8 +4,9 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.mardous.booming.online.data.spotify.SpotifyClient
-import com.mardous.booming.online.data.spotify.SpotifyPlaylist
+import com.mardous.booming.online.data.spotify.SpotifyHomeItem
 import com.mardous.booming.online.data.spotify.SpotifyPrefs
+import com.mardous.booming.util.Preferences
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,8 +24,13 @@ class PlaylistsSectionsViewModel(application: Application) : AndroidViewModel(ap
     private val _likedTotal = MutableStateFlow<Int?>(null)
     val likedTotal = _likedTotal.asStateFlow()
 
-    private val _spotifyPlaylists = MutableStateFlow<List<SpotifyPlaylist>>(emptyList())
-    val spotifyPlaylists = _spotifyPlaylists.asStateFlow()
+    private val _saved = MutableStateFlow<List<SpotifyHomeItem>>(emptyList())
+
+    /** The playlists, albums and artists of the Spotify library, in its own order. */
+    val saved = _saved.asStateFlow()
+
+    /** What the Library tab shows. It starts as the listener chose in the settings. */
+    val filter = MutableStateFlow(Preferences.defaultLibraryFilter)
 
     private var loaded = false
 
@@ -43,7 +49,7 @@ class PlaylistsSectionsViewModel(application: Application) : AndroidViewModel(ap
     @Serializable
     private data class SectionsCache(
         val likedTotal: Int? = null,
-        val playlists: List<SpotifyPlaylist> = emptyList()
+        val items: List<SpotifyHomeItem> = emptyList()
     )
 
     private fun cacheFile(): File {
@@ -54,7 +60,7 @@ class PlaylistsSectionsViewModel(application: Application) : AndroidViewModel(ap
     private fun saveCache() {
         runCatching {
             cacheFile().writeText(
-                json.encodeToString(SectionsCache(_likedTotal.value, _spotifyPlaylists.value))
+                json.encodeToString(SectionsCache(_likedTotal.value, _saved.value))
             )
         }
     }
@@ -63,9 +69,9 @@ class PlaylistsSectionsViewModel(application: Application) : AndroidViewModel(ap
         val file = cacheFile()
         if (!file.exists()) return false
         val cache = json.decodeFromString<SectionsCache>(file.readText())
-        if (cache.likedTotal == null && cache.playlists.isEmpty()) return false
+        if (cache.likedTotal == null && cache.items.isEmpty()) return false
         if (_likedTotal.value == null) _likedTotal.value = cache.likedTotal
-        if (_spotifyPlaylists.value.isEmpty()) _spotifyPlaylists.value = cache.playlists
+        if (_saved.value.isEmpty()) _saved.value = cache.items
         true
     }.getOrDefault(false)
 
@@ -78,26 +84,21 @@ class PlaylistsSectionsViewModel(application: Application) : AndroidViewModel(ap
                     .onSuccess { page -> _likedTotal.value = page.total }
                     .isFailure
             }
-            val playlists = async {
-                val allPlaylists = mutableListOf<SpotifyPlaylist>()
-                var offset = 0
-                var hasMore = true
-                var failed = false
-                while (hasMore) {
-                    SpotifyClient.myPlaylists(limit = 50, offset = offset)
-                        .onSuccess { page ->
-                            allPlaylists += page.items
-                            _spotifyPlaylists.value = allPlaylists.toList()
-                            offset += page.items.size
-                            hasMore = page.items.size == 50 && offset < page.total
-                        }
-                        .onFailure { hasMore = false; failed = failed || allPlaylists.isEmpty() }
+            val library = async {
+                val all = mutableListOf<SpotifyHomeItem>()
+                var offset: Int? = 0
+                while (offset != null) {
+                    val page = SpotifyClient.myLibrary(offset = offset).getOrNull() ?: return@async true
+                    all += page.items
+                    // Shown as it comes, but never fewer than the cache had.
+                    if (all.size >= _saved.value.size || page.next == null) _saved.value = all.toList()
+                    offset = page.next?.toIntOrNull()
                 }
-                failed
+                false
             }
             val likedFailed = liked.await()
-            val playlistsFailed = playlists.await()
-            if (likedFailed || playlistsFailed) {
+            val libraryFailed = library.await()
+            if (likedFailed || libraryFailed) {
                 restoreCache()
             } else {
                 saveCache()

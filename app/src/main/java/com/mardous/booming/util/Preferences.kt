@@ -24,6 +24,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.edit
 import com.google.android.material.navigation.NavigationBarView
 import com.google.android.material.navigation.NavigationBarView.LabelVisibility
+import com.mardous.booming.ui.screen.library.playlists.LibraryFilter
 import com.mardous.booming.R
 import com.mardous.booming.core.model.CategoryInfo
 import com.mardous.booming.core.model.Cutoff
@@ -126,6 +127,10 @@ object Preferences : KoinComponent {
      */
     val showSpotifyLibraryInPlaylists: Boolean
         get() = preferences.getBoolean(SHOW_SPOTIFY_LIBRARY_IN_PLAYLISTS, true)
+
+    /** What the Library tab shows when it opens. */
+    val defaultLibraryFilter: LibraryFilter
+        get() = LibraryFilter.of(preferences.getString(DEFAULT_LIBRARY_FILTER, null))
 
     /** Whether a favorite also becomes a like on the Spotify account. */
     val likeOnSpotify: Boolean
@@ -698,6 +703,7 @@ const val FOLLOW_PLAYER_COLOR = "follow_player_color"
 const val USE_CUSTOM_FONT = "use_custom_font"
 const val SHOW_SPOTIFY_LIBRARY_IN_PLAYLISTS = "show_spotify_library_in_playlists"
 const val LIKE_ON_SPOTIFY = "like_on_spotify"
+const val DEFAULT_LIBRARY_FILTER = "default_library_filter"
 const val AUTO_DOWNLOAD_PLAYLISTS = "auto_download_playlists"
 const val GENERAL_THEME = "general_theme"
 const val LIBRARY_CATEGORIES = "library_categories"

@@ -29,21 +29,28 @@ import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.mardous.booming.R
+import com.mardous.booming.coil.DEFAULT_ALBUM_IMAGE
+import com.mardous.booming.coil.DEFAULT_ARTIST_IMAGE
+import com.mardous.booming.coil.DEFAULT_PLAYLIST_IMAGE
 import com.mardous.booming.core.model.GridViewType
 import com.mardous.booming.core.model.sort.SortKey
 import com.mardous.booming.core.sort.PlaylistSortMode
 import com.mardous.booming.data.local.room.PlaylistWithSongs
+import com.mardous.booming.data.model.Album
+import com.mardous.booming.data.model.Artist
 import com.mardous.booming.extensions.launchAndRepeatWithViewLifecycle
+import com.mardous.booming.extensions.media.displayArtistName
+import com.mardous.booming.extensions.media.displayName
+import com.mardous.booming.extensions.navigation.albumDetailArgs
+import com.mardous.booming.extensions.navigation.artistDetailArgs
 import com.mardous.booming.extensions.navigation.playlistDetailArgs
 import com.mardous.booming.extensions.navigation.spotifyPlaylistArgs
 import com.mardous.booming.extensions.resources.FastScrollGate
 import com.mardous.booming.extensions.resources.createGatedFastScroller
+import com.mardous.booming.online.data.spotify.SpotifyHomeChip
 import com.mardous.booming.online.data.spotify.SpotifyHomeItem
-import com.mardous.booming.online.data.spotify.SpotifyPlaylist
-import com.mardous.booming.online.data.spotify.thumbnailUrl
 import com.mardous.booming.online.viewmodel.SpotifyAuthState
 import com.mardous.booming.ui.IPlaylistCallback
-import com.mardous.booming.ui.adapters.HorizontalListAdapter
 import com.mardous.booming.ui.adapters.PlaylistAdapter
 import com.mardous.booming.ui.adapters.SectionHeaderAdapter
 import com.mardous.booming.ui.component.base.AbsRecyclerViewCustomGridSizeFragment
@@ -51,8 +58,10 @@ import com.mardous.booming.ui.component.menu.onPlaylistMenu
 import com.mardous.booming.ui.component.menu.onPlaylistsMenu
 import com.mardous.booming.ui.dialogs.playlists.CreatePlaylistDialog
 import com.mardous.booming.ui.dialogs.playlists.ImportPlaylistDialog
-import com.mardous.booming.ui.screen.discover.SpotifyCardAdapter
 import com.mardous.booming.ui.screen.discover.SpotifyPlaylistFragment
+import com.mardous.booming.ui.screen.discover.chipsAdapter
+import com.mardous.booming.ui.screen.discover.look
+import com.mardous.booming.ui.screen.discover.openSpotifyItem
 import com.mardous.booming.ui.screen.library.ReloadType
 import com.mardous.booming.online.viewmodel.StreamingAuthViewModel
 import com.mardous.booming.util.Preferences
@@ -67,25 +76,38 @@ import org.koin.androidx.viewmodel.ext.android.viewModel
 class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<RecyclerView.Adapter<*>, GridLayoutManager>(),
     IPlaylistCallback {
 
-    override val titleRes: Int = R.string.playlists_label
+    override val titleRes: Int = R.string.library_header
     override val isShuffleVisible: Boolean = false
     override val emptyMessageRes: Int
-        get() = R.string.no_device_playlists
+        get() = when (sectionsViewModel.filter.value) {
+            LibraryFilter.Albums -> R.string.no_albums_label
+            LibraryFilter.Artists -> R.string.no_artists_label
+            else -> R.string.no_device_playlists
+        }
+
+    // The filters are always there.
+    override val isListEmpty: Boolean
+        get() = (adapter?.itemCount ?: 0) <= 1
 
     private val sectionsViewModel: PlaylistsSectionsViewModel by viewModel()
     private val authViewModel: StreamingAuthViewModel by activityViewModel()
 
     private var playlistAdapter: PlaylistAdapter? = null
     private var yourHeaderAdapter: SectionHeaderAdapter? = null
-    private var likedHeaderAdapter: SectionHeaderAdapter? = null
     private var likedRowAdapter: LikedSongsRowAdapter? = null
-    private var spotifyShelf: HorizontalListAdapter? = null
-    private var spotifyCardAdapter: SpotifyCardAdapter? = null
+    private var spotifyHeaderAdapter: SectionHeaderAdapter? = null
+    private var spotifyRows: LibraryRowAdapter? = null
+    private var albumsHeaderAdapter: SectionHeaderAdapter? = null
+    private var albumRows: LibraryRowAdapter? = null
+    private var artistsHeaderAdapter: SectionHeaderAdapter? = null
+    private var artistRows: LibraryRowAdapter? = null
     private var fastScrollGate: FastScrollGate? = null
 
     private var playlists: List<PlaylistWithSongs> = emptyList()
+    private var albums: List<Album> = emptyList()
+    private var artists: List<Artist> = emptyList()
     private var likedTotal: Int? = null
-    private var spotifyPlaylists: List<SpotifyPlaylist> = emptyList()
+    private var saved: List<SpotifyHomeItem> = emptyList()
     private var spotifyConnected = false
 
     override val maxGridSize: Int
@@ -104,8 +126,15 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<RecyclerView.
             // abort the drag and snap the item back to its old spot. The
             // next reload (after the drag-end save) delivers the order.
             if (playlistAdapter?.isDragging == true) return@observe
-            playlistAdapter?.dataSet = list
-            refreshSectionVisibility()
+            refreshSections()
+        }
+        libraryViewModel.getAlbums().observe(viewLifecycleOwner) { list ->
+            albums = list
+            refreshSections()
+        }
+        libraryViewModel.getArtists().observe(viewLifecycleOwner) { list ->
+            artists = list
+            refreshSections()
         }
         updateReorderState()
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
@@ -125,52 +154,113 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<RecyclerView.
                     if (spotifyConnected && Preferences.showSpotifyLibraryInPlaylists) {
                         sectionsViewModel.load()
                     }
-                    refreshSectionVisibility()
+                    refreshSections()
                 }
             }
             launch {
                 sectionsViewModel.likedTotal.collect { total ->
                     likedTotal = total
-                    refreshSectionVisibility()
+                    refreshSections()
                 }
             }
             launch {
-                sectionsViewModel.spotifyPlaylists.collect { list ->
-                    spotifyPlaylists = list
-                    refreshSectionVisibility()
+                sectionsViewModel.saved.collect { list ->
+                    saved = list
+                    refreshSections()
                 }
             }
         }
     }
 
-    private fun refreshSectionVisibility() {
-        val showSpotify = Preferences.showSpotifyLibraryInPlaylists
-        val hasLocal = playlists.isNotEmpty()
-        val likedVisible = showSpotify && spotifyConnected && likedTotal != null
-        val spotifyVisible = showSpotify && spotifyConnected && spotifyPlaylists.isNotEmpty()
+    private val filter: LibraryFilter get() = sectionsViewModel.filter.value
 
-        yourHeaderAdapter?.setVisible(hasLocal)
-        likedHeaderAdapter?.setVisible(likedVisible)
+    /** Whether the playlists of the phone are among what is shown. */
+    private val showsPlaylists: Boolean
+        get() = filter != LibraryFilter.Albums && filter != LibraryFilter.Artists
+
+    private fun choose(name: String) {
+        // Mid-drag the list must stay as it is.
+        if (playlistAdapter?.isDragging == true) return
+        playlistAdapter?.actionMode?.finish()
+        sectionsViewModel.filter.value = LibraryFilter.of(name)
+        refreshSections()
+        updateReorderState()
+        // The chips are bound for the filter that was chosen before.
+        adapter?.notifyItemChanged(0)
+        recyclerView.scrollToPosition(0)
+    }
+
+    private fun refreshSections() {
+        val filter = filter
+        val spotify = Preferences.showSpotifyLibraryInPlaylists && spotifyConnected && filter != LibraryFilter.Local
+        val likedVisible = spotify && likedTotal != null &&
+            (filter == LibraryFilter.All || filter == LibraryFilter.Playlists)
         likedRowAdapter?.update(
             visible = likedVisible,
             subtitle = likedTotal?.let { getString(R.string.liked_songs_subtitle, it) }.orEmpty()
         )
-        spotifyShelf?.setVisible(spotifyVisible)
-        spotifyCardAdapter?.dataSet = if (showSpotify) mapToCards(spotifyPlaylists) else emptyList()
+
+        val fromSpotify = if (spotify) {
+            when (filter) {
+                LibraryFilter.Playlists -> saved.filterIsInstance<SpotifyHomeItem.Playlist>()
+                LibraryFilter.Albums -> saved.filterIsInstance<SpotifyHomeItem.Album>()
+                LibraryFilter.Artists -> saved.filterIsInstance<SpotifyHomeItem.Artist>()
+                else -> saved
+            }
+        } else {
+            emptyList()
+        }
+        spotifyHeaderAdapter?.setVisible(likedVisible || fromSpotify.isNotEmpty())
+        spotifyRows?.rows = fromSpotify.map(::row)
+
+        val shownPlaylists = if (showsPlaylists) playlists else emptyList()
+        yourHeaderAdapter?.setVisible(shownPlaylists.isNotEmpty())
+        // Mid-drag a new list would snap the dragged one back.
+        if (playlistAdapter?.isDragging != true) playlistAdapter?.dataSet = shownPlaylists
+
+        val shownAlbums = if (filter == LibraryFilter.All || filter == LibraryFilter.Albums) albums else emptyList()
+        albumsHeaderAdapter?.setVisible(shownAlbums.isNotEmpty())
+        albumRows?.rows = shownAlbums.map(::row)
+
+        val shownArtists = if (filter == LibraryFilter.All || filter == LibraryFilter.Artists) artists else emptyList()
+        artistsHeaderAdapter?.setVisible(shownArtists.isNotEmpty())
+        artistRows?.rows = shownArtists.map(::row)
     }
 
-    private fun mapToCards(list: List<SpotifyPlaylist>): List<SpotifyHomeItem.Playlist> {
-        return list.map { playlist ->
-            SpotifyHomeItem.Playlist(
-                uri = playlist.uri ?: "spotify:playlist:${playlist.id}",
-                id = playlist.id,
-                name = playlist.name,
-                description = playlist.description,
-                imageUrl = playlist.thumbnailUrl(),
-                ownerName = playlist.owner?.displayName
-            )
+    private fun row(item: SpotifyHomeItem): LibraryRow {
+        val look = item.look(requireContext())
+        val kind = when (item) {
+            is SpotifyHomeItem.Playlist -> getString(R.string.playlist_label)
+            is SpotifyHomeItem.Album -> getString(R.string.album)
+            else -> getString(R.string.artist)
         }
+        return LibraryRow(
+            title = look.title,
+            text = if (look.text == kind) kind else "$kind \u2022 ${look.text}",
+            image = look.imageUrl,
+            placeholder = when (item) {
+                is SpotifyHomeItem.Playlist -> DEFAULT_PLAYLIST_IMAGE
+                is SpotifyHomeItem.Album -> DEFAULT_ALBUM_IMAGE
+                else -> DEFAULT_ARTIST_IMAGE
+            },
+            round = look.round
+        ) { openSpotifyItem(item) }
     }
+
+    private fun row(album: Album) = LibraryRow(
+        title = album.name,
+        text = album.displayArtistName(),
+        image = album,
+        placeholder = DEFAULT_ALBUM_IMAGE
+    ) { findNavController().navigate(R.id.nav_album_detail, albumDetailArgs(album.id)) }
+
+    private fun row(artist: Artist) = LibraryRow(
+        title = artist.displayName(),
+        text = getString(R.string.artist),
+        image = artist,
+        placeholder = DEFAULT_ARTIST_IMAGE,
+        round = true
+    ) { findNavController().navigate(R.id.nav_artist_detail, artistDetailArgs(artist)) }
 
     private fun openLikedSongs() {
         findNavController().navigate(
@@ -182,6 +272,8 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<RecyclerView.
     override fun onResume() {
         super.onResume()
         libraryViewModel.forceReload(ReloadType.Playlists)
+        libraryViewModel.forceReload(ReloadType.Albums)
+        libraryViewModel.forceReload(ReloadType.Artists)
     }
 
     /**
@@ -190,7 +282,8 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<RecyclerView.
      */
     private fun updateReorderState() {
         playlistAdapter?.setCanReorder(
-            !isGridMode && PlaylistSortMode.AllPlaylists.selectedKey == SortKey.Custom
+            // Never while they are filtered out: leaving the screen saves the order that is shown.
+            !isGridMode && showsPlaylists && PlaylistSortMode.AllPlaylists.selectedKey == SortKey.Custom
         )
     }
 
@@ -220,7 +313,7 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<RecyclerView.
 
     override fun createAdapter(): RecyclerView.Adapter<*> {
         notifyLayoutResChanged(itemLayoutRes)
-        val dataSet = playlistAdapter?.dataSet ?: ArrayList()
+        val dataSet = if (showsPlaylists) playlists else emptyList()
         playlistAdapter = PlaylistAdapter(
             mainActivity,
             dataSet,
@@ -243,28 +336,31 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<RecyclerView.
             }
         )
         yourHeaderAdapter = SectionHeaderAdapter(getString(R.string.playlists_section_your))
-        likedHeaderAdapter = SectionHeaderAdapter(getString(R.string.liked_songs_label))
         likedRowAdapter = LikedSongsRowAdapter { openLikedSongs() }
-        spotifyCardAdapter = SpotifyCardAdapter { playlist ->
-            findNavController().navigate(
-                R.id.nav_spotify_playlist,
-                spotifyPlaylistArgs(playlist.id)
-            )
-        }
-        spotifyCardAdapter?.dataSet = mapToCards(spotifyPlaylists)
-        spotifyShelf = HorizontalListAdapter(
-            getString(R.string.playlists_section_spotify),
-            spotifyCardAdapter!!
-        )
+        spotifyHeaderAdapter = SectionHeaderAdapter(getString(R.string.playlists_section_spotify))
+        spotifyRows = LibraryRowAdapter()
+        albumsHeaderAdapter = SectionHeaderAdapter(getString(R.string.library_local_albums))
+        albumRows = LibraryRowAdapter()
+        artistsHeaderAdapter = SectionHeaderAdapter(getString(R.string.library_local_artists))
+        artistRows = LibraryRowAdapter()
 
         val concat = ConcatAdapter(
-            likedHeaderAdapter!!,
+            chipsAdapter(
+                LibraryFilter.entries.map { SpotifyHomeChip(it.name, getString(it.titleRes)) },
+                { filter.name },
+                ::choose
+            ),
+            spotifyHeaderAdapter!!,
             likedRowAdapter!!,
-            spotifyShelf!!,
+            spotifyRows!!,
             yourHeaderAdapter!!,
-            playlistAdapter!!
+            playlistAdapter!!,
+            albumsHeaderAdapter!!,
+            albumRows!!,
+            artistsHeaderAdapter!!,
+            artistRows!!
         )
-        refreshSectionVisibility()
+        refreshSections()
         playlistAdapter?.attachToRecyclerView(recyclerView)
         return concat
     }
