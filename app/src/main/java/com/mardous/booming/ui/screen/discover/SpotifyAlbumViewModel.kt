@@ -19,13 +19,23 @@ class SpotifyAlbumViewModel(application: Application) : AndroidViewModel(applica
 
     fun load(albumId: String) {
         if (albumId.isBlank() || _tracks.value.isNotEmpty()) return
+        albums[albumId]?.let {
+            _tracks.value = it
+            return
+        }
         viewModelScope.launch {
             _loading.value = true
             try {
                 _tracks.value = SpotifyClient.albumTracks(albumId)
+                // Empty is what a failure gives as well.
+                if (_tracks.value.isNotEmpty()) albums[albumId] = _tracks.value
             } finally {
                 _loading.value = false
             }
         }
+    }
+
+    private companion object {
+        val albums = PageCache<List<SpotifyTrack>>()
     }
 }

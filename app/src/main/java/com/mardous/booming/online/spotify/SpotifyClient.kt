@@ -1,10 +1,7 @@
 package com.mardous.booming.online.data.spotify
 
 import com.mardous.booming.online.data.network.KtorClientProvider
-import io.ktor.client.HttpClient
 import io.ktor.client.call.body
-import io.ktor.client.engine.okhttp.OkHttp
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -15,8 +12,11 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
-import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -64,9 +64,9 @@ object SpotifyClient {
 
     private val restClient = KtorClientProvider.httpClient
 
+    // On the shared engine: its connections, its DNS fallback and its timeouts.
     private val gqlClient by lazy {
-        HttpClient(OkHttp) {
-            install(ContentNegotiation) { json(json) }
+        restClient.config {
             defaultRequest {
                 header("User-Agent", randomUserAgent())
                 header("app-platform", "WebPlayer")
@@ -74,7 +74,6 @@ object SpotifyClient {
                 header("Referer", "https://open.spotify.com/")
                 header("Accept", "application/json")
             }
-            expectSuccess = false
         }
     }
 
@@ -107,6 +106,7 @@ object SpotifyClient {
     private var tokenRefresher: (suspend () -> Boolean)? = null
     @Volatile private var anonymousToken: String? = null
     @Volatile private var anonymousTokenExpiryMs: Long = 0L
+    private val anonymousTokenMutex = Mutex()
 
     fun setTokenRefresher(refresher: (suspend () -> Boolean)?) {
         tokenRefresher = refresher
@@ -129,14 +129,13 @@ object SpotifyClient {
         val userToken = accessToken
         if (!userToken.isNullOrBlank()) return userToken
 
-        if (anonymousToken != null && System.currentTimeMillis() < anonymousTokenExpiryMs) {
-            return anonymousToken
+        // Requests that start together wait for one token.
+        return anonymousTokenMutex.withLock {
+            anonymousToken?.takeIf { System.currentTimeMillis() < anonymousTokenExpiryMs } ?: fetchAnonymousToken()
         }
-
-        return fetchAnonymousToken()
     }
 
-    suspend fun fetchAnonymousToken(): String? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+    suspend fun fetchAnonymousToken(): String? = withContext(Dispatchers.IO) {
         try {
             val result = SpotifyAuth.fetchAnonymousAccessToken().getOrNull()
             if (result != null && result.accessToken.isNotBlank()) {
@@ -152,10 +151,11 @@ object SpotifyClient {
 
     // ── GraphQL core ──────────────────────────────────────────────────────────
 
+    // Off the main thread: an answer can be hundreds of KB to parse.
     private suspend fun graphqlPost(
         operationName: String,
         variables: JsonObject = buildJsonObject {},
-    ): JsonObject {
+    ): JsonObject = withContext(Dispatchers.Default) {
         val primaryHash = SpotifyHashProvider.getHash(operationName)
         val hashCandidates = buildList {
             add(primaryHash)
@@ -181,7 +181,7 @@ object SpotifyClient {
                 if (hashIdx < hashCandidates.lastIndex) continue
                 throw SpotifyException(412, "PersistedQueryNotFound for $operationName")
             }
-            return result.json!!
+            return@withContext result.json!!
         }
 
         throw SpotifyException(412, "No valid hash found for $operationName")

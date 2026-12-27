@@ -13,6 +13,9 @@ import com.google.android.material.color.MaterialColors
 import com.google.android.material.shape.RelativeCornerSize
 import com.google.android.material.shape.ShapeAppearanceModel
 import com.mardous.booming.R
+import com.mardous.booming.core.PlayerAccentState
+import com.mardous.booming.extensions.resources.applyPlayerAccent
+import com.mardous.booming.util.Preferences
 import com.mardous.booming.coil.DEFAULT_ALBUM_IMAGE
 import com.mardous.booming.coil.DEFAULT_ARTIST_IMAGE
 import com.mardous.booming.coil.DEFAULT_PLAYLIST_IMAGE
@@ -21,6 +24,7 @@ import com.mardous.booming.coil.placeholderDrawableRes
 import com.mardous.booming.databinding.ItemHomeGreetingBinding
 import com.mardous.booming.databinding.ItemHomeShelfBinding
 import com.mardous.booming.databinding.ItemSpotifyChipsBinding
+import com.mardous.booming.databinding.ItemSpotifyConnectBinding
 import com.mardous.booming.databinding.ItemSpotifyShortcutBinding
 import com.mardous.booming.databinding.ItemSpotifyShortcutsBinding
 import com.mardous.booming.online.data.spotify.SpotifyHomeChip
@@ -50,6 +54,13 @@ class SingleItemAdapter<B : ViewBinding>(
     override fun getItemId(position: Int): Long = stableId
 }
 
+/** The colour that follows the player, or 0 when that is off. */
+private val playerAccent: Int
+    get() = if (Preferences.followPlayerColor) PlayerAccentState.accentColor.value else 0
+
+/** Paints the first [count] rows in the colour of the player again, without blinking. */
+fun RecyclerView.Adapter<*>.repaint(count: Int) = notifyItemRangeChanged(0, minOf(count, itemCount), Unit)
+
 /** Filters over a list, one of which is chosen: that one is round, its neighbours are squarer. */
 fun chipsAdapter(
     chips: List<SpotifyHomeChip>,
@@ -60,9 +71,14 @@ fun chipsAdapter(
     fun paint() = chips.forEachIndexed { index, entry ->
         val button = row.getChildAt(index) as MaterialButton
         val on = entry.id == chosen()
-        fun color(attr: Int) = MaterialColors.getColorStateListOrNull(row.context, attr)
-        button.backgroundTintList = color(if (on) androidx.appcompat.R.attr.colorPrimary else MaterialR.attr.colorSurfaceContainerHigh)
-        button.setTextColor(color(if (on) MaterialR.attr.colorOnPrimary else MaterialR.attr.colorOnSurfaceVariant))
+        val accent = playerAccent
+        if (accent != 0) {
+            button.applyPlayerAccent(accent, tonal = !on)
+        } else {
+            fun color(attr: Int) = MaterialColors.getColorStateListOrNull(row.context, attr)
+            button.backgroundTintList = color(if (on) androidx.appcompat.R.attr.colorPrimary else MaterialR.attr.colorSurfaceContainerHigh)
+            button.setTextColor(color(if (on) MaterialR.attr.colorOnPrimary else MaterialR.attr.colorOnSurfaceVariant))
+        }
         button.cornerRadius = (row.resources.displayMetrics.density * if (on) 20 else 10).toInt()
         button.isSelected = on
     }
@@ -83,6 +99,12 @@ fun chipsAdapter(
 
 fun greetingAdapter(text: String) = SingleItemAdapter(ItemHomeGreetingBinding::inflate) { it.greeting.text = text }
 
+/** The row that asks to sign in. */
+fun connectAdapter(onClick: () -> Unit) = SingleItemAdapter(ItemSpotifyConnectBinding::inflate) { row ->
+    row.connectButton.applyPlayerAccent(playerAccent)
+    row.connectButton.setOnClickListener { onClick() }
+}
+
 /** A title over cards that scroll sideways. The third card peeks in, which says that there is more. */
 fun shelfAdapter(
     title: String,
@@ -95,7 +117,10 @@ fun shelfAdapter(
         binding.title.text = title
         if (binding.shelf.layoutManager == null) {
             binding.shelf.layoutManager =
-                LinearLayoutManager(binding.root.context, LinearLayoutManager.HORIZONTAL, false)
+                LinearLayoutManager(binding.root.context, LinearLayoutManager.HORIZONTAL, false).apply {
+                    // As many cards as are seen, made ready while the page still scrolls towards them.
+                    initialPrefetchItemCount = 3
+                }
         }
         if (binding.shelf.adapter !== cards) binding.shelf.adapter = cards
     }

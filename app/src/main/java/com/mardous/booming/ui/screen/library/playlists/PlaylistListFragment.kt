@@ -37,6 +37,7 @@ import com.mardous.booming.core.sort.PlaylistSortMode
 import com.mardous.booming.data.local.room.PlaylistWithSongs
 import com.mardous.booming.data.model.Album
 import com.mardous.booming.data.model.Artist
+import com.mardous.booming.extensions.collectPlayerAccent
 import com.mardous.booming.extensions.launchAndRepeatWithViewLifecycle
 import com.mardous.booming.extensions.media.displayArtistName
 import com.mardous.booming.extensions.media.displayName
@@ -61,6 +62,7 @@ import com.mardous.booming.ui.screen.discover.SpotifyPlaylistFragment
 import com.mardous.booming.ui.screen.discover.chipsAdapter
 import com.mardous.booming.ui.screen.discover.look
 import com.mardous.booming.ui.screen.discover.openSpotifyItem
+import com.mardous.booming.ui.screen.discover.repaint
 import com.mardous.booming.ui.screen.library.ReloadType
 import com.mardous.booming.ui.screen.library.folders.FolderBrowser
 import com.mardous.booming.online.viewmodel.StreamingAuthViewModel
@@ -96,9 +98,9 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<RecyclerView.
     private var playlistAdapter: PlaylistAdapter? = null
     private var headers: Map<LibrarySection, LibrarySectionAdapter> = emptyMap()
     private var likedRowAdapter: LikedSongsRowAdapter? = null
-    private var spotifyRows: LibraryRowAdapter? = null
-    private var albumRows: LibraryRowAdapter? = null
-    private var artistRows: LibraryRowAdapter? = null
+    private var spotifyRows: LibraryRowAdapter<SpotifyHomeItem>? = null
+    private var albumRows: LibraryRowAdapter<Album>? = null
+    private var artistRows: LibraryRowAdapter<Artist>? = null
     private val folders = FolderBrowser(this)
     private var fastScrollGate: FastScrollGate? = null
 
@@ -137,6 +139,8 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<RecyclerView.
         }
         libraryViewModel.getFileSystem().observe(viewLifecycleOwner) { refreshFolders() }
         updateReorderState()
+        // The chips.
+        collectPlayerAccent { adapter?.repaint(1) }
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             launch {
                 authViewModel.authState.collect { state ->
@@ -212,7 +216,7 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<RecyclerView.
         requireActivity().invalidateMenu()
         updateReorderState()
         // The chips are bound for the filter that was chosen before.
-        adapter?.notifyItemChanged(0)
+        adapter?.repaint(1)
         recyclerView.scrollToPosition(0)
     }
 
@@ -236,17 +240,17 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<RecyclerView.
         } else {
             emptyList()
         }
-        spotifyRows?.rows = under(LibrarySection.Spotify, fromSpotify, hasMore = likedVisible).map(::row)
+        spotifyRows?.items = under(LibrarySection.Spotify, fromSpotify, hasMore = likedVisible)
 
         val shownPlaylists = under(LibrarySection.Playlists, if (wantsPlaylists) playlists else emptyList())
         // Mid-drag a new list would snap the dragged one back.
         if (playlistAdapter?.isDragging != true) playlistAdapter?.dataSet = shownPlaylists
 
         val shownAlbums = if (filter == LibraryFilter.All || filter == LibraryFilter.Albums) albums else emptyList()
-        albumRows?.rows = under(LibrarySection.Albums, shownAlbums).map(::row)
+        albumRows?.items = under(LibrarySection.Albums, shownAlbums)
 
         val shownArtists = if (filter == LibraryFilter.All || filter == LibraryFilter.Artists) artists else emptyList()
-        artistRows?.rows = under(LibrarySection.Artists, shownArtists).map(::row)
+        artistRows?.items = under(LibrarySection.Artists, shownArtists)
     }
 
     private fun row(item: SpotifyHomeItem): LibraryRow {
@@ -369,9 +373,9 @@ class PlaylistListFragment : AbsRecyclerViewCustomGridSizeFragment<RecyclerView.
             LibrarySectionAdapter(section, { !isOpen(section) }) { fold(section) }
         }
         likedRowAdapter = LikedSongsRowAdapter { openLikedSongs() }
-        spotifyRows = LibraryRowAdapter()
-        albumRows = LibraryRowAdapter()
-        artistRows = LibraryRowAdapter()
+        spotifyRows = LibraryRowAdapter(::row)
+        albumRows = LibraryRowAdapter(::row)
+        artistRows = LibraryRowAdapter(::row)
 
         val concat = ConcatAdapter(
             chipsAdapter(

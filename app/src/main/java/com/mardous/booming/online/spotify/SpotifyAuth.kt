@@ -2,6 +2,8 @@ package com.mardous.booming.online.data.spotify
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -148,8 +150,11 @@ object SpotifyAuth {
      * Fetches an anonymous web-player access token using TOTP without requiring user cookies.
      */
     suspend fun fetchAnonymousAccessToken(): Result<SpotifyInternalToken> = runCatching {
-        val nuance = fetchNuance()
-        val serverTimeSec = fetchServerTime()
+        val (nuance, serverTimeSec) = coroutineScope {
+            val nuance = async { fetchNuance() }
+            val serverTime = async { fetchServerTime() }
+            nuance.await() to serverTime.await()
+        }
         val totp = generateTotp(nuance.s, serverTimeSec)
 
         val tokenUrl = buildString {

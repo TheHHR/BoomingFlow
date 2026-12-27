@@ -38,12 +38,14 @@ class LibraryRow(
     val onClick: () -> Unit
 )
 
-class LibraryRowAdapter : RecyclerView.Adapter<LibraryRowAdapter.ViewHolder>() {
+/** Shows [items], each as the [row] that is made of it when it comes on screen. */
+class LibraryRowAdapter<T>(private val row: (T) -> LibraryRow) : RecyclerView.Adapter<LibraryRowAdapter.ViewHolder>() {
 
-    var rows: List<LibraryRow> = emptyList()
+    var items: List<T> = emptyList()
         @SuppressLint("NotifyDataSetChanged")
         set(value) {
-            if (field.isEmpty() && value.isEmpty()) return
+            // The library is read again each time the screen comes back.
+            if (field == value) return
             field = value
             notifyDataSetChanged()
         }
@@ -59,7 +61,7 @@ class LibraryRowAdapter : RecyclerView.Adapter<LibraryRowAdapter.ViewHolder>() {
         }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        val row = rows[position]
+        val row = row(items[position])
         holder.binding.title.text = row.title
         holder.binding.text.text = row.text
         holder.binding.image.shapeAppearanceModel = if (row.round) roundShape else holder.square
@@ -69,7 +71,7 @@ class LibraryRowAdapter : RecyclerView.Adapter<LibraryRowAdapter.ViewHolder>() {
         holder.itemView.setOnClickListener { row.onClick() }
     }
 
-    override fun getItemCount(): Int = rows.size
+    override fun getItemCount(): Int = items.size
 }
 
 /** The sections of the Library tab. The names are remembered while a section is collapsed. */

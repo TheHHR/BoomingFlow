@@ -21,11 +21,18 @@ class SpotifyArtistViewModel : ViewModel() {
     fun load(artistId: String, again: Boolean = false) {
         if (artistId.isBlank() || (asked == artistId && !again)) return
         asked = artistId
-        _page.value = null
+        val known = pages[artistId]
+        _page.value = known?.let { Result.success(it) }
+        if (known != null) return
         viewModelScope.launch {
             val page = SpotifyClient.artistPage(artistId)
             page.exceptionOrNull()?.let { if (it is CancellationException) throw it }
+            page.onSuccess { pages[artistId] = it }
             _page.value = page
         }
+    }
+
+    private companion object {
+        val pages = PageCache<SpotifyArtistPage>()
     }
 }

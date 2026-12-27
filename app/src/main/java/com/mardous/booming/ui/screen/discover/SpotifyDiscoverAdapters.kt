@@ -99,8 +99,12 @@ class SpotifyTrackAdapter(
 
     var downloadedTrackIds: Set<String> = emptySet()
         set(value) {
+            val before = field
             field = value
-            notifyDataSetChanged()
+            // Only the rows whose badge comes or goes.
+            dataSet.forEachIndexed { index, track ->
+                if ((track.id in before) != (track.id in value)) notifyItemChanged(index)
+            }
         }
 
     /**

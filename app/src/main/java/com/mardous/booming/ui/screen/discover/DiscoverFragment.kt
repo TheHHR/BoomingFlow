@@ -19,7 +19,6 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.color.MaterialColors
 import com.mardous.booming.R
 import com.mardous.booming.databinding.FragmentDiscoverBinding
-import com.mardous.booming.databinding.ItemSpotifyConnectBinding
 import com.mardous.booming.extensions.dp
 import com.mardous.booming.extensions.launchAndRepeatWithViewLifecycle
 import com.mardous.booming.extensions.collectPlayerAccent
@@ -75,6 +74,9 @@ class DiscoverFragment : AbsMainActivityFragment(R.layout.fragment_discover), IS
         collectPlayerAccent { accent ->
             binding.retryButton.applyPlayerAccent(accent)
             binding.progress.applyPlayerAccent(accent)
+            if (accent != 0) binding.refresh.setColorSchemeColors(accent)
+            // The greeting, and the chips or the button under it.
+            binding.recyclerView.adapter?.repaint(2)
         }
 
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
@@ -122,11 +124,9 @@ class DiscoverFragment : AbsMainActivityFragment(R.layout.fragment_discover), IS
     private fun headAdapters(state: DiscoverUiState.Success): List<RecyclerView.Adapter<*>> = buildList {
         add(greetingAdapter(state.feed.greeting ?: getString(R.string.discover_label)))
         if (!state.personal) {
-            add(SingleItemAdapter(ItemSpotifyConnectBinding::inflate) { row ->
-                row.connectButton.setOnClickListener {
-                    StreamingLoginDialogFragment.create(StreamingService.Spotify, StreamingLoginMode.WebView)
-                        .show(childFragmentManager, "spotify_connect")
-                }
+            add(connectAdapter {
+                StreamingLoginDialogFragment.create(StreamingService.Spotify, StreamingLoginMode.WebView)
+                    .show(childFragmentManager, "spotify_connect")
             })
             return@buildList
         }
