@@ -173,6 +173,10 @@ object InnerTubeClient {
     private const val INNER_TUBE_API_KEY = "AIzaSyAO_JVGg4tq4r2T5Co2t8G3oG1d1dQ"
     private const val YOUTUBE_API_KEY = "AIzaSyDyT5W0Jh49F30Pqqtyfdf7pDLFKLJoAnw"
 
+    // EU consent cookie. Without it InnerTube answers logged-out requests from EU IPs
+    // with HTTP 403 ("Sorry..." anti-bot page) instead of JSON.
+    private const val CONSENT_COOKIE = "SOCS=CAI"
+
     // ========== Cookie / Auth ==========
 
     var cookie: String? = null
@@ -220,8 +224,8 @@ object InnerTubeClient {
             }
             ClientType.VISIONOS -> {
                 builder.header("User-Agent", com.mardous.booming.online.util.StreamClientUtils.USER_AGENT_VISIONOS)
-                builder.header("X-YouTube-Client-Name", "102")
-                builder.header("X-YouTube-Client-Version", "1.2.1")
+                builder.header("X-YouTube-Client-Name", "101")
+                builder.header("X-YouTube-Client-Version", "1.02")
             }
             ClientType.TVHTML5 -> {
                 builder.header("User-Agent", com.mardous.booming.online.util.StreamClientUtils.USER_AGENT_TVHTML5)
@@ -246,18 +250,28 @@ object InnerTubeClient {
             }
         }
 
-        if (clientType == ClientType.WEB_REMIX || clientType == ClientType.WEB) {
-            cookie?.let { rawCookie ->
-                builder.header("Cookie", rawCookie)
-                val sapisid = getSapisid(rawCookie)
-                if (sapisid != null) {
-                    val origin = if (isYoutube) "https://www.youtube.com" else "https://music.youtube.com"
-                    builder.header("Authorization", getSapisidAuthHeader(sapisid, origin))
-                }
+        val rawCookie = cookie
+        builder.header("Cookie", cookieHeaderValue(rawCookie))
+
+        if (rawCookie != null && (clientType == ClientType.WEB_REMIX || clientType == ClientType.WEB)) {
+            val sapisid = getSapisid(rawCookie)
+            if (sapisid != null) {
+                val origin = if (isYoutube) "https://www.youtube.com" else "https://music.youtube.com"
+                builder.header("Authorization", getSapisidAuthHeader(sapisid, origin))
             }
         }
 
         visitorData?.let { builder.header("X-Goog-Visitor-Id", it) }
+    }
+
+    /**
+     * Builds the Cookie header: the user's cookie when signed in, plus the consent cookie
+     * unless the cookie already carries one. Logged-out requests still need it in the EU.
+     */
+    private fun cookieHeaderValue(rawCookie: String?): String {
+        if (rawCookie.isNullOrBlank()) return CONSENT_COOKIE
+        val hasConsent = rawCookie.contains("SOCS=") || rawCookie.contains("CONSENT=")
+        return if (hasConsent) rawCookie else "$rawCookie; $CONSENT_COOKIE"
     }
 
     internal fun buildHeaders(clientType: ClientType, isYoutube: Boolean = false): Map<String, String> {
@@ -523,16 +537,14 @@ object InnerTubeClient {
             val res = playerWithClient(
                 videoId, playlistId,
                 clientType = ClientType.VISIONOS,
-                clientName = "VISIONOS", clientVersion = "1.2.1",
+                clientName = "VISIONOS", clientVersion = "1.02",
                 userAgent = com.mardous.booming.online.util.StreamClientUtils.USER_AGENT_VISIONOS,
                 baseUrl = YOUTUBE_BASE_URL,
-                signatureTimestamp = sigTimestamp,
                 extraContext = { ctx ->
                     ctx.addProperty("deviceMake", "Apple")
-                    ctx.addProperty("deviceModel", "Apple Vision Pro")
+                    ctx.addProperty("deviceModel", "RealityDevice17,1")
                     ctx.addProperty("osName", "visionOS")
-                    ctx.addProperty("osVersion", "1.2.1")
-                    ctx.addProperty("platform", "VISION")
+                    ctx.addProperty("osVersion", "26.5.23O471")
                 }
             )
             if (hasDirectAudio(res)) {
@@ -740,7 +752,6 @@ object InnerTubeClient {
                 applyHeaders(this, clientType, isYoutube)
                 header("User-Agent", userAgent)
                 visitorData?.let { header("X-Goog-Visitor-Id", it) }
-                cookie?.let { header("Cookie", it) }
             }
             .build()
 

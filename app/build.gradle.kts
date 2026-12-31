@@ -91,6 +91,12 @@ android {
         check(versionCode == currentVersionCode)
     }
 
+    compileOptions {
+        // NewPipeExtractor uses Java 10+ APIs (e.g. URLDecoder.decode(String, Charset)) that
+        // only exist on Android 13+, so desugar them for older devices.
+        isCoreLibraryDesugaringEnabled = true
+    }
+
     flavorDimensions += "version"
     productFlavors {
         create("github") {
@@ -267,6 +273,7 @@ kotlin {
 }
 
 dependencies {
+    coreLibraryDesugaring(libs.desugar.jdk.libs)
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.aar", "*.jar"))))
     implementation(libs.material.components)
     implementation(libs.androidx.core)

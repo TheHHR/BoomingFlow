@@ -19,7 +19,7 @@ object StreamClientUtils {
         "com.google.ios.youtube/19.29.1 (iPhone16,2; U; CPU iOS 17_5_1 like Mac OS X;)"
 
     const val USER_AGENT_VISIONOS =
-        "com.google.ios.youtube/1.2.1 (Apple Vision Pro; visionOS 1.2.1)"
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15"
 
     const val USER_AGENT_WEB_REMIX =
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
