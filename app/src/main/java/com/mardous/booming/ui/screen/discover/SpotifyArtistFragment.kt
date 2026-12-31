@@ -1,5 +1,6 @@
 package com.mardous.booming.ui.screen.discover
 
+import com.mardous.booming.extensions.materialSharedAxis
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuInflater
@@ -64,6 +65,7 @@ class SpotifyArtistFragment : AbsMainActivityFragment(R.layout.fragment_spotify_
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        materialSharedAxis(view)
         _binding = FragmentSpotifyArtistBinding.bind(view)
         val name = arguments?.getString(ARG_NAME).orEmpty()
         // The name stands in the page: the bar takes it over once that is out of sight.
@@ -166,8 +168,8 @@ class SpotifyArtistFragment : AbsMainActivityFragment(R.layout.fragment_spotify_
                 )
             ).joinToString(" \u2022 ")
             header.actions.isVisible = page.topTracks.isNotEmpty()
-            header.playAction.setOnClickListener { playSpotifyTracks(page.topTracks, 0) }
-            header.shuffleAction.setOnClickListener { playSpotifyTracks(page.topTracks.shuffled(), 0) }
+            header.playAction.setOnClickListener { playSpotifyTracks(page.topTracks, 0, artistName) }
+            header.shuffleAction.setOnClickListener { playSpotifyTracks(page.topTracks.shuffled(), 0, artistName) }
             if (loaded == null) {
                 header.listeners.isInvisible = true
                 header.actions.isInvisible = true
@@ -176,9 +178,11 @@ class SpotifyArtistFragment : AbsMainActivityFragment(R.layout.fragment_spotify_
             header.shuffleAction.applyPlayerAccent(accent, tonal = true)
         }
 
+    private val artistName: String? get() = arguments?.getString(ARG_NAME)
+
     private fun tracks(songs: List<SpotifyTrack>) = SpotifyTrackAdapter(
         requireActivity(),
-        onTrackClick = { playSpotifyTracks(songs, it) },
+        onTrackClick = { playSpotifyTracks(songs, it, artistName) },
         onPlayNext = { queueSpotifyTrack(songs[it], next = true) },
         onAddToQueue = { queueSpotifyTrack(songs[it], next = false) },
         onDownload = {

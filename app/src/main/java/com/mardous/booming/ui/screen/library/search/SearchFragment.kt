@@ -198,7 +198,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
 
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             viewModel.queueFlow.collectLatest { (songs, startPos, songClickBehavior) ->
-                playerViewModel.openSongs(startPos, songs, songClickBehavior)
+                playerViewModel.openSongs(startPos, songs, songClickBehavior, getString(R.string.search_label))
                 if (!songClickBehavior.isAbleToPlay) {
                     showToast(R.string.added_title_to_playing_queue)
                 }
@@ -490,7 +490,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
                 return@launch
             }
             playerViewModel.playSpotifyList(
-                item, emptyList(), tracks.dropWhile { it.id != track.id }.drop(1), 20
+                item, emptyList(), tracks.dropWhile { it.id != track.id }.drop(1), getString(R.string.search_label)
             )
         }
     }

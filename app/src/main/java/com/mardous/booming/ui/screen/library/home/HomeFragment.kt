@@ -17,6 +17,7 @@
 
 package com.mardous.booming.ui.screen.library.home
 
+import com.mardous.booming.playback.ALL_SONGS_QUEUE
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.Menu
@@ -71,11 +72,11 @@ class HomeFragment : AbsMainActivityFragment(), IScrollHelper {
                         },
                         onShuffleClick = {
                             libraryViewModel.allSongs().observe(viewLifecycleOwner) {
-                                playerViewModel.openAndShuffleQueue(it)
+                                playerViewModel.openAndShuffleQueue(it, ALL_SONGS_QUEUE)
                             }
                         },
-                        onSongItemClick = { songs, index ->
-                            playerViewModel.openQueue(songs, index, shuffleMode = OpenShuffleMode.Off)
+                        onSongItemClick = { songs, index, name ->
+                            playerViewModel.openQueue(songs, index, shuffleMode = OpenShuffleMode.Off, queueName = name)
                         },
                         onItemClick = { item ->
                             when (item) {
@@ -105,7 +106,7 @@ class HomeFragment : AbsMainActivityFragment(), IScrollHelper {
                                         libraryViewModel.albumById(album.id).songs.sorted()
                                     }
                                 }
-                                playerViewModel.openQueue(albumSongs, shuffleMode = OpenShuffleMode.Off)
+                                playerViewModel.openQueue(albumSongs, shuffleMode = OpenShuffleMode.Off, queueName = album.name)
                             }
                         },
                         onOpenSuggestion = { suggestion ->

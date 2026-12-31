@@ -177,8 +177,6 @@
     <string name="view_type_colored_card">Thẻ màu sắc</string>
     <string name="view_type_circle">Hình tròn</string>
     <string name="view_type_image">Hình ảnh</string>
-    <string name="action_grid_size">Kích thước lưới</string>
-    <string name="action_grid_size_land">Kích thước lưới (ngang)</string>
     <string name="action_sort_order">Sắp xếp theo</string>
     <string name="sort_order_artist">Nghệ sĩ</string>
     <string name="sort_order_album">Album</string>

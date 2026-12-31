@@ -177,8 +177,6 @@
     <string name="view_type_colored_card">Gekleurde kaart</string>
     <string name="view_type_circle">Cirkel</string>
     <string name="view_type_image">Afbeelding</string>
-    <string name="action_grid_size">Raster grootte</string>
-    <string name="action_grid_size_land">Rooster grootte (land)</string>
     <string name="action_sort_order">Sorteren op</string>
     <string name="sort_order_artist">Kunstenaar</string>
     <string name="sort_order_album">Album</string>

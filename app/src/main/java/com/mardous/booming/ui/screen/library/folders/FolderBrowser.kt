@@ -83,7 +83,7 @@ class FolderBrowser(private val fragment: AbsMainActivityFragment) : IFileCallba
                     song = file,
                     files = fileSystem?.getSortedChildren(FileSortMode.AllFiles)
                 ).observe(fragment.viewLifecycleOwner) { (songs, position) ->
-                    fragment.playerViewModel.openSongs(position, songs, Preferences.songClickAction)
+                    fragment.playerViewModel.openSongs(position, songs, Preferences.songClickAction, file.folderName())
                     if (adapter?.songClickBehavior?.isAbleToPlay == false) {
                         fragment.showToast(R.string.added_title_to_playing_queue)
                     }
@@ -99,6 +99,8 @@ class FolderBrowser(private val fragment: AbsMainActivityFragment) : IFileCallba
             }
         }
     }
+
+    private fun Song.folderName() = File(data).parentFile?.name
 
     override fun fileMenuItemClick(file: FileSystemItem, menuItem: MenuItem): Boolean {
         val recursiveActions = Preferences.recursiveFolderActions
@@ -128,7 +130,7 @@ class FolderBrowser(private val fragment: AbsMainActivityFragment) : IFileCallba
 
                     else -> {
                         if (isFlatView) {
-                            file.songs.onSongsMenu(fragment, menuItem)
+                            file.songs.onSongsMenu(fragment, menuItem, file.fileName)
                         } else {
                             val isRecursive = recursiveActions.isPresent(menuItem.itemId)
                             fragment.libraryViewModel.songs(
@@ -136,7 +138,7 @@ class FolderBrowser(private val fragment: AbsMainActivityFragment) : IFileCallba
                                 includeFolders = isRecursive,
                                 deepListing = isRecursive
                             ).observe(fragment.viewLifecycleOwner) {
-                                it.onSongsMenu(fragment, menuItem)
+                                it.onSongsMenu(fragment, menuItem, file.fileName)
                             }
                         }
                     }
@@ -154,7 +156,8 @@ class FolderBrowser(private val fragment: AbsMainActivityFragment) : IFileCallba
                             fragment.playerViewModel.openSongs(
                                 position = position,
                                 songs = songs,
-                                behavior = Preferences.playOptionClickBehavior
+                                behavior = Preferences.playOptionClickBehavior,
+                                queueName = file.folderName()
                             )
                         }
                         true
@@ -187,7 +190,6 @@ class FolderBrowser(private val fragment: AbsMainActivityFragment) : IFileCallba
 
     fun createMenu(menu: Menu, inflater: MenuInflater) {
         inflater.inflate(R.menu.menu_folders, menu)
-        menu.removeItem(R.id.action_view_type)
         menu.findItem(R.id.action_hierarchy_view)?.isChecked = Preferences.hierarchyFolderView
     }
 

@@ -177,8 +177,6 @@
     <string name="view_type_colored_card">Renkli kart</string>
     <string name="view_type_circle">Daire</string>
     <string name="view_type_image">Görsel</string>
-    <string name="action_grid_size">Izgara boyutu</string>
-    <string name="action_grid_size_land">Izgara boyutu (yatay)</string>
     <string name="action_sort_order">Sıralama ölçütü</string>
     <string name="sort_order_artist">Sanatçı</string>
     <string name="sort_order_album">Albüm</string>

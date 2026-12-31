@@ -177,8 +177,6 @@
     <string name="view_type_colored_card">彩色卡片</string>
     <string name="view_type_circle">圆形</string>
     <string name="view_type_image">图像</string>
-    <string name="action_grid_size">网格大小</string>
-    <string name="action_grid_size_land">网格大小（横屏）</string>
     <string name="action_sort_order">排序方式</string>
     <string name="sort_order_artist">艺人</string>
     <string name="sort_order_album">专辑</string>

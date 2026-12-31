@@ -1,5 +1,8 @@
 package com.mardous.booming.ui.screen.discover
 
+import androidx.dynamicanimation.animation.SpringAnimation
+import androidx.dynamicanimation.animation.FloatPropertyCompat
+import androidx.core.view.children
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -66,10 +69,31 @@ fun chipsAdapter(
     chips: List<SpotifyHomeChip>,
     chosen: () -> String,
     onChoose: (String) -> Unit
-) = SingleItemAdapter(ItemSpotifyChipsBinding::inflate) { binding ->
-    val row = binding.chips
-    fun paint() = chips.forEachIndexed { index, entry ->
+) = SingleItemAdapter(ItemSpotifyChipsBinding::inflate) { it.show(chips, chosen, onChoose) }
+
+fun ItemSpotifyChipsBinding.show(
+    entries: List<SpotifyHomeChip>,
+    chosen: () -> String,
+    onChoose: (String) -> Unit,
+    onLongPress: ((View, String) -> Unit)? = null
+) {
+    val row = chips
+    // Rows are bound again for a new colour or a new choice; the buttons stay, so that they can animate.
+    if (row.children.map { (it as MaterialButton).text.toString() }.toList() != entries.map { it.label }) {
+        row.removeAllViews()
+        repeat(entries.size) { LayoutInflater.from(row.context).inflate(R.layout.item_spotify_chip, row, true) }
+    }
+    entries.forEachIndexed { index, entry ->
         val button = row.getChildAt(index) as MaterialButton
+        button.text = entry.label
+        button.setOnClickListener {
+            if (entry.id != chosen()) {
+                onChoose(entry.id)
+                show(entries, chosen, onChoose, onLongPress)
+            }
+        }
+        button.setOnLongClickListener { onLongPress?.invoke(it, entry.id); onLongPress != null }
+
         val on = entry.id == chosen()
         val accent = playerAccent
         if (accent != 0) {
@@ -79,22 +103,23 @@ fun chipsAdapter(
             button.backgroundTintList = color(if (on) androidx.appcompat.R.attr.colorPrimary else MaterialR.attr.colorSurfaceContainerHigh)
             button.setTextColor(color(if (on) MaterialR.attr.colorOnPrimary else MaterialR.attr.colorOnSurfaceVariant))
         }
-        button.cornerRadius = (row.resources.displayMetrics.density * if (on) 20 else 10).toInt()
+        val radius = (row.resources.displayMetrics.density * if (on) 20 else 10).toInt()
+        if (button.isLaidOut && button.cornerRadius != radius) {
+            // The shape springs from one to the other.
+            SpringAnimation(button, object : FloatPropertyCompat<MaterialButton>("cornerRadius") {
+                override fun getValue(view: MaterialButton) = view.cornerRadius.toFloat()
+                override fun setValue(view: MaterialButton, value: Float) {
+                    view.cornerRadius = value.toInt().coerceAtLeast(0)
+                }
+            }, radius.toFloat()).apply {
+                spring.dampingRatio = 0.6f
+                spring.stiffness = 800f
+            }.start()
+        } else {
+            button.cornerRadius = radius
+        }
         button.isSelected = on
     }
-    row.removeAllViews()
-    for (entry in chips) {
-        val button = LayoutInflater.from(row.context).inflate(R.layout.item_spotify_chip, row, false) as MaterialButton
-        button.text = entry.label
-        button.setOnClickListener {
-            if (entry.id != chosen()) {
-                onChoose(entry.id)
-                paint()
-            }
-        }
-        row.addView(button)
-    }
-    paint()
 }
 
 fun greetingAdapter(text: String) = SingleItemAdapter(ItemHomeGreetingBinding::inflate) { it.greeting.text = text }
@@ -139,7 +164,7 @@ fun shortcutsAdapter(
         val look = item.look(binding.root.context)
         card.title.text = look.title
         if (look.round) card.image.shapeAppearanceModel = roundShape
-        card.image.load(look.imageUrl) {
+        card.image.load(look.image) {
             placeholderDrawableRes(card.root.context, look.placeholder)
         }
         card.root.setOnClickListener { onClick(item) }
@@ -154,7 +179,8 @@ val roundShape: ShapeAppearanceModel =
 class CardLook(
     val title: String,
     val text: String,
-    val imageUrl: String?,
+    /** Anything Coil can load. */
+    val image: Any?,
     val placeholder: Int,
     val round: Boolean = false
 )
@@ -163,13 +189,13 @@ fun SpotifyHomeItem.look(context: android.content.Context): CardLook = when (thi
     is SpotifyHomeItem.Playlist -> CardLook(
         title = name,
         text = ownerName ?: context.getString(R.string.playlist_label),
-        imageUrl = imageUrl,
-        placeholder = if (id == SpotifyHomeItem.LIKED_SONGS_ID) R.drawable.ic_favorite_24dp else DEFAULT_PLAYLIST_IMAGE
+        image = if (id == SpotifyHomeItem.LIKED_SONGS_ID) R.drawable.liked_songs_cover else imageUrl,
+        placeholder = DEFAULT_PLAYLIST_IMAGE
     )
     is SpotifyHomeItem.Album -> CardLook(
         title = name,
         text = artists.joinToString { it.name }.ifEmpty { context.getString(R.string.album) },
-        imageUrl = imageUrl,
+        image = imageUrl,
         placeholder = DEFAULT_ALBUM_IMAGE
     )
     is SpotifyHomeItem.Artist ->
@@ -177,7 +203,7 @@ fun SpotifyHomeItem.look(context: android.content.Context): CardLook = when (thi
     is SpotifyHomeItem.Track -> CardLook(
         title = track.name,
         text = track.artists.joinToString { it.name },
-        imageUrl = track.album?.images?.maxByOrNull { it.width ?: 0 }?.url,
+        image = track.album?.images?.maxByOrNull { it.width ?: 0 }?.url,
         placeholder = DEFAULT_SONG_IMAGE
     )
 }

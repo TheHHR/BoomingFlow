@@ -344,6 +344,8 @@ dependencies {
     implementation(libs.gson)
     implementation(libs.okhttp)
     implementation(libs.media3.datasource.okhttp)
+
+    testImplementation(libs.junit)
 }
 
 fun getProperties(fileName: String): Properties? {

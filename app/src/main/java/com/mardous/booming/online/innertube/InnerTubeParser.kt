@@ -157,6 +157,29 @@ object InnerTubeParser {
         )
     }
 
+    /** The videos of a search on the regular YouTube, in the order they came. */
+    fun parseVideoSearchResponse(json: JsonObject): List<OnlineSong> {
+        val sections = json.path("contents.twoColumnSearchResultsRenderer.primaryContents.sectionListRenderer.contents")
+            ?.asJsonArray ?: return emptyList()
+        return sections
+            .flatMap { it.path("itemSectionRenderer.contents")?.asJsonArray ?: JsonArray() }
+            .mapNotNull { item ->
+                val video = item.asJsonObject.getAsJsonObject("videoRenderer") ?: return@mapNotNull null
+                // No length: a live stream.
+                val length = video.path("lengthText.simpleText")?.asString ?: return@mapNotNull null
+                val videoId = video.get("videoId")?.asString ?: return@mapNotNull null
+                OnlineSong(
+                    videoId = videoId,
+                    title = video.path("title.runs.0.text")?.asString.orEmpty(),
+                    artist = video.path("ownerText.runs.0.text")?.asString.orEmpty(),
+                    duration = length,
+                    durationMs = parseDuration(length),
+                    thumbnailUrl = "https://i.ytimg.com/vi/$videoId/hqdefault.jpg",
+                    isVideo = true
+                )
+            }
+    }
+
     fun parseSearchResponse(json: JsonObject): SearchResult {
         val items = mutableListOf<SearchItem>()
         var continuation: String? = null
@@ -662,7 +685,12 @@ object InnerTubeParser {
 
     // ========== Player Parsing ==========
 
-    fun parsePlayerResponse(json: JsonObject, parseStreams: Boolean = true): PlayerResult? {
+    fun parsePlayerResponse(
+        json: JsonObject,
+        parseStreams: Boolean = true,
+        preferOpus: Boolean = true,
+        isDataSaver: Boolean = false
+    ): PlayerResult? {
         try {
             val playabilityStatus = json.getAsJsonObject("playabilityStatus")
             val status = playabilityStatus?.get("status")?.asString
@@ -709,6 +737,8 @@ object InnerTubeParser {
                 if (!isAudioOnly && !isVideo) {
                     return@forEach
                 }
+                // Most video formats have no sound; only those with an audio quality do.
+                if (isVideo && !obj.has("audioQuality")) return@forEach
 
                 val rawUrl = obj.get("url")?.asString
                 val cipher = obj.get("signatureCipher")?.asString ?: obj.get("cipher")?.asString
@@ -733,10 +763,6 @@ object InnerTubeParser {
             // High / Force Opus: Always OPUS first (~160k itag 251), fallback to AAC
             // Normal: Highest bitrate stream (OPUS 160k or AAC 128k/256k)
             // Low / Data Saver: Lowest bitrate stream (e.g. 50k Opus or 48k AAC)
-            val (prefQuality, prefDataSaver, prefForceOpus) = NewPipeStreamExtractor.getPreferencesSnapshot()
-            val isDataSaver = prefDataSaver || prefQuality.equals("Data Saver", ignoreCase = true) || prefQuality.equals("Low", ignoreCase = true)
-            val preferOpus = !isDataSaver && (prefForceOpus || !prefQuality.equals("AAC Only", ignoreCase = true))
-
             val rankedAudio = when {
                 isDataSaver -> {
                     audioCandidates.sortedWith(

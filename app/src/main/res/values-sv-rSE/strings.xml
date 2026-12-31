@@ -175,8 +175,6 @@
     <string name="view_type_colored_card">Färgat kort</string>
     <string name="view_type_circle">Cirkel</string>
     <string name="view_type_image">Bild</string>
-    <string name="action_grid_size">Storlek på rutnät</string>
-    <string name="action_grid_size_land">Rutnätets storlek (land)</string>
     <string name="action_sort_order">Sortera efter</string>
     <string name="sort_order_artist">Konstnären</string>
     <string name="sort_order_album">Album</string>

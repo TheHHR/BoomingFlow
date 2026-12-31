@@ -17,14 +17,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Plays the song at [index], with the others of [tracks] around it in the queue. */
-fun AbsMainActivityFragment.playSpotifyTracks(tracks: List<SpotifyTrack>, index: Int) {
+fun AbsMainActivityFragment.playSpotifyTracks(tracks: List<SpotifyTrack>, index: Int, queueName: String?) {
     val track = tracks.getOrNull(index) ?: return
     viewLifecycleOwner.lifecycleScope.launch {
         val item = withContext(Dispatchers.IO) { track.resolveForPlayback() }
         if (item == null) {
             showToast(getString(R.string.no_youtube_match_found, track.name))
         } else {
-            playerViewModel.playSpotifyList(item, tracks.take(index), tracks.drop(index + 1), 20)
+            playerViewModel.playSpotifyList(item, tracks.take(index), tracks.drop(index + 1), queueName)
         }
     }
 }

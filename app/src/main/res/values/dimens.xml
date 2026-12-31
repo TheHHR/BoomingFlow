@@ -33,7 +33,6 @@
     <dimen name="grid_item_album_margin">8dp</dimen>
     <dimen name="grid_item_horizontal_margin">16dp</dimen>
 
-    <dimen name="pref_title_padding">72dp</dimen>
     <dimen name="preference_widget_size">32dp</dimen>
     <dimen name="preference_widget_margin">4dp</dimen>
 

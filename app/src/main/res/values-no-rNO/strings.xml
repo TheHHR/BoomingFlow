@@ -177,8 +177,6 @@
     <string name="view_type_colored_card">Farget kort</string>
     <string name="view_type_circle">Sirkel</string>
     <string name="view_type_image">Bilde</string>
-    <string name="action_grid_size">Størrelse på rutenett</string>
-    <string name="action_grid_size_land">Grid size (land)</string>
     <string name="action_sort_order">Sorter etter</string>
     <string name="sort_order_artist">Kunstner</string>
     <string name="sort_order_album">album</string>

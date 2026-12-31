@@ -17,6 +17,8 @@
 
 package com.mardous.booming.ui.screen.queue
 
+import com.google.android.material.transition.MaterialSharedAxis
+import com.mardous.booming.extensions.materialSharedAxis
 import android.app.Dialog
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -89,6 +91,8 @@ class QueueFragment : BottomSheetDialogFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        // It comes up from the player, and goes back down there.
+        materialSharedAxis(view, MaterialSharedAxis.Y)
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.queueFlow.collect { queue ->
                 if (queue.isEmpty()) {

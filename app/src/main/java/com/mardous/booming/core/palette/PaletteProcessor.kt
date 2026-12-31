@@ -1,5 +1,9 @@
 package com.mardous.booming.core.palette
 
+import com.mardous.booming.core.model.theme.AccentSchemes
+import com.kyant.m3color.score.Score
+import com.kyant.m3color.quantize.QuantizerCelebi
+import com.kyant.m3color.hct.Hct
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -86,25 +90,10 @@ object PaletteProcessor {
                 darkMuted = spatialDarkMuted
             )
 
-            val allSwatches = palette.swatches
-            val totalPopulation = allSwatches.sumOf { it.population }.coerceAtLeast(1)
-
-            val candidateSwatches = listOfNotNull(
-                palette.vibrantSwatch, palette.darkVibrantSwatch, palette.lightVibrantSwatch,
-                palette.mutedSwatch, palette.darkMutedSwatch, palette.lightMutedSwatch,
-                palette.dominantSwatch
-            )
-            val bestAccentSwatch = candidateSwatches.maxByOrNull { swatch ->
-                val sat = swatch.hsl[1]
-                val pop = swatch.population.toFloat() / totalPopulation.toFloat()
-                sat * (0.25f + pop)
-            }
-
-            val accentHsl = FloatArray(3)
-            ColorUtils.colorToHSL(
-                bestAccentSwatch?.rgb ?: palette.getVibrantColor(0xFF8338EC.toInt()),
-                accentHsl
-            )
+            // The accent is chosen the way Android chooses the colours of a wallpaper: by how much of the
+            // picture shares the hue, not by one swatch that happens to be the most saturated.
+            val seed = accentOf(workingBitmap)
+            val isMonochromatic = !AccentSchemes.isColorful(seed)
 
             val backgroundSwatch = palette.dominantSwatch
             val bgHsl = FloatArray(3)
@@ -113,26 +102,13 @@ object PaletteProcessor {
                 bgHsl
             )
 
-            // Monochrome detection: three heuristics combined.
-            val bgRed = Color.red(backgroundSwatch?.rgb ?: 0xFF0F0F0F.toInt())
-            val bgGreen = Color.green(backgroundSwatch?.rgb ?: 0xFF0F0F0F.toInt())
-            val bgBlue = Color.blue(backgroundSwatch?.rgb ?: 0xFF0F0F0F.toInt())
-            val maxChannelDelta = (maxOf(bgRed, bgGreen, bgBlue) - minOf(bgRed, bgGreen, bgBlue)) / 255f
-            val colorfulPopulation = allSwatches.filter { it.hsl[1] >= 0.16f }.sumOf { it.population }
-            val colorfulRatio = colorfulPopulation.toFloat() / totalPopulation.toFloat()
-            val isMonochromatic = (
-                colorfulRatio < 0.08f && bgHsl[1] < 0.14f && accentHsl[1] < 0.18f && maxChannelDelta < 0.09f
-            ) || (bgHsl[1] < 0.06f && accentHsl[1] < 0.08f)
-
-            // Accent post-processing: make it pop.
-            val finalAccent = if (isMonochromatic) {
-                accentHsl[0] = 0f; accentHsl[1] = 0f; accentHsl[2] = 1f
-                ColorUtils.HSLToColor(accentHsl)
-            } else {
-                if (accentHsl[2] < 0.60f) accentHsl[2] = 0.65f
-                if (accentHsl[1] < 0.30f) accentHsl[1] = 0.60f
-                ColorUtils.HSLToColor(accentHsl)
+            val accentHsl = FloatArray(3)
+            val finalAccent = if (isMonochromatic) Color.WHITE else {
+                // Bright enough to be seen where it is used as it is; the schemes only take hue and chroma.
+                val hct = Hct.fromInt(seed)
+                Hct.from(hct.hue, hct.chroma, hct.tone.coerceIn(60.0, 80.0)).toInt()
             }
+            ColorUtils.colorToHSL(finalAccent, accentHsl)
 
             // Background post-processing.
             val finalBackground = if (isMonochromatic) {
@@ -186,6 +162,13 @@ object PaletteProcessor {
             Log.e("PaletteProcessor", "Failed to extract palette colors from bitmap", t)
             PaletteColor.errorColor(context)
         }
+    }
+
+    /** The colour that stands for [bitmap], or 0 when it has none. */
+    private fun accentOf(bitmap: Bitmap): Int {
+        val pixels = IntArray(bitmap.width * bitmap.height)
+        bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+        return Score.score(QuantizerCelebi.quantize(pixels, 128), 1, 0).first()
     }
 
     private fun selectForegroundColorForSwatches(

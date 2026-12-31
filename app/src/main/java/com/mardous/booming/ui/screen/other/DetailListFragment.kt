@@ -99,13 +99,13 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
             contentType == ContentType.NotRecentlyPlayed
         ) {
             binding.shuffleAction.setOnClickListener {
-                playerViewModel.openAndShuffleQueue(songList)
+                playerViewModel.openAndShuffleQueue(songList, getString(contentType.titleRes))
             }
         } else {
             binding.shuffleAction.hide()
         }
         binding.playAction.setOnClickListener {
-            playerViewModel.openQueue(songList, shuffleMode = OpenShuffleMode.Off)
+            playerViewModel.openQueue(songList, shuffleMode = OpenShuffleMode.Off, queueName = getString(contentType.titleRes))
         }
         collectPlayerAccent { accent ->
             binding.playAction.applyPlayerAccent(accent)
@@ -258,6 +258,7 @@ class DetailListFragment : AbsMainActivityFragment(R.layout.fragment_detail_list
 
     private fun songAdapter(songs: List<Song> = listOf()): SongAdapter =
         SongAdapter(requireActivity(), songs, R.layout.item_list, callback = this)
+            .also { it.queueName = getString(contentType.titleRes) }
 
     private fun artistAdapter(artists: List<Artist> = listOf()): ArtistAdapter =
         ArtistAdapter(requireActivity(), artists, R.layout.item_grid_circle_single_row, callback = this)

@@ -226,16 +226,6 @@
     <string name="view_type_colored_card">Colored card</string>
     <string name="view_type_circle">Circle</string>
     <string name="view_type_image">Image</string>
-    <string name="action_grid_size">Grid size</string>
-    <string name="action_grid_size_land">Grid size (land)</string>
-    <string name="grid_size_1" translatable="false">1</string>
-    <string name="grid_size_2" translatable="false">2</string>
-    <string name="grid_size_3" translatable="false">3</string>
-    <string name="grid_size_4" translatable="false">4</string>
-    <string name="grid_size_5" translatable="false">5</string>
-    <string name="grid_size_6" translatable="false">6</string>
-    <string name="grid_size_7" translatable="false">7</string>
-    <string name="grid_size_8" translatable="false">8</string>
     <string name="action_sort_order">Sort by</string>
     <string name="sort_order_name">Name</string>
     <string name="sort_order_artist">Artist</string>
@@ -840,6 +830,15 @@
     <string name="ignored_artists_summary">Artist entries hidden from the artists page. Uncheck to restore.</string>
     <string name="ignored_artists_hint">Add artist name</string>
     <string name="action_not_artist">Not artist</string>
+    <string name="ignored_albums_title">Ignored albums</string>
+    <string name="ignored_albums_summary">Entries hidden from the albums page. Their songs stay in the library. Uncheck to restore.</string>
+    <string name="ignored_albums_hint">Add album name</string>
+    <string name="action_not_album">Not an album</string>
+    <string name="ignored_album_toast">“%s” is no longer treated as an album</string>
+    <string name="ignored_albums_toast">%d entries are no longer treated as albums</string>
+    <string name="action_view_as_list">View as list</string>
+    <string name="action_view_as_grid">View as grid</string>
+    <string name="remove_recent_queue">Remove this queue</string>
     <string name="ignored_artist_toast">“%s” is no longer treated as an artist</string>
     <string name="ignored_artists_toast">%d entries are no longer treated as artists</string>
     <string name="trash_music_title">Send to trash</string>

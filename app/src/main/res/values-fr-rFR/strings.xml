@@ -177,8 +177,6 @@
     <string name="view_type_colored_card">Carte colorée</string>
     <string name="view_type_circle">Cercle</string>
     <string name="view_type_image">Image</string>
-    <string name="action_grid_size">Taille de la grille</string>
-    <string name="action_grid_size_land">Taille de la grille (paysage)</string>
     <string name="action_sort_order">Trier par</string>
     <string name="sort_order_artist">Artiste</string>
     <string name="sort_order_album">Album</string>

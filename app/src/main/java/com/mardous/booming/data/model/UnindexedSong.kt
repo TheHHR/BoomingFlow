@@ -17,6 +17,7 @@
 
 package com.mardous.booming.data.model
 
+import com.mardous.booming.online.playback.isOnline
 import android.net.Uri
 import androidx.media3.common.MediaItem
 import com.mardous.booming.playback.buildPlayableMediaItem
@@ -52,6 +53,7 @@ class UnindexedSong(
 ) {
 
     override fun toMediaItem(): MediaItem {
+        if (isOnline) return super.toMediaItem()
         val mediaItem = buildPlayableMediaItem(song = this, id = data)
         return mediaItem.buildUpon()
             .setMediaMetadata(

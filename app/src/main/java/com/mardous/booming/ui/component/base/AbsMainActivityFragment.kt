@@ -17,6 +17,10 @@
 
 package com.mardous.booming.ui.component.base
 
+import com.mardous.booming.util.Preferences
+import com.google.android.material.appbar.AppBarLayout
+import androidx.core.view.descendants
+import android.graphics.Color
 import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.View
@@ -63,6 +67,14 @@ abstract class AbsMainActivityFragment @JvmOverloads constructor(@LayoutRes layo
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        if (Preferences.followPlayerColor) {
+            // The window has the colour of the player, on every page.
+            (view as? ViewGroup)?.descendants?.filterIsInstance<AppBarLayout>()?.forEach { appBar ->
+                appBar.isLiftOnScroll = false
+                appBar.statusBarForeground = null
+                appBar.setBackgroundColor(Color.TRANSPARENT)
+            }
+        }
         val menuHost: MenuHost = requireActivity()
         menuHost.addMenuProvider(this, viewLifecycleOwner, Lifecycle.State.STARTED)
         viewLifecycleOwner.lifecycleScope.launch {

@@ -1,5 +1,6 @@
 package com.mardous.booming.playback
 
+import com.mardous.booming.online.playback.StreamErrorPolicy
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
@@ -145,6 +146,11 @@ class PlaybackService :
     private val songDownloader: SongDownloader by inject()
 
     private val queueStateHolder: QueueStateHolder by inject()
+    private val recentQueues: RecentQueues by inject()
+
+    /** A new list was asked for and is not in the player yet: what is there belongs to the old queue. */
+    private var isChangingQueue = false
+    private var nextQueueName: String? = null
     private val isInTimelineUpdate = AtomicBoolean(false)
     private var generateQueueJob: Job? = null
 
@@ -298,7 +304,7 @@ class PlaybackService :
                                     it.setMp3ExtractorFlags(Mp3Extractor.FLAG_ENABLE_INDEX_SEEKING)
                                 }
                             }
-                    )
+                    ).setLoadErrorHandlingPolicy(StreamErrorPolicy())
                 )
                 .setSkipSilenceEnabled(equalizerManager.soundSettings.value.skipSilence)
                 .setHandleAudioBecomingNoisy(true)
@@ -336,7 +342,8 @@ class PlaybackService :
         persistentStorage = PersistentStorage(this, serviceScope, player)
         persistentStorage.restoreState { items, shuffleOrder ->
             player.setMediaItems(items.mediaItems, items.startIndex, items.startPositionMs)
-            player.prepare()
+            // A streamed song waits for play: without a connection the app would open with errors.
+            if (!isOnlineContentUri(player.currentMediaItem?.contentUri)) player.prepare()
             if (player.shuffleModeEnabled && shuffleOrder != null) {
                 player.exoPlayer.applyShuffleOrder(shuffleOrder)
             }
@@ -566,6 +573,11 @@ class PlaybackService :
         startIndex: Int,
         startPositionMs: Long
     ): ListenableFuture<MediaItemsWithStartPosition> {
+        savePlaceInQueue()
+        generateQueueJob?.cancel()
+        isChangingQueue = true
+        nextQueueName = mediaItems.firstOrNull()?.mediaMetadata?.extras?.getString(QUEUE_NAME)
+
         player.exoPlayer.let { exoPlayer ->
             if (exoPlayer.shuffleOrder !is ImprovedShuffleOrder && !hasSetUnshuffledOrder) {
                 exoPlayer.applyRandomShuffleOrder()
@@ -593,6 +605,7 @@ class PlaybackService :
         }.also { future ->
             future.addListener({
                 val result = runCatching { future.get() }.getOrNull()
+                if (result == null) isChangingQueue = false
                 if (result != null && result.mediaItems.isNotEmpty()) {
                     this.mediaSession?.broadcastCustomCommand(
                         SessionCommand(Playback.EVENT_PLAYBACK_STARTED, Bundle.EMPTY),
@@ -717,10 +730,29 @@ class PlaybackService :
 
     override fun onTimelineChanged(timeline: Timeline, reason: Int) {
         if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
+            if (isChangingQueue) {
+                isChangingQueue = false
+                recentQueues.activate(nextQueueName)
+            }
             buildPlayQueue(player) { songs, position ->
                 queueStateHolder.submitQueue(songs, position)
+                if (!isChangingQueue) {
+                    recentQueues.saveActive(
+                        songs = songs.withIndex()
+                            .sortedBy { (shown, _) -> position.getIndexForPosition(shown) }
+                            .map { it.value },
+                        index = player.currentMediaItemIndex,
+                        positionMs = currentPositionMs
+                    )
+                }
                 persistentStorage.saveState(true)
             }
+        }
+    }
+
+    private fun savePlaceInQueue() {
+        if (!isChangingQueue && !player.currentTimeline.isEmpty) {
+            recentQueues.savePlace(player.currentMediaItemIndex, currentPositionMs)
         }
     }
 
@@ -749,6 +781,7 @@ class PlaybackService :
             val currentDurationMs = player.mediaMetadata.durationMs ?: 0
             if (currentDurationMs > 0) {
                 if (!player.currentTimeline.isEmpty) {
+                    savePlaceInQueue()
                     persistentStorage.saveState()
                 }
             }
@@ -816,6 +849,7 @@ class PlaybackService :
             player.exoPlayer.pauseAtEndOfMediaItems = true
         }
 
+        savePlaceInQueue()
         persistentStorage.saveState()
         widgets.refresh()
     }
@@ -851,8 +885,14 @@ class PlaybackService :
                 YouTubeMusic.clearVideoCache(videoId)
                 NewPipeStreamExtractor.clearVideoCache(videoId)
                 val position = player.currentPosition
-                player.seekTo(position)
-                player.prepare()
+                val item = player.currentMediaItem
+                // At once the first time; then YouTube is given a moment.
+                uiHandler.postDelayed({
+                    if (player.currentMediaItem?.mediaId == item?.mediaId && player.playbackState == Player.STATE_IDLE) {
+                        player.seekTo(position)
+                        player.prepare()
+                    }
+                }, attempts * STREAM_RETRY_DELAY)
                 return
             }
         }
@@ -1383,6 +1423,7 @@ class PlaybackService :
         private const val CHANNEL_ID = "playing_notification"
 
         private const val MAX_RETRY_COUNT_AFTER_ERROR = 3
+        private const val STREAM_RETRY_DELAY = 5_000L
         private const val REWIND_INSTEAD_PREVIOUS_MILLIS = 5000L
         private const val FOREGROUND_SERVICE_TIMEOUT = (60 * 1000) * 2L
     }

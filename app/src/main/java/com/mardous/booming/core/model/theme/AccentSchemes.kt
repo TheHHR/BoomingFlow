@@ -17,6 +17,11 @@
 
 package com.mardous.booming.core.model.theme
 
+import org.koin.core.component.inject
+import org.koin.core.component.KoinComponent
+import android.content.Context
+import com.mardous.booming.extensions.systemContrast
+import android.util.LruCache
 import androidx.annotation.ColorInt
 import com.kyant.m3color.hct.Hct
 import com.kyant.m3color.scheme.SchemeNeutral
@@ -28,7 +33,9 @@ import com.kyant.m3color.scheme.SchemeTonalSpot
  * targets both source their roles from here, so every surface that follows
  * the player stays in sync.
  */
-object AccentSchemes {
+object AccentSchemes : KoinComponent {
+
+    private val context: Context by inject()
 
     /**
      * Covers below this chroma read as grayscale; "Follow player color"
@@ -66,17 +73,27 @@ object AccentSchemes {
         @ColorInt val inversePrimary: Int,
         @ColorInt val outline: Int,
         @ColorInt val onSurfaceVariant: Int,
-        @ColorInt val background: Int
+        @ColorInt val background: Int,
+        @ColorInt val surfaceContainer: Int
     )
 
+    // Rows ask for it each time they are bound, for the one or two accents that are on screen.
+    private val schemes = LruCache<Triple<Int, Boolean, Double>, Scheme>(8)
+
+    /** The colours of [accent] for views, with the contrast that is set in the system, as in Compose. */
     fun viewScheme(@ColorInt accent: Int, isDark: Boolean): Scheme {
+        val key = Triple(accent, isDark, context.systemContrast.toDouble())
+        return schemes[key] ?: createScheme(accent, isDark, key.third).also { schemes.put(key, it) }
+    }
+
+    private fun createScheme(accent: Int, isDark: Boolean, contrast: Double): Scheme {
         val hct = Hct.fromInt(accent)
         // Colorful accents use the tonal-spot scheme; near-neutral accents
         // (the gray fallback) use the neutral scheme for a truly gray result.
         val scheme = if (hct.chroma >= MIN_USABLE_CHROMA) {
-            SchemeTonalSpot(hct, isDark, 0.0)
+            SchemeTonalSpot(hct, isDark, contrast)
         } else {
-            SchemeNeutral(hct, isDark, 0.0)
+            SchemeNeutral(hct, isDark, contrast)
         }
         return Scheme(
             primary = scheme.primary,
@@ -91,7 +108,8 @@ object AccentSchemes {
             inversePrimary = scheme.inversePrimary,
             outline = scheme.outline,
             onSurfaceVariant = scheme.onSurfaceVariant,
-            background = scheme.background
+            background = scheme.background,
+            surfaceContainer = scheme.surfaceContainer
         )
     }
 }

@@ -175,8 +175,6 @@
     <string name="view_type_colored_card">Farbige Karte</string>
     <string name="view_type_circle">Kreis</string>
     <string name="view_type_image">Bild</string>
-    <string name="action_grid_size">Rastergröße</string>
-    <string name="action_grid_size_land">Rastergröße (Querformat)</string>
     <string name="action_sort_order">Sortieren nach</string>
     <string name="sort_order_artist">Interpret</string>
     <string name="sort_order_album">Album</string>

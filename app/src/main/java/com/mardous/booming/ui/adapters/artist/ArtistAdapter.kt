@@ -17,6 +17,8 @@
 
 package com.mardous.booming.ui.adapters.artist
 
+import com.mardous.booming.ui.screen.discover.roundShape
+import com.google.android.material.imageview.ShapeableImageView
 import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.View
@@ -62,7 +64,12 @@ class ArtistAdapter constructor(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val view: View = LayoutInflater.from(parent.context).inflate(itemLayoutRes, parent, false)
-        return ViewHolder(view)
+        return ViewHolder(view).apply {
+            // Artists are round in every list, like in the grid.
+            if (itemLayoutRes == R.layout.item_list) {
+                (image as? ShapeableImageView)?.shapeAppearanceModel = roundShape
+            }
+        }
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
@@ -163,7 +170,7 @@ class ArtistAdapter constructor(
                 val artistSongs = with(SongSortMode.ArtistSongs) {
                     artist.songs.sorted()
                 }
-                getViewModel<PlayerViewModel>()?.openQueue(artistSongs)
+                getViewModel<PlayerViewModel>()?.openQueue(artistSongs, queueName = artist.displayName())
             }
         }
     }

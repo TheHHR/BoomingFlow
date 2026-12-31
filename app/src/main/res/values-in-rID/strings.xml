@@ -177,8 +177,6 @@
     <string name="view_type_colored_card">Kartu berwarna</string>
     <string name="view_type_circle">Lingkaran</string>
     <string name="view_type_image">Gambar</string>
-    <string name="action_grid_size">Ukuran grid</string>
-    <string name="action_grid_size_land">Ukuran grid (lanskap)</string>
     <string name="action_sort_order">Urutkan berdasarkan</string>
     <string name="sort_order_artist">Artis</string>
     <string name="sort_order_album">Album</string>

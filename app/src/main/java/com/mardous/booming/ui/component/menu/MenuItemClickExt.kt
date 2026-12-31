@@ -17,6 +17,9 @@
 
 package com.mardous.booming.ui.component.menu
 
+import com.mardous.booming.ui.screen.library.ReloadType
+import com.mardous.booming.ui.dialogs.artists.MergeArtistsDialog
+import com.mardous.booming.extensions.media.displayName
 import android.content.Intent
 import android.view.MenuItem
 import androidx.fragment.app.Fragment
@@ -150,20 +153,20 @@ fun Song.showGoToMenu(fragment: Fragment): Boolean {
     return true
 }
 
-fun List<Song>.onSongsMenu(fragment: Fragment, menuItem: MenuItem): Boolean {
+fun List<Song>.onSongsMenu(fragment: Fragment, menuItem: MenuItem, queueName: String? = null): Boolean {
     if (isEmpty()) {
         return false
     }
     return when (menuItem.itemId) {
         R.id.action_play -> {
             val playerViewModel = fragment.getActivityViewModel<PlayerViewModel>()
-            playerViewModel.openQueue(this, shuffleMode = OpenShuffleMode.Off)
+            playerViewModel.openQueue(this, shuffleMode = OpenShuffleMode.Off, queueName = queueName)
             true
         }
 
         R.id.action_shuffle_play -> {
             val playerViewModel = fragment.getActivityViewModel<PlayerViewModel>()
-            playerViewModel.openAndShuffleQueue(this)
+            playerViewModel.openAndShuffleQueue(this, queueName)
             true
         }
 
@@ -215,6 +218,8 @@ fun List<Song>.onSongsMenu(fragment: Fragment, menuItem: MenuItem): Boolean {
 
 fun Album.onAlbumMenu(fragment: Fragment, menuItem: MenuItem): Boolean {
     return when (menuItem.itemId) {
+        R.id.action_not_album -> listOf(this).onAlbumsMenu(fragment, menuItem)
+
         R.id.action_go_to_artist -> {
             fragment.findActivityNavController(R.id.fragment_container)
                 .navigate(R.id.nav_artist_detail, artistDetailArgs(this))
@@ -229,11 +234,20 @@ fun Album.onAlbumMenu(fragment: Fragment, menuItem: MenuItem): Boolean {
             true
         }
 
-        else -> sortedSongs.onSongsMenu(fragment, menuItem)
+        else -> sortedSongs.onSongsMenu(fragment, menuItem, name)
     }
 }
 
 fun List<Album>.onAlbumsMenu(fragment: Fragment, menuItem: MenuItem): Boolean {
+    if (menuItem.itemId == R.id.action_not_album) {
+        Preferences.addIgnoredAlbums(this)
+        fragment.getActivityViewModel<LibraryViewModel>().forceReload(ReloadType.Albums)
+        fragment.showToast(
+            if (size == 1) fragment.getString(R.string.ignored_album_toast, first().name)
+            else fragment.getString(R.string.ignored_albums_toast, size)
+        )
+        return true
+    }
     fragment.lifecycleScope.launch(Dispatchers.IO) {
         val songs = flatMap { it.sortedSongs }
         withContext(Dispatchers.Main) {
@@ -245,13 +259,7 @@ fun List<Album>.onAlbumsMenu(fragment: Fragment, menuItem: MenuItem): Boolean {
 
 fun Artist.onArtistMenu(fragment: Fragment, menuItem: MenuItem): Boolean {
     return when (menuItem.itemId) {
-        R.id.action_not_artist -> {
-            // Handled with an immediate list reload where the fragment
-            // supports it (ArtistListFragment); elsewhere the entry simply
-            // disappears the next time the artists list is built.
-            Preferences.addIgnoredArtists(listOf(name))
-            true
-        }
+        R.id.action_not_artist -> listOf(this).onArtistsMenu(fragment, menuItem)
 
         R.id.action_tag_editor -> {
             val tagEditorIntent = Intent(fragment.requireContext(), ArtistTagEditorActivity::class.java)
@@ -260,13 +268,30 @@ fun Artist.onArtistMenu(fragment: Fragment, menuItem: MenuItem): Boolean {
             true
         }
 
-        else -> sortedSongs.onSongsMenu(fragment, menuItem)
+        else -> sortedSongs.onSongsMenu(fragment, menuItem, displayName())
     }
 }
 
 fun List<Artist>.onArtistsMenu(fragment: Fragment, menuItem: MenuItem): Boolean {
     if (menuItem.itemId == R.id.action_not_artist) {
         Preferences.addIgnoredArtists(map { it.name })
+        fragment.getActivityViewModel<LibraryViewModel>().forceReload(ReloadType.Artists)
+        fragment.showToast(
+            if (size == 1) fragment.getString(R.string.ignored_artist_toast, first().name)
+            else fragment.getString(R.string.ignored_artists_toast, size)
+        )
+        return true
+    }
+    if (menuItem.itemId == R.id.action_merge_artists) {
+        val names = map { it.name }.distinct()
+        if (names.size < 2) return true
+        MergeArtistsDialog(names) { canonical ->
+            for (name in names) {
+                if (!name.equals(canonical, ignoreCase = true)) Preferences.addArtistAlias(name, canonical)
+            }
+            fragment.getActivityViewModel<LibraryViewModel>().forceReload(ReloadType.Artists)
+            fragment.showToast(fragment.getString(R.string.artists_merged_toast, canonical))
+        }.show(fragment.childFragmentManager, "MERGE_ARTISTS")
         return true
     }
     fragment.lifecycleScope.launch(Dispatchers.IO) {
@@ -303,7 +328,7 @@ fun PlaylistWithSongs.onPlaylistMenu(fragment: Fragment, menuItem: MenuItem): Bo
             return true
         }
     }
-    return songs.toSongs().onSongsMenu(fragment, menuItem)
+    return songs.toSongs().onSongsMenu(fragment, menuItem, playlistEntity.playlistName)
 }
 
 fun List<PlaylistWithSongs>.onPlaylistsMenu(fragment: Fragment, menuItem: MenuItem): Boolean {

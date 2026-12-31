@@ -61,14 +61,7 @@ suspend fun SpotifyTrack.resolveForPlayback(): OnlineQueueItem? {
         // Local but no longer in the registry — fall through to a fresh resolve.
     }
 
-    val query = buildSearchQuery()
-    val searchResult = YouTubeMusic.search(query, SearchFilter.SONGS).getOrNull()
-        ?: YouTubeMusic.search(query).getOrNull()
-        ?: return null
-
-    val match = searchResult.items.filterIsInstance<SearchItem.Song>().firstOrNull()?.song
-        ?: searchResult.items.filterIsInstance<SearchItem.TopResult>().firstOrNull()?.song
-        ?: return null
+    val match = YouTubeMusic.findSong(name, artists.map { it.name }, durationMs.toLong()) ?: return null
 
     if (id.isNotBlank()) {
         rememberVideoIdMapping(match.videoId, id)
@@ -76,9 +69,10 @@ suspend fun SpotifyTrack.resolveForPlayback(): OnlineQueueItem? {
 
     val item = buildOnlineQueueItem(
         videoId = match.videoId,
-        title = match.title,
-        artist = match.artist,
-        album = null,
+        // The names of Spotify: a video is called "Artist - Title (Official Video)".
+        title = name,
+        artist = artists.joinToString { it.name },
+        album = album?.name,
         durationMs = match.durationMs,
         thumbnailUrl = thumbnailUrl() ?: match.thumbnailUrl
     )

@@ -1,5 +1,13 @@
 package com.mardous.booming.ui.screen.player
 
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.combine
+import com.mardous.booming.online.playback.isOnline
+import com.mardous.booming.data.model.UnindexedSong
+import com.mardous.booming.playback.RecentQueues
+import com.mardous.booming.playback.QUEUE_NAME
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Bundle
@@ -64,11 +72,23 @@ private fun List<Song>.toMediaItems() = mapNotNull { songs ->
     songs.toMediaItem().takeUnless { item -> item == MediaItem.EMPTY }
 }
 
+/** The first item tells the service which queue this list is. */
+private fun List<MediaItem>.asQueue(name: String?): List<MediaItem> = mapIndexed { index, item ->
+    if (index > 0) item else {
+        // A copy: items of streamed songs are cached and play in more than one queue.
+        val extras = Bundle(item.mediaMetadata.extras ?: Bundle.EMPTY).apply { putString(QUEUE_NAME, name) }
+        item.buildUpon()
+            .setMediaMetadata(item.mediaMetadata.buildUpon().setExtras(extras).build())
+            .build()
+    }
+}
+
 @OptIn(FlowPreview::class, ExperimentalAtomicApi::class)
 @androidx.annotation.OptIn(UnstableApi::class)
 class PlayerViewModel(
     private val preferences: SharedPreferences,
     private val repository: Repository,
+    private val recentQueues: RecentQueues,
     queueStateHolder: QueueStateHolder
 ) : ViewModel(), Player.Listener {
 
@@ -150,6 +170,13 @@ class PlayerViewModel(
         if (this.mediaController == mediaController) return
         this.mediaController = mediaController
         if (mediaController != null) {
+            viewModelScope.launch {
+                // The app was opened again, with a list that was not all looked up.
+                val saved = recentQueues.lastActive() ?: return@launch
+                if (onlineQueueBuildJob?.isActive != true) {
+                    fillQueue(saved.name, saved.songs.mapTo(HashSet()) { it.id }, saved.before, saved.after)
+                }
+            }
             setIsPlaying(mediaController.isPlaying)
             if (progress == C.TIME_UNSET || duration == C.TIME_UNSET) {
                 _progressFlow.value = mediaController.contentPosition
@@ -226,12 +253,16 @@ class PlayerViewModel(
         if (isPlaying) {
             mediaController?.pause()
         } else {
-            mediaController?.play()
+            play()
         }
     }
 
     fun play() {
-        mediaController?.play()
+        mediaController?.let { controller ->
+            // A restored streamed song, or one that failed, is not loaded yet.
+            if (controller.playbackState == Player.STATE_IDLE) controller.prepare()
+            controller.play()
+        }
     }
 
     fun seekToNext() {
@@ -256,66 +287,126 @@ class PlayerViewModel(
 
     fun playSongAt(newPosition: Int) {
         mediaController?.let { controller ->
-            if (controller.playbackState == Player.STATE_READY) {
-                if (!controller.currentTimeline.isEmpty) {
-                    controller.seekToDefaultPosition(position.getIndexForPosition(newPosition))
-                }
+            // Also while a streamed song still loads: that is when one picks another.
+            val index = position.getIndexForPosition(newPosition)
+            if (index != C.INDEX_UNSET && index < controller.mediaItemCount) {
+                controller.seekToDefaultPosition(index)
+                if (controller.playbackState == Player.STATE_IDLE) controller.prepare()
             }
         }
     }
 
-    fun playMediaItem(mediaItem: MediaItem, shuffleMode: Boolean = false) {
+    fun playMediaItem(mediaItem: MediaItem, shuffleMode: Boolean = false, queueName: String? = null) {
+        onlineQueueBuildJob?.cancel()
         mediaController?.let { controller ->
             controller.shuffleModeEnabled = shuffleMode
-            controller.setMediaItem(mediaItem, true)
+            controller.setMediaItems(listOf(mediaItem).asQueue(queueName), true)
             controller.prepare()
             controller.play()
         }
     }
 
-    fun playMediaId(mediaId: String, shuffleMode: Boolean = false) {
+    fun playMediaId(mediaId: String, shuffleMode: Boolean = false, queueName: String? = null) {
         playMediaItem(
             mediaItem = MediaItem.Builder()
                 .setMediaId(mediaId)
                 .build(),
-            shuffleMode = shuffleMode
+            shuffleMode = shuffleMode,
+            queueName = queueName
         )
     }
 
     private var onlineQueueBuildJob: kotlinx.coroutines.Job? = null
 
     /**
-     * Plays [first] now, then resolves and fills in the rest of the list: [after] behind it,
-     * [before] in front in order, so the whole list is queued with the tapped song playing.
-     * Runs in the ViewModel (leaving the screen no longer cuts the queue short) as one job
-     * that the next play request cancels (a quick second tap no longer mixes two lists).
+     * Plays [first] now, and puts the songs [before] and [after] it around it as the queue gets there,
+     * so that the whole list is queued with the tapped song playing. It is one job that the next play
+     * request cancels (a quick second tap no longer mixes two lists).
      */
     fun playSpotifyList(
         first: OnlineQueueItem,
         before: List<com.mardous.booming.online.data.spotify.SpotifyTrack>,
         after: List<com.mardous.booming.online.data.spotify.SpotifyTrack>,
-        batchSize: Int
+        queueName: String?
     ) {
         onlineQueueBuildJob?.cancel()
+        val controller = mediaController ?: return
+        repository.registerOnlineSong(first.song.data, first.song)
+        if (!queueName.isNullOrEmpty()) recentQueues.start(queueName, first.song, before, after)
+        controller.setMediaItems(listOf(first.mediaItem).asQueue(queueName), 0, C.TIME_UNSET)
+        controller.playWhenReady = true
+        controller.prepare()
+        fillQueue(queueName, setOf(first.song.data), before, after)
+    }
+
+    /**
+     * Looks up the songs around those that are in the queue, [ONLINE_BATCH] at a time and only when
+     * the queue gets near them: every song is a search on YouTube, which takes a thousand of them at
+     * once for a bot. Ends when the list, known by the [ids] of its songs, is no longer in the player.
+     */
+    private fun fillQueue(
+        queueName: String?,
+        ids: Set<String>,
+        before: List<com.mardous.booming.online.data.spotify.SpotifyTrack>,
+        after: List<com.mardous.booming.online.data.spotify.SpotifyTrack>
+    ) {
+        onlineQueueBuildJob?.cancel()
+        if (before.isEmpty() && after.isEmpty()) return
         onlineQueueBuildJob = viewModelScope.launch {
-            val controller = mediaController ?: return@launch
-            withContext(IO) { repository.registerOnlineSong(first.song.data, first.song) }
-            controller.setMediaItems(listOf(first.mediaItem), 0, C.TIME_UNSET)
-            controller.playWhenReady = true
-            controller.prepare()
-            launch {
-                addOnlineItems(controller, withContext(IO) { after.resolveBatchForPlayback(batchSize) }, null)
-            }
-            launch {
-                var insertIndex = 0
-                before.chunked(batchSize).forEach { chunk ->
-                    val items = withContext(IO) { chunk.resolveBatchForPlayback(batchSize) }
-                    if (items.isNotEmpty()) {
-                        addOnlineItems(controller, items, insertIndex)
-                        insertIndex += items.size
-                    }
+            val listIds = ids.toMutableSet()
+            var earlier = before
+            var later = after
+            var failures = 0
+            // The two change one after the other: in between, the position is that of the old queue.
+            val state = combine(queueFlow, positionFlow) { queue, position -> queue to position.current }
+                .debounce(200.milliseconds)
+
+            // The list is on its way to the player.
+            withTimeoutOrNull(15_000) { queueFlow.first { queue -> queue.any { it.data in listIds } } } ?: return@launch
+            while (earlier.isNotEmpty() || later.isNotEmpty()) {
+                val (queue, current) = state.first { (queue, current) ->
+                    queue.none { it.data in listIds } ||
+                        (later.isNotEmpty() && queue.size - current <= ONLINE_BATCH) ||
+                        (earlier.isNotEmpty() && current < ONLINE_BATCH / 2)
+                }
+                val controller = mediaController ?: return@launch
+                if (queue.none { it.data in listIds }) return@launch
+
+                val isAfter = later.isNotEmpty() && queue.size - current <= ONLINE_BATCH
+                val chunk = if (isAfter) later.take(ONLINE_BATCH) else earlier.takeLast(ONLINE_BATCH)
+                val items = withContext(IO) { chunk.resolveBatchForPlayback(ONLINE_BATCH) }
+                if (items.isEmpty() && failures < 3) {
+                    // More likely no connection than twenty songs that do not exist.
+                    failures++
+                    delay(10_000L * failures)
+                    continue
+                }
+                if (items.isEmpty()) return@launch
+                failures = 0
+                listIds += items.map { it.song.data }
+                if (isAfter) later = later.drop(chunk.size) else earlier = earlier.dropLast(chunk.size)
+                addOnlineItems(controller, items, if (isAfter) null else 0)
+                if (!queueName.isNullOrEmpty()) recentQueues.saveRest(queueName, earlier, later)
+                // Until the queue shows them, it would seem that more are needed.
+                withTimeoutOrNull(2_000) {
+                    queueFlow.first { shown -> items.all { item -> shown.any { it.data == item.song.data } } }
                 }
             }
+        }
+    }
+
+    /**
+     * Goes on looking up the songs of the saved queue [name], if [queue] is that one. Any other list
+     * of that name replaces it, with nothing left to come.
+     */
+    private fun continueFilling(name: String?, queue: List<Song>) {
+        val saved = recentQueues.state.value.queues.firstOrNull { it.name == name } ?: return
+        if (saved.isComplete) return
+        val ids = queue.filter { it.isOnline }.mapTo(LinkedHashSet()) { it.data }
+        if (ids == saved.songs.filter { it.uri != null }.mapTo(LinkedHashSet()) { it.id }) {
+            fillQueue(saved.name, ids, saved.before, saved.after)
+        } else {
+            recentQueues.saveRest(saved.name, emptyList(), emptyList())
         }
     }
 
@@ -331,15 +422,15 @@ class PlayerViewModel(
         }
     }
 
-    fun playOnlineQueue(items: List<OnlineQueueItem>, startPlaying: Boolean = true) = viewModelScope.launch {
+    fun playOnlineQueue(items: List<OnlineQueueItem>, queueName: String?) = viewModelScope.launch {
         onlineQueueBuildJob?.cancel()
         mediaController?.let { controller ->
             if (items.isNotEmpty()) {
                 withContext(IO) {
                     items.forEach { repository.registerOnlineSong(it.song.data, it.song) }
                 }
-                controller.setMediaItems(items.map { it.mediaItem }, 0, C.TIME_UNSET)
-                controller.playWhenReady = startPlaying
+                controller.setMediaItems(items.map { it.mediaItem }.asQueue(queueName), 0, C.TIME_UNSET)
+                controller.playWhenReady = true
                 controller.prepare()
             }
         }
@@ -373,7 +464,9 @@ class PlayerViewModel(
         queue: List<Song>,
         position: Int = 0,
         startPlaying: Boolean = true,
-        shuffleMode: OpenShuffleMode = OpenShuffleMode.Remember
+        shuffleMode: OpenShuffleMode = OpenShuffleMode.Remember,
+        queueName: String? = null,
+        positionMs: Long = C.TIME_UNSET
     ) = viewModelScope.launch {
         onlineQueueBuildJob?.cancel() // a new queue replaces any online list still filling in
         mediaController?.let { controller ->
@@ -381,7 +474,10 @@ class PlayerViewModel(
             if (!preferences.getBoolean(REMEMBER_SHUFFLE_MODE, true)) {
                 shuffleModeEnabled = false
             }
-            val mediaItems = withContext(IO) { queue.toMediaItems() }
+            val mediaItems = withContext(IO) {
+                queue.registerOnline()
+                queue.toMediaItems()
+            }
             val shuffleMode = when (shuffleMode) {
                 OpenShuffleMode.On -> true
                 OpenShuffleMode.Off -> false
@@ -389,21 +485,55 @@ class PlayerViewModel(
             }
             if (mediaItems.isNotEmpty()) {
                 controller.shuffleModeEnabled = shuffleMode
-                controller.setMediaItems(mediaItems, position, C.TIME_UNSET)
+                controller.setMediaItems(mediaItems.asQueue(queueName), position, positionMs)
                 controller.playWhenReady = startPlaying
                 controller.prepare()
+                continueFilling(queueName, queue)
             }
         }
     }
 
-    fun openAndShuffleQueue(queue: List<Song>) = viewModelScope.launch {
+    /** Streamed songs are not in the library; the service asks the repository for what is known of them. */
+    private fun List<Song>.registerOnline() =
+        forEach { if (it is UnindexedSong && it.isOnline) repository.registerOnlineSong(it.data, it) }
+
+    /**
+     * Plays the song at [position] of a recent queue. The song it was left at goes on where it stopped,
+     * and a queue that is still in the player is not loaded again.
+     */
+    fun openRecentQueue(name: String, songs: List<Song>, position: Int) {
+        val controller = mediaController ?: return
+        val state = recentQueues.state.value
+        if (state.active == name && controller.mediaItemCount == songs.size) {
+            if (controller.currentMediaItemIndex != position) controller.seekToDefaultPosition(position)
+            play()
+            return
+        }
+        viewModelScope.launch {
+            val saved = state.queues.firstOrNull { it.name == name }
+            val isWhereItStopped = saved != null && recentQueues.songsOf(saved).second == position
+            openQueue(
+                queue = songs,
+                position = position,
+                queueName = name,
+                positionMs = if (isWhereItStopped) saved.positionMs else C.TIME_UNSET
+            )
+        }
+    }
+
+    fun openAndShuffleQueue(queue: List<Song>, queueName: String? = null) = viewModelScope.launch {
+        onlineQueueBuildJob?.cancel()
         mediaController?.let { controller ->
-            val mediaItems = withContext(IO) { queue.toMediaItems() }
+            val mediaItems = withContext(IO) {
+                queue.registerOnline()
+                queue.toMediaItems()
+            }
             if (mediaItems.isNotEmpty()) {
                 controller.shuffleModeEnabled = true
-                controller.setMediaItems(mediaItems, true)
+                controller.setMediaItems(mediaItems.asQueue(queueName), true)
                 controller.prepare()
                 controller.play()
+                continueFilling(queueName, queue)
             }
         }
     }
@@ -411,8 +541,10 @@ class PlayerViewModel(
     fun openShuffle(
         providers: List<SongProvider>,
         mode: GroupShuffleMode,
-        sortMode: SongSortMode
+        sortMode: SongSortMode,
+        queueName: String
     ) = liveData {
+        onlineQueueBuildJob?.cancel()
         val mediaItems = withContext(IO) {
             shuffleManager.shuffleByProvider(providers, mode, sortMode).toMediaItems()
         }
@@ -426,7 +558,7 @@ class PlayerViewModel(
                 val result = runCatching { resultFuture.await() }
                     .getOrDefault(SessionResult(SessionError.ERROR_UNKNOWN))
                 if (result.resultCode == SessionResult.RESULT_SUCCESS) {
-                    controller.setMediaItems(mediaItems)
+                    controller.setMediaItems(mediaItems.asQueue(queueName))
                     controller.prepare()
                     controller.play()
                 }
@@ -438,7 +570,8 @@ class PlayerViewModel(
     }
 
     @androidx.annotation.OptIn(UnstableApi::class)
-    fun openSpecialShuffle(songs: List<Song>, mode: SpecialShuffleMode) = viewModelScope.launch {
+    fun openSpecialShuffle(songs: List<Song>, mode: SpecialShuffleMode, queueName: String) = viewModelScope.launch {
+        onlineQueueBuildJob?.cancel()
         if (shuffleOperationState.value.isIdle) {
             _shuffleOperationState.value = ShuffleOperationState(mode, ShuffleOperationState.Status.InProgress)
             val mediaItems = withContext(IO) {
@@ -454,7 +587,7 @@ class PlayerViewModel(
                     val result = runCatching { resultFuture.await() }
                         .getOrDefault(SessionResult(SessionError.ERROR_UNKNOWN))
                     if (result.resultCode == SessionResult.RESULT_SUCCESS) {
-                        controller.setMediaItems(mediaItems, true)
+                        controller.setMediaItems(mediaItems.asQueue(queueName), true)
                         controller.prepare()
                         controller.play()
                     }
@@ -472,16 +605,17 @@ class PlayerViewModel(
         val songs = withContext(IO) {
             repository.playlistSongs(playlist.playListId).toSongs()
         }
-        openQueue(songs, startPlaying = startPlaying, shuffleMode = shuffleMode)
+        openQueue(songs, startPlaying = startPlaying, shuffleMode = shuffleMode, queueName = playlist.playlistName)
     }
 
     fun openSongs(
         position: Int,
         songs: List<Song>,
-        behavior: SongClickBehavior
+        behavior: SongClickBehavior,
+        queueName: String? = null
     ) = viewModelScope.launch {
         when (behavior) {
-            SongClickBehavior.PlayWholeList -> openQueue(songs, position)
+            SongClickBehavior.PlayWholeList -> openQueue(songs, position, queueName = queueName)
 
             SongClickBehavior.PlayOnlyThisSong -> {
                 val selectedSong = songs.getOrNull(position)
@@ -560,6 +694,11 @@ class PlayerViewModel(
     }
 
     fun clearQueue(behavior: QueueClearingBehavior = Preferences.clearQueueAction) {
+        onlineQueueBuildJob?.cancel()
+        recentQueues.state.value.active?.let { name ->
+            if (behavior == QueueClearingBehavior.RemoveAllSongs) recentQueues.remove(name)
+            else recentQueues.saveRest(name, emptyList(), emptyList())
+        }
         when (behavior) {
             QueueClearingBehavior.RemoveAllSongs -> {
                 mediaController?.clearMediaItems()
@@ -648,19 +787,6 @@ class PlayerViewModel(
         color: PaletteColor
     ) = viewModelScope.launch(Dispatchers.Default) {
         _paletteColor.value = color
-        // Update the app-wide accent state first so "Follow player color" can
-        // react to song changes even when the player scheme is AppTheme and
-        // the scheme itself does not need to be regenerated. Monochrome
-        // covers clear the accent so the app reverts to Material You.
-        if (com.mardous.booming.core.model.theme.AccentSchemes.isColorful(color.primaryColor)) {
-            com.mardous.booming.core.PlayerAccentState.update(color.primaryColor)
-        } else {
-            // Grayscale/monochrome cover: fall back to a clean gray accent.
-            com.mardous.booming.core.PlayerAccentState.update(
-                com.mardous.booming.core.model.theme.AccentSchemes.NEUTRAL_ACCENT
-            )
-        }
-
         val currentScheme = colorScheme.mode.takeIf { it == PlayerColorSchemeMode.AppTheme }
         if (currentScheme == mode &&
             !colorScheme.appThemeToken.isStale(
@@ -684,5 +810,8 @@ class PlayerViewModel(
 
     companion object {
         private const val TAG = "PlayerViewModel"
+
+        /** How many streamed songs are looked up at once, and kept ready ahead of the one that plays. */
+        private const val ONLINE_BATCH = 20
     }
 }

@@ -81,7 +81,7 @@ sealed class HomeUiState {
 fun HomeScreen(
     onActionClick: (ContentType) -> Unit,
     onShuffleClick: () -> Unit,
-    onSongItemClick: (List<Song>, Int) -> Unit,
+    onSongItemClick: (List<Song>, Int, String) -> Unit,
     onItemClick: (Any) -> Unit,
     onPlayAlbumClick: (Album) -> Unit,
     onOpenSuggestion: (Suggestion) -> Unit,

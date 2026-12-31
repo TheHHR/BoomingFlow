@@ -17,6 +17,7 @@
 
 package com.mardous.booming.ui.screen.settings
 
+import com.mardous.booming.util.Preferences
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuInflater
@@ -54,6 +55,9 @@ class SettingsFragment : AbsMainActivityFragment(R.layout.fragment_settings), Na
                 getOnBackPressedDispatcher().onBackPressed()
             }
         }
+
+        // The window has the colour of the player.
+        if (Preferences.followPlayerColor) binding.contentFrame.background = null
 
         materialSharedAxis(view)
         view.applyHorizontalWindowInsets()

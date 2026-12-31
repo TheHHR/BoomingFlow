@@ -177,8 +177,6 @@
     <string name="view_type_colored_card">بطاقة ملونة</string>
     <string name="view_type_circle">دائري</string>
     <string name="view_type_image">صورة</string>
-    <string name="action_grid_size">حجم الشبكة</string>
-    <string name="action_grid_size_land">حجم الشبكة (أفقي)</string>
     <string name="action_sort_order">ترتيب حسب</string>
     <string name="sort_order_artist">الفنان</string>
     <string name="sort_order_album">الألبوم</string>

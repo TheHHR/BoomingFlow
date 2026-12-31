@@ -17,28 +17,25 @@
 
 package com.mardous.booming.ui.screen.library.years
 
-import android.annotation.SuppressLint
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
-import androidx.core.content.edit
 import androidx.navigation.fragment.findNavController
-import androidx.recyclerview.widget.GridLayoutManager
 import com.mardous.booming.R
-import com.mardous.booming.core.model.GridViewType
 import com.mardous.booming.core.sort.YearSortMode
 import com.mardous.booming.data.model.ReleaseYear
 import com.mardous.booming.ui.IYearCallback
 import com.mardous.booming.ui.adapters.YearAdapter
-import com.mardous.booming.ui.component.base.AbsRecyclerViewCustomGridSizeFragment
+import com.mardous.booming.ui.component.base.AbsListOrGridFragment
 import com.mardous.booming.ui.component.menu.onSongsMenu
 import com.mardous.booming.ui.screen.library.ReloadType
 
-class YearsListFragment : AbsRecyclerViewCustomGridSizeFragment<YearAdapter, GridLayoutManager>(),
+class YearsListFragment : AbsListOrGridFragment<YearAdapter>(),
     IYearCallback {
 
+    override val preferenceName = "years"
     override val titleRes: Int = R.string.release_years_label
     override val isShuffleVisible: Boolean = false
 
@@ -54,12 +51,7 @@ class YearsListFragment : AbsRecyclerViewCustomGridSizeFragment<YearAdapter, Gri
         libraryViewModel.forceReload(ReloadType.Years)
     }
 
-    override fun createLayoutManager(): GridLayoutManager {
-        return GridLayoutManager(requireActivity(), gridSize)
-    }
-
     override fun createAdapter(): YearAdapter {
-        notifyLayoutResChanged(itemLayoutRes)
         val dataSet = adapter?.dataSet ?: ArrayList()
         return YearAdapter(mainActivity, dataSet, itemLayoutRes, this)
     }
@@ -73,7 +65,7 @@ class YearsListFragment : AbsRecyclerViewCustomGridSizeFragment<YearAdapter, Gri
     }
 
     override fun yearMenuItemClick(year: ReleaseYear, menuItem: MenuItem): Boolean {
-        return year.songs.onSongsMenu(this, menuItem)
+        return year.songs.onSongsMenu(this, menuItem, year.name)
     }
 
     override fun yearsMenuItemClick(selection: List<ReleaseYear>, menuItem: MenuItem): Boolean {
@@ -104,34 +96,5 @@ class YearsListFragment : AbsRecyclerViewCustomGridSizeFragment<YearAdapter, Gri
     override fun onPause() {
         super.onPause()
         adapter?.actionMode?.finish()
-    }
-
-    override fun getSavedViewType(): GridViewType {
-        return GridViewType.entries.firstOrNull {
-            it.name == sharedPreferences.getString(VIEW_TYPE, null)
-        } ?: GridViewType.Normal
-    }
-
-    override fun saveViewType(viewType: GridViewType) {
-        sharedPreferences.edit { putString(VIEW_TYPE, viewType.name) }
-    }
-
-    override fun getSavedGridSize(): Int {
-        return sharedPreferences.getInt(GRID_SIZE, defaultGridSize)
-    }
-
-    override fun saveGridSize(newGridSize: Int) {
-        sharedPreferences.edit { putInt(GRID_SIZE, newGridSize) }
-    }
-
-    @SuppressLint("NotifyDataSetChanged")
-    override fun onGridSizeChanged(isLand: Boolean, gridColumns: Int) {
-        layoutManager?.spanCount = gridColumns
-        adapter?.notifyDataSetChanged()
-    }
-
-    companion object {
-        private const val VIEW_TYPE = "years_view_type"
-        private const val GRID_SIZE = "years_grid_size"
     }
 }

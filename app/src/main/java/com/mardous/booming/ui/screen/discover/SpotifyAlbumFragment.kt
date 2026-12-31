@@ -1,5 +1,6 @@
 package com.mardous.booming.ui.screen.discover
 
+import com.mardous.booming.extensions.materialSharedAxis
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuInflater
@@ -60,6 +61,7 @@ class SpotifyAlbumFragment : AbsMainActivityFragment(R.layout.fragment_detail_li
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        materialSharedAxis(view)
         _binding = FragmentDetailListBinding.bind(view)
 
         val album = album
@@ -162,6 +164,8 @@ class SpotifyAlbumFragment : AbsMainActivityFragment(R.layout.fragment_detail_li
         }
     }
 
+    private val albumName: String? get() = arguments?.getString(ARG_NAME)
+
     private fun playTrackAt(index: Int) {
         val tracks = viewModel.tracks.value
         val track = tracks.getOrNull(index) ?: return
@@ -171,7 +175,7 @@ class SpotifyAlbumFragment : AbsMainActivityFragment(R.layout.fragment_detail_li
                 showToast(getString(R.string.no_youtube_match_found, track.name))
                 return@launch
             }
-            playerViewModel.playSpotifyList(item, tracks.take(index), tracks.drop(index + 1), 20)
+            playerViewModel.playSpotifyList(item, tracks.take(index), tracks.drop(index + 1), albumName)
         }
     }
 
@@ -217,7 +221,7 @@ class SpotifyAlbumFragment : AbsMainActivityFragment(R.layout.fragment_detail_li
                 showToast(getString(R.string.no_youtube_match_found, ordered.first().name))
                 return@launch
             }
-            playerViewModel.playSpotifyList(first, emptyList(), ordered.drop(1), 20)
+            playerViewModel.playSpotifyList(first, emptyList(), ordered.drop(1), albumName)
         }
     }
 

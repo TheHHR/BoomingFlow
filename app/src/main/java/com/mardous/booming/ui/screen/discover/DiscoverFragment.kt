@@ -1,5 +1,6 @@
 package com.mardous.booming.ui.screen.discover
 
+import com.mardous.booming.extensions.topLevelTransition
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Menu
@@ -24,6 +25,7 @@ import com.mardous.booming.extensions.launchAndRepeatWithViewLifecycle
 import com.mardous.booming.extensions.collectPlayerAccent
 import com.mardous.booming.extensions.resources.applyPlayerAccent
 import com.mardous.booming.online.data.spotify.SpotifyHomeChip
+import com.mardous.booming.online.data.spotify.SpotifyHomeSection
 import com.mardous.booming.online.data.spotify.SpotifyHomeItem
 import com.mardous.booming.online.viewmodel.SpotifyAuthState
 import com.mardous.booming.online.viewmodel.StreamingAuthViewModel
@@ -48,6 +50,7 @@ class DiscoverFragment : AbsMainActivityFragment(R.layout.fragment_discover), IS
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        topLevelTransition(view)
         _binding = FragmentDiscoverBinding.bind(view)
 
         // There is no bar: the page begins under the clock.
@@ -135,14 +138,14 @@ class DiscoverFragment : AbsMainActivityFragment(R.layout.fragment_discover), IS
             add(chipsAdapter(listOf(all) + state.feed.chips, { discoverViewModel.facet.value }, discoverViewModel::chooseFacet))
         }
         state.feed.sections.firstOrNull()?.let { section ->
-            add(shortcutsAdapter(section.items.take(SHORTCUTS)) { open(it, section.items) })
+            add(shortcutsAdapter(section.items.take(SHORTCUTS)) { open(it, section) })
         }
     }
 
-    private fun open(item: SpotifyHomeItem, among: List<SpotifyHomeItem>) {
+    private fun open(item: SpotifyHomeItem, section: SpotifyHomeSection) {
         if (item is SpotifyHomeItem.Track) {
-            val tracks = among.filterIsInstance<SpotifyHomeItem.Track>()
-            playSpotifyTracks(tracks.map { it.track }, tracks.indexOf(item))
+            val tracks = section.items.filterIsInstance<SpotifyHomeItem.Track>()
+            playSpotifyTracks(tracks.map { it.track }, tracks.indexOf(item), section.title)
         } else {
             openSpotifyItem(item)
         }
@@ -151,7 +154,7 @@ class DiscoverFragment : AbsMainActivityFragment(R.layout.fragment_discover), IS
     private fun feedShelfAdapters(state: DiscoverUiState.Success): List<RecyclerView.Adapter<*>> =
         // The first section of an account stands above as shortcuts.
         state.feed.sections.drop(if (state.personal) 1 else 0).map { section ->
-            shelfAdapter(section.title.orEmpty(), section.items) { open(it, section.items) }
+            shelfAdapter(section.title.orEmpty(), section.items) { open(it, section) }
         }
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) = Unit

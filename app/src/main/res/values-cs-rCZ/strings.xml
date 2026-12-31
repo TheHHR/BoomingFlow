@@ -177,8 +177,6 @@
     <string name="view_type_colored_card">Barevná karta</string>
     <string name="view_type_circle">Kruh</string>
     <string name="view_type_image">Obrázek</string>
-    <string name="action_grid_size">Velikost mřížky</string>
-    <string name="action_grid_size_land">Grid size (land)</string>
     <string name="action_sort_order">Seřadit podle</string>
     <string name="sort_order_artist">Umělec</string>
     <string name="sort_order_album">Album</string>

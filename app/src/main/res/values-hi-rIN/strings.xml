@@ -177,8 +177,6 @@
     <string name="view_type_colored_card">रंगीन कार्ड</string>
     <string name="view_type_circle">सर्कल</string>
     <string name="view_type_image">इमेज</string>
-    <string name="action_grid_size">ग्रिड आकार</string>
-    <string name="action_grid_size_land">ग्रिड का साइज (जगह)</string>
     <string name="action_sort_order">क्रमबद्ध करें</string>
     <string name="sort_order_artist">कलाकार</string>
     <string name="sort_order_album">एल्बम</string>

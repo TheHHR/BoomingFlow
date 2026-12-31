@@ -182,7 +182,7 @@ private fun HomeActionButton(
 @Composable
 fun SuggestionSection(
     suggestion: Suggestion,
-    onSongItemClick: (List<Song>, Int) -> Unit,
+    onSongItemClick: (List<Song>, Int, String) -> Unit,
     onItemClick: (Any) -> Unit,
     onPlayAlbumClick: (Album) -> Unit,
     onShuffleClick: () -> Unit,
@@ -245,6 +245,7 @@ fun SuggestionSection(
             }
         }
 
+        val title = stringResource(suggestion.titleRes)
         when (suggestion.type) {
             ContentType.RecentAlbums,
             ContentType.TopAlbums -> AlbumCarousel(
@@ -267,13 +268,13 @@ fun SuggestionSection(
                 if (isLandscape) {
                     ForYouHorizontalGrid(
                         songs = suggestion.items.filterIsInstance<Song>(),
-                        onItemClick = onSongItemClick,
+                        onItemClick = { songs, index -> onSongItemClick(songs, index, title) },
                         onShuffleClick = onShuffleClick
                     )
                 } else {
                     ForYouBentoGrid(
                         songs = suggestion.items.filterIsInstance<Song>(),
-                        onItemClick = onSongItemClick,
+                        onItemClick = { songs, index -> onSongItemClick(songs, index, title) },
                         onShuffleClick = onShuffleClick
                     )
                 }
@@ -282,7 +283,7 @@ fun SuggestionSection(
             ContentType.NotRecentlyPlayed -> {
                 ForgottenTracksGrid(
                     songs = suggestion.items.filterIsInstance<Song>(),
-                    onItemClick = onSongItemClick
+                    onItemClick = { songs, index -> onSongItemClick(songs, index, title) }
                 )
             }
             else -> {}

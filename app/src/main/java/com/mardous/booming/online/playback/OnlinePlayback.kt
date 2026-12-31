@@ -2,6 +2,11 @@
 
 package com.mardous.booming.online.playback
 
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
+import androidx.media3.datasource.HttpDataSource
+import androidx.media3.common.C
+import com.mardous.booming.data.model.Song
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
@@ -21,6 +26,7 @@ import com.mardous.booming.playback.RESOLVED_FROM_FILE
 import okhttp3.ConnectionPool
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.io.FileNotFoundException
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
@@ -28,13 +34,21 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 const val ONLINE_MEDIA_ID_PREFIX = "yt:"
 
+/** Whether this song is streamed, or was before it was downloaded. */
+val Song.isOnline: Boolean get() = data.startsWith(ONLINE_MEDIA_ID_PREFIX)
+
+/** Where the audio of a song [isOnline] is: its own uri is the cover, unless it was downloaded. */
+val Song.onlineAudioUri: Uri
+    get() = if (uri.scheme == "content") uri else onlineContentUri(data.removePrefix(ONLINE_MEDIA_ID_PREFIX))
+
 fun onlineMediaId(videoId: String) = "$ONLINE_MEDIA_ID_PREFIX$videoId"
 
 fun onlineContentUri(videoId: String): Uri = Uri.parse("innertube://$videoId")
 
 fun isOnlineContentUri(uri: Uri?): Boolean = uri?.scheme == "innertube"
 
-private val streamRetryClient: OkHttpClient by lazy {
+/** For audio from YouTube, streamed or downloaded: asks in the way its servers answer fully. */
+internal val streamClient: OkHttpClient by lazy {
     OkHttpClient.Builder()
         .dns(FastFallbackDns)
         .connectionPool(ConnectionPool(20, 5, TimeUnit.MINUTES))
@@ -44,26 +58,29 @@ private val streamRetryClient: OkHttpClient by lazy {
         .readTimeout(20, TimeUnit.SECONDS)
         .addInterceptor { chain ->
             val request = chain.request()
-            val profiled = StreamClientUtils.applyRequestProfile(request.newBuilder(), request).build()
-            val isMedia = request.url.host?.contains("googlevideo.com") == true
-            var response = chain.proceed(profiled)
-            if (isMedia && response.code == 403) {
-                response.close()
-                response = chain.proceed(
-                    request.newBuilder()
-                        .header("User-Agent", StreamClientUtils.USER_AGENT_ANDROID_VR)
-                        .removeHeader("Origin")
-                        .removeHeader("Referer")
-                        .build()
-                )
-            }
-            response
+            val isMedia = request.url.host.contains("googlevideo.com")
+            val profiled = StreamClientUtils.applyRequestProfile(request.newBuilder(), request)
+                // Asked for a whole file, the server sends it no faster than it plays, or refuses.
+                .apply { if (isMedia && request.header("Range") == null) header("Range", "bytes=0-") }
+                .build()
+            chain.proceed(profiled)
         }
         .build()
 }
 
+/**
+ * YouTube refuses a link (403) that is no good, or everything for a minute when it is asked too much.
+ * To repeat the request helps with neither: the service looks up a new link.
+ */
+class StreamErrorPolicy : DefaultLoadErrorHandlingPolicy() {
+    override fun getRetryDelayMsFor(loadErrorInfo: LoadErrorHandlingPolicy.LoadErrorInfo): Long {
+        val status = (loadErrorInfo.exception as? HttpDataSource.InvalidResponseCodeException)?.responseCode
+        return if (status in 400..499) C.TIME_UNSET else super.getRetryDelayMsFor(loadErrorInfo)
+    }
+}
+
 fun createStreamingDataSourceFactory(context: Context): DataSource.Factory {
-    val httpFactory = OkHttpDataSource.Factory(streamRetryClient)
+    val httpFactory = OkHttpDataSource.Factory(streamClient)
         .setUserAgent(
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
                 "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
@@ -90,7 +107,9 @@ fun createStreamingDataSourceFactory(context: Context): DataSource.Factory {
                         YouTubeMusic.getStreamUrl(videoId = videoId)
                     } ?: Result.failure(IOException("Timed out resolving a stream for $videoId"))
                 }.getOrElse { cause ->
-                    throw IOException("Failed to resolve a stream for $videoId", cause)
+                    // The one IOException the player does not repeat by itself: every client was asked,
+                    // and to ask them all over again at once looks like an attack.
+                    throw FileNotFoundException("No stream for $videoId").apply { initCause(cause) }
                 }
                 dataSpec.buildUpon().setUri(url).build()
             }
@@ -107,7 +126,7 @@ private const val STREAM_RESOLVE_TIMEOUT_MS = 30_000L
  */
 private fun localCopyReadable(context: Context, uri: String, videoId: String): Boolean = try {
     context.contentResolver.openFileDescriptor(Uri.parse(uri), "r")?.use { } != null
-} catch (_: java.io.FileNotFoundException) {
+} catch (_: FileNotFoundException) {
     DownloadRegistry.remove(context, videoId)
     false
 } catch (_: Exception) {

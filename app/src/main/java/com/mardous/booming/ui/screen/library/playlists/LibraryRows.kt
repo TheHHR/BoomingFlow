@@ -1,5 +1,9 @@
 package com.mardous.booming.ui.screen.library.playlists
 
+import com.mardous.booming.ui.component.base.MediaEntryViewHolder
+import com.google.android.material.imageview.ShapeableImageView
+import androidx.annotation.LayoutRes
+import android.view.View
 import android.annotation.SuppressLint
 import android.view.LayoutInflater
 import android.view.ViewGroup
@@ -12,7 +16,6 @@ import com.google.android.material.shape.ShapeAppearanceModel
 import com.mardous.booming.R
 import com.mardous.booming.coil.placeholderDrawableRes
 import com.mardous.booming.databinding.ItemLibrarySectionBinding
-import com.mardous.booming.databinding.ItemListBinding
 import com.mardous.booming.ui.screen.discover.roundShape
 
 /** What the Library tab is narrowed to. The names are written to the settings. */
@@ -38,8 +41,11 @@ class LibraryRow(
     val onClick: () -> Unit
 )
 
-/** Shows [items], each as the [row] that is made of it when it comes on screen. */
-class LibraryRowAdapter<T>(private val row: (T) -> LibraryRow) : RecyclerView.Adapter<LibraryRowAdapter.ViewHolder>() {
+/** Shows [items] in [itemLayoutRes], each as the [row] that is made of it when it comes on screen. */
+class LibraryRowAdapter<T>(
+    @LayoutRes private val itemLayoutRes: Int,
+    private val row: (T) -> LibraryRow
+) : RecyclerView.Adapter<LibraryRowAdapter.ViewHolder>() {
 
     var items: List<T> = emptyList()
         @SuppressLint("NotifyDataSetChanged")
@@ -50,25 +56,31 @@ class LibraryRowAdapter<T>(private val row: (T) -> LibraryRow) : RecyclerView.Ad
             notifyDataSetChanged()
         }
 
-    class ViewHolder(val binding: ItemListBinding) : RecyclerView.ViewHolder(binding.root) {
-        val square: ShapeAppearanceModel = binding.image.shapeAppearanceModel
+    class ViewHolder(itemView: View) : MediaEntryViewHolder(itemView) {
+        val square: ShapeAppearanceModel? = (image as? ShapeableImageView)?.shapeAppearanceModel
+        var open: () -> Unit = {}
+
+        init {
+            // These have no actions of their own.
+            menu?.isVisible = false
+            play?.isVisible = false
+        }
+
+        override fun onClick(view: View) = open()
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder =
-        ViewHolder(ItemListBinding.inflate(LayoutInflater.from(parent.context), parent, false)).apply {
-            binding.menu.isVisible = false
-            binding.dragView.isVisible = false
-        }
+        ViewHolder(LayoutInflater.from(parent.context).inflate(itemLayoutRes, parent, false))
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val row = row(items[position])
-        holder.binding.title.text = row.title
-        holder.binding.text.text = row.text
-        holder.binding.image.shapeAppearanceModel = if (row.round) roundShape else holder.square
-        holder.binding.image.load(row.image) {
-            placeholderDrawableRes(holder.binding.root.context, row.placeholder)
+        holder.title?.text = row.title
+        holder.text?.text = row.text
+        (holder.image as? ShapeableImageView)?.let { image ->
+            image.shapeAppearanceModel = if (row.round) roundShape else holder.square!!
+            image.load(row.image) { placeholderDrawableRes(image.context, row.placeholder) }
         }
-        holder.itemView.setOnClickListener { row.onClick() }
+        holder.open = row.onClick
     }
 
     override fun getItemCount(): Int = items.size

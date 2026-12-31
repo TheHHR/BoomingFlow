@@ -191,8 +191,6 @@
     <string name="view_type_image">Сурәт</string>
     <string name="are_you_sure_you_want_to_reset_the_equalizer">Сез эквалайзерның көйләүләре ташларга телисез дип ышанасызмы?\n\nБу сезнең барлык профильләрегезне бетерәчәк.</string>
     <string name="lyrics_show_translation_title">Тәрҗемә күрсәтергә</string>
-    <string name="action_grid_size">Челтәр күләме</string>
-    <string name="action_grid_size_land">Челтәр күләме (ландшафт)</string>
     <string name="sort_order_artist">Артист</string>
     <string name="sort_order_album">Альбом</string>
     <string name="sort_order_year">Ел</string>

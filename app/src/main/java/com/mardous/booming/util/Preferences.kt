@@ -17,6 +17,7 @@
 
 package com.mardous.booming.util
 
+import com.mardous.booming.data.model.Album
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.SharedPreferences.OnSharedPreferenceChangeListener
@@ -198,8 +199,40 @@ object Preferences : KoinComponent {
         ignoredArtists = updated.distinctBy { it.lowercase() }
     }
 
-    fun isIgnoredArtist(name: String): Boolean =
-        ignoredArtists.any { it.equals(name.trim(), ignoreCase = true) }
+    // Asked for every song while the artists are listed: the text is parsed once per change.
+    private var ignoredArtistsCache: Pair<String?, Set<String>>? = null
+    private var ignoredAlbumsCache: Pair<String?, Set<String>>? = null
+
+    private fun Pair<String?, Set<String>>?.orParse(raw: String?) = takeIf { it?.first == raw }
+        ?: (raw to raw.deserialize(emptyList<String>()).mapTo(HashSet()) { it.lowercase() })
+
+    fun isIgnoredArtist(name: String): Boolean {
+        val cache = ignoredArtistsCache.orParse(preferences.nullString(IGNORED_ARTISTS))
+        ignoredArtistsCache = cache
+        return name.trim().lowercase() in cache.second
+    }
+
+    /**
+     * Albums that are hidden from the album lists ("Not an album"), as [albumKey]. A name alone,
+     * typed in the settings, hides every album of that name.
+     */
+    var ignoredAlbums: List<String>
+        get() = preferences.nullString(IGNORED_ALBUMS).deserialize(emptyList<String>())
+        set(value) = preferences.edit { putString(IGNORED_ALBUMS, value.serialize()) }
+
+    fun addIgnoredAlbums(albums: Collection<Album>) {
+        ignoredAlbums = (ignoredAlbums + albums.map { albumKey(it) }).distinctBy { it.lowercase() }
+    }
+
+    fun isIgnoredAlbum(album: Album): Boolean {
+        val cache = ignoredAlbumsCache.orParse(preferences.nullString(IGNORED_ALBUMS))
+        ignoredAlbumsCache = cache
+        if (cache.second.isEmpty()) return false
+        return albumKey(album).lowercase() in cache.second || album.name.trim().lowercase() in cache.second
+    }
+
+    private fun albumKey(album: Album) =
+        "${album.name.trim()} \u2022 ${album.albumArtistName?.takeIf { it.isNotBlank() } ?: album.artistName}"
 
     private fun normalizeArtistAliasName(name: String): String =
         // collapseSpaces() uses the app-wide precompiled whitespace regex;
@@ -703,6 +736,7 @@ const val BLACK_THEME = "black_theme"
 const val ARTIST_SEPARATORS = "artist_separators"
 const val ARTIST_SEPARATOR_EXCEPTIONS = "artist_separator_exceptions"
 const val IGNORED_ARTISTS = "ignored_artists"
+const val IGNORED_ALBUMS = "ignored_albums"
 const val MERGED_ARTISTS = "merged_artists"
 const val ARTIST_ALIASES = "artist_aliases"
 private const val ARTIST_ALIAS_MAX_CHAIN = 10

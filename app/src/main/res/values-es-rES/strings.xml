@@ -173,7 +173,6 @@
     <string name="view_type_colored_card">Tarjeta colorida</string>
     <string name="view_type_circle">Círculo</string>
     <string name="view_type_image">Imagen</string>
-    <string name="action_grid_size">Tamaño de cuadrícula</string>
     <string name="action_sort_order">Ordenar por</string>
     <string name="sort_order_artist">Artista</string>
     <string name="sort_order_album">Álbum</string>
@@ -723,7 +722,6 @@
     <string name="lastfm_login_toggle_password_visibility">Alternar visibilidad de contraseña</string>
     <string name="lastfm_login_username">Nombre de usuario</string>
     <string name="lastfm_login_password">Contraseña</string>
-    <string name="action_grid_size_land">Tamaño de cuadrícula (horizontal)</string>
     <string name="error_lastfm_auth">Caducó la sesión o las credenciales no son válidas. Inténtelo de nuevo.</string>
     <string name="error_lastfm_credentials">Las credenciales no son válidas. Revíselas e inténtelo de nuevo.</string>
     <string name="error_lastfm_params">Parámetros no válidos. Puede deberse a un error nuestro.</string>

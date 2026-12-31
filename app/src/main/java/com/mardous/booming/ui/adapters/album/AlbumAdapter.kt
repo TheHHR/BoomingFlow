@@ -55,7 +55,7 @@ open class AlbumAdapter(
     protected val itemLayoutRes: Int,
     protected val sortMode: AlbumSortMode? = null,
     protected val callback: IAlbumCallback? = null,
-) : AbsMultiSelectAdapter<AlbumAdapter.ViewHolder, Album>(activity, R.menu.menu_media_selection),
+) : AbsMultiSelectAdapter<AlbumAdapter.ViewHolder, Album>(activity, R.menu.menu_albums_selection),
     PopupTextProvider {
 
     var dataSet by Delegates.observable(dataSet) { _: KProperty<*>, _: List<Album>, _: List<Album> ->
@@ -175,7 +175,7 @@ open class AlbumAdapter(
                 album.songs.sorted()
             }
             getViewModel<PlayerViewModel>()
-                ?.openQueue(albumSongs, shuffleMode = OpenShuffleMode.Off)
+                ?.openQueue(albumSongs, shuffleMode = OpenShuffleMode.Off, queueName = album.name)
         }
         }
     }

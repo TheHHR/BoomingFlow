@@ -64,6 +64,12 @@ open class SongAdapter(
     protected val callback: ISongCallback? = null,
 ) : AbsMultiSelectAdapter<SongAdapter.ViewHolder, Song>(activity, R.menu.menu_media_selection), PopupTextProvider {
 
+    /** What the queue is called that is made of these songs. */
+    var queueName: String? = null
+
+    /** Plays the song at a position in place of the usual click, for a list that is a queue itself. */
+    var onSongClick: ((Int) -> Unit)? = null
+
     open var dataSet: List<Song> = dataSet
         set(value) {
             field = value
@@ -180,7 +186,7 @@ open class SongAdapter(
             if (item.itemId == R.id.action_play) {
                 val playerViewModel = activity.getViewModel<PlayerViewModel>()
                 val playOptionBehavior = Preferences.playOptionClickBehavior
-                playerViewModel.openSongs(position, dataSet, playOptionBehavior)
+                playerViewModel.openSongs(position, dataSet, playOptionBehavior, queueName)
                 return true
             }
             val song = song ?: return false
@@ -192,10 +198,12 @@ open class SongAdapter(
             if (position == RecyclerView.NO_POSITION) return
             if (isInQuickSelectMode) {
                 toggleChecked(position)
+            } else if (onSongClick != null) {
+                onSongClick?.invoke(position)
             } else {
                 val songClickBehavior = Preferences.songClickAction
                 val playerViewModel = activity.getViewModel<PlayerViewModel>()
-                playerViewModel.openSongs(position, dataSet, songClickBehavior)
+                playerViewModel.openSongs(position, dataSet, songClickBehavior, queueName)
                 if (!songClickBehavior.isAbleToPlay) {
                     activity.showToast(R.string.added_title_to_playing_queue)
                 }

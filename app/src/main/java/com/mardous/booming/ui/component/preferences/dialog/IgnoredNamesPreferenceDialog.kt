@@ -1,5 +1,6 @@
 package com.mardous.booming.ui.component.preferences.dialog
 
+import com.mardous.booming.extensions.withArgs
 import android.app.Dialog
 import android.os.Bundle
 import android.text.InputType
@@ -19,10 +20,12 @@ import com.mardous.booming.extensions.resources.applyPlayerAccent
 import com.mardous.booming.util.Preferences
 
 /**
- * Manage the artist entries hidden from the artists page ("Not artist"
- * action): uncheck a row to restore the artist, or add a name manually.
+ * Manage the entries hidden with "Not artist" or "Not an album": uncheck
+ * a row to restore it, or add a name manually.
  */
-class IgnoredArtistsPreferenceDialog : DialogFragment() {
+class IgnoredNamesPreferenceDialog : DialogFragment() {
+
+    private val isAlbums by lazy { arguments?.getBoolean(ALBUMS) == true }
 
     private val active = mutableSetOf<String>()
     private val rows = LinkedHashMap<String, MaterialCheckBox>()
@@ -30,7 +33,7 @@ class IgnoredArtistsPreferenceDialog : DialogFragment() {
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val context = requireContext()
-        active.addAll(Preferences.ignoredArtists)
+        active.addAll(if (isAlbums) Preferences.ignoredAlbums else Preferences.ignoredArtists)
 
         container = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -43,7 +46,7 @@ class IgnoredArtistsPreferenceDialog : DialogFragment() {
         }
 
         val input = TextInputEditText(context).apply {
-            hint = getString(R.string.ignored_artists_hint)
+            hint = getString(if (isAlbums) R.string.ignored_albums_hint else R.string.ignored_artists_hint)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             setSingleLine()
             layoutParams = LinearLayout.LayoutParams(
@@ -90,10 +93,11 @@ class IgnoredArtistsPreferenceDialog : DialogFragment() {
         }
 
         return MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.ignored_artists_title)
+            .setTitle(if (isAlbums) R.string.ignored_albums_title else R.string.ignored_artists_title)
             .setView(root)
             .setPositiveButton(android.R.string.ok) { _, _ ->
-                Preferences.ignoredArtists = active.toList()
+                if (isAlbums) Preferences.ignoredAlbums = active.toList()
+                else Preferences.ignoredArtists = active.toList()
             }
             .setNegativeButton(android.R.string.cancel, null)
             .create { it.applyPlayerAccent() }
@@ -118,5 +122,11 @@ class IgnoredArtistsPreferenceDialog : DialogFragment() {
 
     private fun MaterialCheckBox.removeViewSelf() {
         (parent as? ViewGroup)?.removeView(this)
+    }
+
+    companion object {
+        private const val ALBUMS = "albums"
+
+        fun forAlbums() = IgnoredNamesPreferenceDialog().withArgs { putBoolean(ALBUMS, true) }
     }
 }

@@ -22,7 +22,8 @@ object TrackMatching {
     private val UNWANTED_CANDIDATE_TOKENS = setOf(
         "karaoke", "tribute", "cover", "slowed", "reverb", "sped up",
         "speed up", "nightcore", "backing track", "instrumental version",
-        "piano tribute", "guitar backing", "originally performed", "in the style of"
+        "piano tribute", "guitar backing", "originally performed", "in the style of",
+        "rehearsal", "reaction", "parody", "tutorial", "8d", "bass boosted"
     )
 
     fun score(
@@ -106,6 +107,43 @@ object TrackMatching {
         }
 
         return titleScore + artistScore + durationScore
+    }
+
+    /**
+     * How well a video of the regular YouTube fits a song; 0 or less is not that song. Videos are
+     * titled freely ("Artist - Title (Official Video)") and often run longer, so what matters is
+     * that the whole title is in there, that the artist is named, and that it is no other version.
+     */
+    fun scoreVideo(
+        wantedTitle: String,
+        wantedArtists: List<String>,
+        wantedDurationMs: Long?,
+        videoTitle: String,
+        channel: String,
+        videoDurationMs: Long
+    ): Int {
+        if (hasUnwantedToken(wantedTitle, videoTitle) || hasVersionMismatch(wantedTitle, videoTitle)) return 0
+        val title = normalizeTitle(wantedTitle).ifEmpty { normalize(wantedTitle) }
+        if (title.isEmpty()) return 0
+        val named = " ${normalize(videoTitle)} "
+        val titleTokens = title.split(' ')
+        val titleShare = titleTokens.count { " $it " in named } / titleTokens.size.toFloat()
+        if (titleShare < 0.6f) return 0
+
+        val channelName = normalize(channel).replace(" ", "")
+        val artists = wantedArtists.map { normalize(it) }.filter { it.isNotEmpty() }
+        val inTitle = artists.any { " $it " in named }
+        val inChannel = artists.any { it.replace(" ", "") in channelName }
+        if (artists.isNotEmpty() && !inTitle && !inChannel) return 0
+
+        val offBy = if (wantedDurationMs != null && wantedDurationMs > 0) {
+            (abs(wantedDurationMs - videoDurationMs) / 1000).coerceAtMost(60).toInt()
+        } else 0
+        // "Lyrics in Spanish", "Grammys rehearsal": what else the title says, it says of another recording.
+        val known = titleTokens + artists.flatMap { it.split(' ') }
+        val foreignWords = normalizeTitle(videoTitle).split(' ').count { it !in known }.coerceAtMost(10)
+        return (titleShare * 60).toInt() + (if (inChannel) 30 else 0) + (if (inTitle) 10 else 0) + 1 -
+            offBy - foreignWords * 2
     }
 
     data class Target(
@@ -200,7 +238,7 @@ object TrackMatching {
             ?.lowercase(Locale.US)
             ?.let { Normalizer.normalize(it, Normalizer.Form.NFD) }
             ?.replace(Regex("\\p{Mn}+"), "")
-            ?.replace(Regex("[^a-z0-9]+"), " ")
+            ?.replace(Regex("[^\\p{L}\\p{N}]+"), " ")
             ?.replace(Regex("\\s+"), " ")
             ?.trim()
             .orEmpty()

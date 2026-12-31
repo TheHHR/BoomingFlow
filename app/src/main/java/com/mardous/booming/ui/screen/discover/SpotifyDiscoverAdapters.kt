@@ -65,7 +65,7 @@ class SpotifyCardAdapter(
         holder.title.text = look.title
         holder.text.text = look.text
         holder.image.shapeAppearanceModel = if (look.round) roundShape else holder.squareShape
-        holder.image.load(look.imageUrl) {
+        holder.image.load(look.image) {
             placeholderDrawableRes(holder.itemView.context, look.placeholder)
         }
         holder.itemView.setOnClickListener { onClick(item) }

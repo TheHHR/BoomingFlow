@@ -1,5 +1,7 @@
 package com.mardous.booming.ui.dialogs.artists
 
+import android.widget.TextView
+import android.view.LayoutInflater
 import android.app.Dialog
 import android.os.Bundle
 import androidx.fragment.app.DialogFragment
@@ -22,9 +24,12 @@ class MergeArtistsDialog(
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val distinct = names.distinct()
         var checked = 0
+        // A dialog shows either a message or a list, so what merging does stands above the names.
+        val header = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_title_with_summary, null)
+        header.findViewById<TextView>(R.id.title).setText(R.string.merge_artists_title)
+        header.findViewById<TextView>(R.id.text).setText(R.string.merge_artists_summary)
         return MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.merge_artists_title)
-            .setMessage(R.string.merge_artists_summary)
+            .setCustomTitle(header)
             .setSingleChoiceItems(
                 distinct.toTypedArray(),
                 checked

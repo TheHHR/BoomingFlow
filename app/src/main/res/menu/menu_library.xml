@@ -2,43 +2,15 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
       xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
-        android:id="@+id/action_grid_size"
-        android:title="@string/action_grid_size"
-        app:showAsAction="never">
-        <menu>
-            <group
-                android:id="@+id/group_grid_size"
-                android:checkableBehavior="single">
-                <item
-                    android:id="@+id/action_grid_size_1"
-                    android:title="@string/grid_size_1"/>
-                <item
-                    android:id="@+id/action_grid_size_2"
-                    android:title="@string/grid_size_2"/>
-                <item
-                    android:id="@+id/action_grid_size_3"
-                    android:title="@string/grid_size_3"/>
-                <item
-                    android:id="@+id/action_grid_size_4"
-                    android:title="@string/grid_size_4"/>
-                <item
-                    android:id="@+id/action_grid_size_5"
-                    android:title="@string/grid_size_5"/>
-                <item
-                    android:id="@+id/action_grid_size_6"
-                    android:title="@string/grid_size_6"/>
-                <item
-                    android:id="@+id/action_grid_size_7"
-                    android:title="@string/grid_size_7"/>
-                <item
-                    android:id="@+id/action_grid_size_8"
-                    android:title="@string/grid_size_8"/>
-            </group>
-        </menu>
-    </item>
+        android:id="@+id/action_list_or_grid"
+        android:icon="@drawable/ic_grid_view_24dp"
+        android:title="@string/action_view_as_grid"
+        android:visible="false"
+        app:showAsAction="always"/>
     <item
         android:id="@+id/action_view_type"
         android:title="@string/action_view_type"
+        android:visible="false"
         app:showAsAction="never">
         <menu>
             <group

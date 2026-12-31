@@ -13,6 +13,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.mardous.booming.online.data.sourcepool.TrackMatching
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
@@ -31,8 +32,13 @@ object YouTubeMusic {
     // Intelligent Streaming Performance Caches
     private val streamUrlCache = ConcurrentHashMap<String, Pair<String, Long>>()
     private val activeStreamRequests = ConcurrentHashMap<String, Deferred<Result<String>>>()
+    /** Videos of the same song, for when YouTube does not play the best one in this country. */
+    private val otherVideos = ConcurrentHashMap<String, List<String>>()
+    /** In a row. After a few, YouTube Music has no songs in this country, and is not asked until the next start. */
+    @Volatile
+    private var searchesWithoutSongs = 0
+    private val failedVideos: MutableSet<String> = ConcurrentHashMap.newKeySet()
     private val resolvedFormatTags = ConcurrentHashMap<String, String>()
-    private val resolvedProviders = ConcurrentHashMap<String, String>()
     private const val CACHE_TTL = 6 * 60 * 60 * 1000L // Standard 6 Hour TTL
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -40,26 +46,20 @@ object YouTubeMusic {
     fun clearCache() {
         streamUrlCache.clear()
         resolvedFormatTags.clear()
-        resolvedProviders.clear()
     }
 
+    /** Forgets the stream of a video that did not play. */
     fun clearVideoCache(videoId: String) {
+        failedVideos.add(videoId)
         streamUrlCache.remove(videoId)
         streamUrlCache.entries.removeIf { it.key.startsWith("$videoId:") }
         resolvedFormatTags.remove(videoId)
-        resolvedProviders.remove(videoId)
     }
 
     fun getResolvedFormatTag(videoId: String): String? = resolvedFormatTags[videoId]
 
     fun setResolvedFormatTag(videoId: String, tag: String) {
         resolvedFormatTags[videoId] = tag
-    }
-
-    fun getResolvedProvider(videoId: String): String? = resolvedProviders[videoId]
-
-    fun setResolvedProvider(videoId: String, provider: String) {
-        resolvedProviders[videoId] = provider
     }
 
     private fun sanitizeStreamUrl(rawUrl: String): String {
@@ -114,6 +114,44 @@ object YouTubeMusic {
                 }
             }
         }
+    }
+
+    /**
+     * The song on YouTube that is [title] by [artists], or null.
+     *
+     * YouTube Music answers with no songs at all in countries it does not serve, so an empty
+     * answer is asked again on the regular YouTube, whose streams do play there.
+     */
+    suspend fun findSong(title: String, artists: List<String>, durationMs: Long? = null): OnlineSong? {
+        val query = listOfNotNull(artists.firstOrNull(), title).joinToString(" ").trim()
+        if (query.isEmpty()) return null
+        val songs = if (searchesWithoutSongs >= 3) emptyList() else {
+            search(query, SearchFilter.SONGS).getOrNull()?.items?.filterIsInstance<SearchItem.Song>()?.map { it.song }
+                ?.also { if (it.isNotEmpty()) searchesWithoutSongs = 0 }
+                .orEmpty()
+        }
+        if (songs.isNotEmpty()) {
+            val target = TrackMatching.Target(title, artists, album = null, durationMs)
+            val best = TrackMatching.best(target, songs.map {
+                TrackMatching.Candidate(it.videoId, it.title, listOf(it.artist), it.albumName, it.durationMs)
+            })
+            return songs.firstOrNull { it.videoId == best?.id } ?: songs.first()
+        }
+        return withContext(Dispatchers.IO) {
+            kotlinx.coroutines.withTimeoutOrNull(10_000L.milliseconds) {
+                InnerTubeParser.parseVideoSearchResponse(InnerTubeClient.searchVideos(query))
+            }
+        }.orEmpty()
+            .map { it to TrackMatching.scoreVideo(title, artists, durationMs, it.title, it.artist, it.durationMs) }
+            .filter { (_, score) -> score > 0 }
+            .sortedByDescending { (_, score) -> score }
+            .map { (video, _) -> video }
+            .also { videos ->
+                // It was not for want of a connection.
+                if (videos.isNotEmpty()) searchesWithoutSongs++
+                if (videos.size > 1) otherVideos[videos.first().videoId] = videos.drop(1).take(2).map { it.videoId }
+            }
+            .firstOrNull()
     }
 
     /**
@@ -224,13 +262,9 @@ object YouTubeMusic {
     suspend fun getStreamUrl(
         videoId: String?,
         forceHighQuality: Boolean = false,
-        title: String? = null,
-        artist: String? = null,
-        isrc: String? = null,
         overridePreferOpus: Boolean? = null,
         overrideDataSaver: Boolean = false,
-        isRetry: Boolean = false,
-        durationMs: Long? = null
+        isRetry: Boolean = false
     ): Result<String> = coroutineScope {
         if (videoId.isNullOrEmpty()) return@coroutineScope Result.failure(IllegalArgumentException("Video ID null"))
 
@@ -257,74 +291,22 @@ object YouTubeMusic {
         val activeTask = activeStreamRequests.computeIfAbsent(cacheKey) { _ ->
             appScope.async {
                 try {
-                    var bestUrl: String? = null
-                    var formatTag: String? = null
-
-                    // Resolve song title & artist if missing
-                    var resolvedTitle = title?.takeIf { it.isNotBlank() }
-                    var resolvedArtist = artist?.takeIf { it.isNotBlank() }
-                    var resolvedDurationSeconds: Long? = durationMs?.takeIf { it > 0 }?.let { it / 1000L }
-                    if (resolvedTitle == null || resolvedDurationSeconds == null) {
-                        try {
-                            val streamInfo = NewPipeStreamExtractor.fetchStreamInfo(videoId)
-                            if (streamInfo != null) {
-                                if (resolvedTitle == null) resolvedTitle = streamInfo.name
-                                if (resolvedArtist == null) resolvedArtist = streamInfo.uploaderName
-                                if (resolvedDurationSeconds == null && streamInfo.duration > 0) {
-                                    resolvedDurationSeconds = streamInfo.duration
-                                }
-                            }
-                        } catch (e: Throwable) {
-                            Log.w(TAG, "Failed to resolve streamInfo for metadata: ${e.message}")
-                        }
+                    suspend fun direct() = directStream(videoId, preferOpus, isDataSaver)
+                    suspend fun extracted() = NewPipeStreamExtractor.getStreamWithFormat(
+                        videoId,
+                        forceHighQuality = forceHighQuality,
+                        preferOpus = preferOpus,
+                        dataSaver = isDataSaver
+                    )
+                    // The direct way is one short request and has audio alone. A song that did not
+                    // play from there goes the other way first.
+                    val stream = if (videoId in failedVideos) extracted() ?: direct() else {
+                        direct()
+                            ?: otherVideos[videoId]?.firstNotNullOfOrNull { directStream(it, preferOpus, isDataSaver) }
+                            ?: extracted()
                     }
-
-                    com.mardous.booming.online.util.ConsoleLogger.stream("Resolving stream for $videoId (title=\"${resolvedTitle ?: "unknown"}\", artist=\"${resolvedArtist ?: "unknown"}\", duration=${resolvedDurationSeconds ?: 0}s, isRetry=$isRetry)...")
-
-                    // 1. Attempt Lossless / Hi-Fi stream resolution via MLS, Qobuz, or JioSaavn (bypassed on retry)
-
-                    // 2. Fallback to NewPipe YouTube stream (Opus / AAC)
-                    if (bestUrl.isNullOrEmpty()) {
-                        com.mardous.booming.online.util.ConsoleLogger.stream("Resolving via YouTube NewPipe for $videoId (preferOpus=$preferOpus, forceHQ=$forceHighQuality)...")
-                        Log.d(TAG, "Resolving stream for $videoId via NewPipe (preferOpus=$preferOpus, forceHQ=$forceHighQuality)...")
-                        try {
-                            val result = NewPipeStreamExtractor.getStreamWithFormat(
-                                videoId,
-                                forceHighQuality = forceHighQuality,
-                                preferOpus = preferOpus,
-                                dataSaver = isDataSaver
-                            )
-                            if (result != null && !result.first.isNullOrEmpty()) {
-                                bestUrl = result.first
-                                formatTag = result.second
-                                resolvedProviders[videoId] = "YouTube Music (NewPipe Opus/AAC)"
-                                Log.d(TAG, "Stream obtained via NewPipe ($formatTag) for $videoId")
-                                com.mardous.booming.online.util.ConsoleLogger.stream("Stream obtained via NewPipe ($formatTag) for $videoId")
-                            }
-                        } catch (e: Throwable) {
-                            Log.e(TAG, "NewPipe stream extraction failed for $videoId: ${e.message}")
-                        }
-                    }
-
-                    // 3. Tier 3: Direct Native InnerTube Multi-Client Fallback (ANDROID_VR / VISIONOS / IOS / WEB_REMIX)
-                    if (bestUrl.isNullOrEmpty()) {
-                        try {
-                            com.mardous.booming.online.util.ConsoleLogger.stream("Resolving via Native InnerTube Tier 3 for $videoId...")
-                            Log.d(TAG, "Resolving via Native InnerTube Tier 3 for $videoId...")
-                            val playerJson = InnerTubeClient.player(videoId)
-                            val playerResult = InnerTubeParser.parsePlayerResponse(playerJson, parseStreams = true)
-                            val fallbackStream = playerResult?.streams?.firstOrNull()?.url ?: playerResult?.playbackUrl
-                            if (!fallbackStream.isNullOrEmpty()) {
-                                bestUrl = fallbackStream
-                                formatTag = "Native InnerTube • OPUS/AAC"
-                                resolvedProviders[videoId] = "YouTube Music (Google InnerTube • CDN Edge)"
-                                Log.i(TAG, "Stream obtained via Native InnerTube Tier 3 for $videoId")
-                                com.mardous.booming.online.util.ConsoleLogger.stream("Stream obtained via Native InnerTube Tier 3 for $videoId")
-                            }
-                        } catch (e: Throwable) {
-                            Log.e(TAG, "Tier 3 InnerTube fallback failed for $videoId: ${e.message}")
-                        }
-                    }
+                    val bestUrl = stream?.first
+                    val formatTag = stream?.second
 
                     if (!bestUrl.isNullOrEmpty()) {
                         val finalUrl = sanitizeStreamUrl(bestUrl)
@@ -355,6 +337,24 @@ object YouTubeMusic {
 
         return@coroutineScope activeTask.await()
     }
+
+    /** The stream the clients of YouTube are given, with its format, or null. */
+    private suspend fun directStream(videoId: String, preferOpus: Boolean, isDataSaver: Boolean): Pair<String, String>? =
+        try {
+            InnerTubeParser.parsePlayerResponse(
+                json = InnerTubeClient.player(videoId),
+                preferOpus = preferOpus,
+                isDataSaver = isDataSaver
+            )?.streams?.firstOrNull()?.let { stream ->
+                val codec = if (stream.mimeType.contains("webm") || stream.mimeType.contains("opus")) "OPUS" else "AAC"
+                stream.url to "$codec \u2022 ${stream.bitrate / 1000} kbps"
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "No direct stream for $videoId", e)
+            null
+        }
 
     /**
      * Extracts YouTube's native 'loudnessDb' parameter for a given video ID.
@@ -1219,24 +1219,6 @@ object YouTubeMusic {
     }
 
     /**
-     * Resolves YouTube videoId for a non-YouTube or local track title and artist.
-     */
-    suspend fun resolveVideoIdForTrack(title: String, artist: String): Result<String> = withContext(Dispatchers.IO) {
-        runCatching {
-            val query = "$title - $artist"
-            val searchRes = search(query, SearchFilter.SONGS).getOrThrow()
-            val song = searchRes.items.firstNotNullOfOrNull { item ->
-                when (item) {
-                    is SearchItem.Song -> item.song
-                    is SearchItem.TopResult -> item.song
-                    else -> null
-                }
-            }
-            song?.videoId ?: throw NoSuchElementException("No matching YouTube track found for '$query'")
-        }
-    }
-
-    /**
      * Prefetch a stream in background to speed up playback switches
      */
     fun prefetchStream(videoId: String?) {
@@ -1257,13 +1239,6 @@ object YouTubeMusic {
                 launch { runCatching { getStreamUrl(id) } }
             }
         }
-    }
-
-    /**
-     * High level convenience to kick off pre-caching for upcoming track
-     */
-    fun preCacheNextSong(song: com.mardous.booming.online.model.SongItem) {
-        prefetchStream(song.videoId)
     }
 
     // ========== Auth / Account ==========

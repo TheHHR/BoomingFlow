@@ -37,6 +37,13 @@
 
     <com.mardous.booming.ui.component.preferences.CustomDialogPreference
         app:iconSpaceReserved="true"
+        app:title="@string/ignored_albums_title"
+        app:summary="@string/ignored_albums_summary"
+        app:layout="@layout/list_item_view"
+        app:key="ignored_albums"/>
+
+    <com.mardous.booming.ui.component.preferences.CustomDialogPreference
+        app:iconSpaceReserved="true"
         app:title="@string/merged_artists_title"
         app:summary="@string/merged_artists_summary"
         app:layout="@layout/list_item_view"

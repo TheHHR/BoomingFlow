@@ -17,6 +17,7 @@
 
 package com.mardous.booming.extensions
 
+import com.google.android.material.transition.MaterialFadeThrough
 import android.content.Context
 import android.os.Bundle
 import android.view.View
@@ -34,7 +35,6 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.NavHostFragment
-import androidx.transition.Fade
 import com.google.android.material.transition.MaterialSharedAxis
 import com.mardous.booming.R
 import com.mardous.booming.core.PlayerAccentState
@@ -180,8 +180,16 @@ fun Fragment.materialSharedAxis(
     }
 }
 
+/** A tab fades for another tab, and moves aside for a page that opens from it. */
+fun Fragment.leaveFor(isTopLevel: Boolean) {
+    exitTransition = if (isTopLevel) MaterialFadeThrough() else MaterialSharedAxis(MaterialSharedAxis.X, true)
+}
+
 fun Fragment.topLevelTransition(view: View = requireView()) {
-    Fade().let { enterTransition = it; reenterTransition = it }
+    // Between tabs, which are no neighbours of each other: the old one fades, the new one grows in.
+    // How it leaves depends on where to, see [leaveFor].
+    MaterialFadeThrough().let { enterTransition = it }
+    MaterialSharedAxis(MaterialSharedAxis.X, false).let { reenterTransition = it }
     postponeEnterTransition()
     view.doOnPreDraw { startPostponedEnterTransition() }
 }

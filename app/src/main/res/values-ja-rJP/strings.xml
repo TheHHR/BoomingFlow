@@ -177,8 +177,6 @@
     <string name="view_type_colored_card">カラーカード</string>
     <string name="view_type_circle">円</string>
     <string name="view_type_image">画像</string>
-    <string name="action_grid_size">グリッドサイズ</string>
-    <string name="action_grid_size_land">グリッドサイズ (横)</string>
     <string name="action_sort_order">並び替え</string>
     <string name="sort_order_artist">アーティスト</string>
     <string name="sort_order_album">アルバム</string>

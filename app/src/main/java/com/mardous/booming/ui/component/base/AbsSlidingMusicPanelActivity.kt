@@ -17,6 +17,7 @@
 
 package com.mardous.booming.ui.component.base
 
+import androidx.core.content.ContextCompat
 import android.Manifest.permission.READ_MEDIA_IMAGES
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -334,6 +335,15 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             } else {
                 scheme.background
             }
+            val containerColor = if (isDarkTheme && Preferences.blackTheme) {
+                ContextCompat.getColor(this, R.color.surfaceContainerBlack)
+            } else {
+                scheme.surfaceContainer
+            }
+            navigationView.backgroundTintList = ColorStateList.valueOf(containerColor)
+            binding.sheetView.backgroundTintList = ColorStateList.valueOf(containerColor)
+            // It is painted by the window, so that all tabs have the same background.
+            binding.fragmentContainer.background = null
             val drawable = ColorDrawable(lastAppliedWindowBackground ?: targetColor)
             window.setBackgroundDrawable(drawable)
             ObjectAnimator.ofArgb(drawable, "color", drawable.color, targetColor)
@@ -367,6 +377,9 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
             navigationView.setItemActiveIndicatorColor(
                 ColorStateList.valueOf(resolveColor(M3R.attr.colorSecondaryContainer))
             )
+            navigationView.backgroundTintList = ColorStateList.valueOf(resolveColor(M3R.attr.colorSurfaceContainer))
+            binding.sheetView.backgroundTintList = null
+            binding.fragmentContainer.setBackgroundColor(resolveColor(M3R.attr.colorSurface))
             window.setBackgroundDrawable(null)
             lastAppliedWindowBackground = null
         }

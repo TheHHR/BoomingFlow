@@ -1,5 +1,6 @@
 package com.mardous.booming.ui.screen.discover
 
+import com.mardous.booming.extensions.materialSharedAxis
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuInflater
@@ -71,6 +72,7 @@ class SpotifyPlaylistFragment : AbsMainActivityFragment(R.layout.fragment_playli
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        materialSharedAxis(view)
         _binding = FragmentPlaylistDetailBinding.bind(view)
 
         setSupportActionBar(binding.toolbar, null)
@@ -173,7 +175,7 @@ class SpotifyPlaylistFragment : AbsMainActivityFragment(R.layout.fragment_playli
                         binding.toolbar.setNavigationOnClickListener { findNavController().navigateUp() }
                         binding.collapsingAppBarLayout.title = label
                         binding.header.title.text = label
-                        binding.header.image.load(DEFAULT_PLAYLIST_IMAGE) {
+                        binding.header.image.load(R.drawable.liked_songs_cover) {
                             placeholderDrawableRes(requireContext(), DEFAULT_PLAYLIST_IMAGE)
                             listener(
                                 onSuccess = { _, result ->
@@ -246,7 +248,7 @@ class SpotifyPlaylistFragment : AbsMainActivityFragment(R.layout.fragment_playli
                 showToast(getString(R.string.no_youtube_match_found, track.name))
                 return@launch
             }
-            playerViewModel.playSpotifyList(item, tracks.take(index), tracks.drop(index + 1), 30)
+            playerViewModel.playSpotifyList(item, tracks.take(index), tracks.drop(index + 1), playlistName)
         }
     }
 
@@ -313,7 +315,7 @@ class SpotifyPlaylistFragment : AbsMainActivityFragment(R.layout.fragment_playli
                 showToast(getString(R.string.no_youtube_match_found, ordered.first().name))
                 return@launch
             }
-            playerViewModel.playSpotifyList(first, emptyList(), ordered.drop(1), 30)
+            playerViewModel.playSpotifyList(first, emptyList(), ordered.drop(1), playlistName)
         }
     }
 

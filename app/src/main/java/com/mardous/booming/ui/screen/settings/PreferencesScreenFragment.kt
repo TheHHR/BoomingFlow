@@ -17,6 +17,10 @@
 
 package com.mardous.booming.ui.screen.settings
 
+import com.mardous.booming.extensions.isNightMode
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.async
+import com.mardous.booming.util.IGNORED_ALBUMS
 import android.content.Intent
 import android.content.Context
 import android.content.SharedPreferences
@@ -60,7 +64,7 @@ import com.mardous.booming.ui.component.preferences.ThemePreference
 import com.mardous.booming.ui.component.preferences.dialog.ActionOnCoverPreferenceDialog
 import com.mardous.booming.ui.component.preferences.dialog.ArtistSeparatorsPreferenceDialog
 import com.mardous.booming.ui.component.preferences.dialog.CategoriesPreferenceDialog
-import com.mardous.booming.ui.component.preferences.dialog.IgnoredArtistsPreferenceDialog
+import com.mardous.booming.ui.component.preferences.dialog.IgnoredNamesPreferenceDialog
 import com.mardous.booming.ui.component.preferences.dialog.MergedArtistsPreferenceDialog
 import com.mardous.booming.ui.component.preferences.dialog.ClearQueueActionPreferenceDialog
 import com.mardous.booming.ui.component.preferences.dialog.ExtraInfoPreferenceDialog
@@ -73,8 +77,6 @@ import com.mardous.booming.ui.screen.backup.BackupActivity
 import com.mardous.booming.ui.screen.library.LibraryViewModel
 import com.mardous.booming.ui.screen.lyrics.LyricsViewModel
 import com.mardous.booming.ui.screen.scrobbling.ScrobblingServiceLoginFragment
-import com.mardous.booming.online.data.innertube.SearchFilter
-import com.mardous.booming.online.data.innertube.SearchItem
 import com.mardous.booming.online.data.innertube.YouTubeMusic
 import com.mardous.booming.online.download.DownloadRegistry
 import com.mardous.booming.online.playback.buildOnlineQueueItem
@@ -178,6 +180,11 @@ class LibraryPreferencesFragment : PreferenceScreenFragment() {
                 }
             }
         }
+        findPreference<Preference>(IGNORED_ALBUMS)?.apply {
+            summaryProvider = Preference.SummaryProvider<Preference> {
+                Preferences.ignoredAlbums.joinToString().ifEmpty { context?.getString(R.string.ignored_albums_summary) }
+            }
+        }
         findPreference<Preference>(MERGED_ARTISTS)?.apply {
             summaryProvider = Preference.SummaryProvider<Preference> {
                 val merges = Preferences.artistAliases
@@ -198,7 +205,10 @@ class LibraryPreferencesFragment : PreferenceScreenFragment() {
                 ArtistSeparatorsPreferenceDialog()
                     .show(childFragmentManager, "androidx.preference.PreferenceFragment.DIALOG")
             IGNORED_ARTISTS ->
-                IgnoredArtistsPreferenceDialog()
+                IgnoredNamesPreferenceDialog()
+                    .show(childFragmentManager, "androidx.preference.PreferenceFragment.DIALOG")
+            IGNORED_ALBUMS ->
+                IgnoredNamesPreferenceDialog.forAlbums()
                     .show(childFragmentManager, "androidx.preference.PreferenceFragment.DIALOG")
             MERGED_ARTISTS ->
                 MergedArtistsPreferenceDialog()
@@ -284,6 +294,7 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
             listView.updatePadding(bottom = it.getWithSpace())
         }
         setDivider(Color.TRANSPARENT.toDrawable())
+        listView.addItemDecoration(PreferenceGroupDecoration(::groupColor))
         materialSharedAxis(view)
         preparePreferences()
         listView.addOnChildAttachStateChangeListener(object : RecyclerView.OnChildAttachStateChangeListener {
@@ -295,6 +306,7 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
         })
         collectPlayerAccent { accent ->
             preferenceAccent = accent
+            listView.invalidateItemDecorations()
             for (index in 0 until listView.childCount) {
                 applyAccentToPreferenceRow(listView.getChildAt(index))
             }
@@ -302,6 +314,16 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
     }
 
     private var preferenceAccent: Int = 0
+
+    private fun groupColor(): Int {
+        val context = requireContext()
+        val isBlack = context.isNightMode && Preferences.blackTheme
+        return if (Preferences.followPlayerColor && preferenceAccent != 0 && !isBlack) {
+            AccentSchemes.viewScheme(preferenceAccent, context.isNightMode).surfaceContainer
+        } else {
+            context.resolveColor(com.google.android.material.R.attr.colorSurfaceContainer)
+        }
+    }
 
     private fun applyAccentToPreferenceRow(row: View) {
         val rowGroup = row as? ViewGroup ?: return
@@ -502,27 +524,29 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
             }
     }
 
+    /** Looks up songs of different kinds, and plays those that were found. */
     private fun playTestYouTubeStream() {
         lifecycleScope.launch {
-            val result = runCatching {
-                withContext(Dispatchers.IO) {
-                    val searchResult = YouTubeMusic.search("Never Gonna Give You Up", SearchFilter.SONGS)
-                        .getOrElse { throw it }
-                    val online = searchResult.items.filterIsInstance<SearchItem.Song>().firstOrNull()?.song
-                        ?: searchResult.items.filterIsInstance<SearchItem.TopResult>().firstOrNull()?.song
-                        ?: error("No results found")
-                    buildOnlineQueueItem(online)
-                }
-            }
-            result.fold(
-                onSuccess = { item ->
-                    playerViewModel.playOnlineQueue(listOf(item))
-                    showToast("Playing: ${item.song.title}")
-                },
-                onFailure = { e ->
-                    showToast("YouTube test failed: ${e.message}")
-                }
+            val songs = listOf(
+                Triple("Never Gonna Give You Up", "Rick Astley", 213),
+                Triple("Blinding Lights", "The Weeknd", 200),
+                Triple("Behet Ghol Midam", "Mohsen Yeganeh", 268),
+                Triple("Bohemian Rhapsody", "Queen", 354),
+                Triple("Shape of You", "Ed Sheeran", 233),
+                Triple("Gangsta's Paradise", "Coolio", 240),
+                Triple("Yellow", "Coldplay", 266),
+                Triple("Get Lucky", "Daft Punk", 369)
             )
+            val found = withContext(Dispatchers.IO) {
+                songs.map { (title, artist, seconds) ->
+                    async { YouTubeMusic.findSong(title, listOf(artist), seconds * 1000L) }
+                }.awaitAll()
+            }
+            songs.zip(found).forEach { (song, match) ->
+                android.util.Log.i("StreamTest", "$song -> ${match?.videoId} ${match?.title} [${match?.artist}] ${match?.duration}")
+            }
+            playerViewModel.playOnlineQueue(found.filterNotNull().map { buildOnlineQueueItem(it) }, getString(R.string.yt_stream_test_title))
+            showToast("Found ${found.count { it != null }} of ${songs.size}")
         }
     }
 

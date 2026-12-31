@@ -17,6 +17,8 @@
 
 package com.mardous.booming
 
+import com.mardous.booming.extensions.leaveFor
+import com.mardous.booming.playback.ALL_SONGS_QUEUE
 import android.app.SearchManager
 import android.content.Intent
 import android.content.pm.ShortcutManager
@@ -210,6 +212,8 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
             if (destination.navigatorName == "dialog") {
                 return@addOnDestinationChangedListener
             }
+            // The fragment that is left: the new one is only added after this.
+            currentFragment(R.id.fragment_container)?.leaveFor(isTopLevel = false)
             when (destination.id) {
                 R.id.nav_home,
                 R.id.nav_discover,
@@ -220,6 +224,7 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
                 R.id.nav_playlists,
                 R.id.nav_genres,
                 R.id.nav_years -> {
+                    currentFragment(R.id.fragment_container)?.leaveFor(isTopLevel = true)
                     // Save the last tab
                     if (Preferences.isRememberLastPage) {
                         saveTab(destination.id)
@@ -263,22 +268,22 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
             }
 
             APP_SHORTCUT_LAST_ADDED -> {
-                playerViewModel.playMediaId(MediaIDs.LAST_ADDED)
+                playerViewModel.playMediaId(MediaIDs.LAST_ADDED, queueName = getString(R.string.last_added_label))
                 ShortcutManagerCompat.reportShortcutUsed(this, "last_added")
                 setIntent(Intent())
             }
             APP_SHORTCUT_TOP_TRACKS -> {
-                playerViewModel.playMediaId(MediaIDs.TOP_TRACKS)
+                playerViewModel.playMediaId(MediaIDs.TOP_TRACKS, queueName = getString(R.string.top_tracks_label))
                 ShortcutManagerCompat.reportShortcutUsed(this, "top_tracks")
                 setIntent(Intent())
             }
             APP_SHORTCUT_SHUFFLE -> {
-                playerViewModel.playMediaId(MediaIDs.SONGS, true)
+                playerViewModel.playMediaId(MediaIDs.SONGS, true, ALL_SONGS_QUEUE)
                 ShortcutManagerCompat.reportShortcutUsed(this, "shuffle_all")
                 setIntent(Intent())
             }
             APP_SHORTCUT_FAVORITES -> {
-                playerViewModel.playMediaId(MediaIDs.FAVORITES, true)
+                playerViewModel.playMediaId(MediaIDs.FAVORITES, true, getString(R.string.favorites_label))
                 ShortcutManagerCompat.reportShortcutUsed(this, "favorites")
                 setIntent(Intent())
             }

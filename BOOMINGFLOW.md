@@ -128,12 +128,23 @@ Key mechanics (all in `app/src/main/java/com/mardous/booming/`):
 - **ReplayGain / scrobble guards** — `isOnlineContentUri()` gates RG tag reads; `RESOLVED_FROM_FILE=true` keeps online items out of history/play-count/scrobbling and out of queue persistence (online queue items intentionally don't survive process death).
 - **URL expiry** — resolution happens lazily at every `DataSource.open()`, and the `MediaItem` URI stays `innertube://`, so a queue can sit around indefinitely and still play fresh.
 
+### What YouTube wants (measured from Armenia, 2026-12-31)
+
+- **YouTube Music has no songs in countries it does not serve**: a filtered search says "No results", an unfiltered one lists artists and podcasts only. `YouTubeMusic.findSong` then searches the regular YouTube and ranks the videos (`TrackMatching.scoreVideo`); the runners-up are kept for videos that do not play in the country.
+- **A visitor id is needed**, or `/player` answers `LOGIN_REQUIRED`. `InnerTubeClient.player` gets one from `/visitor_id` when no search did.
+- **Audio must be asked for with a `Range` header** (`rqh=1` in the URL). Without it the server sends at playing speed, or 403. Use `streamClient` for every download of audio.
+- Only `VISIONOS` gives URLs that play to the end; those of `ANDROID_VR` stop with 403 after 512 KB.
+
+### Queues
+
+`PlayerViewModel` puts the name of a list in the extras of its first item (`QUEUE_NAME`); `PlaybackService.onSetMediaItems` reads it, so a list that comes from elsewhere (widget, Android Auto) has no name and is not kept. The empty name is the queue of all songs. The Songs tab shows them as chips.
+
 ## UI map
 
 - **Discover tab** (`ui/screen/discover/`) — `CategoryInfo.Discover` (Settings → Appearance → Library categories controls visibility; default-visible slot #2), nav id `nav_discover`.
   - `DiscoverFragment` + `DiscoverViewModel` → `SpotifyClient.home()` → greeting + horizontal shelves (`HorizontalListAdapter` + `SpotifyCardAdapter`), connect card opens `StreamingLoginDialogFragment(Spotify, WebView)`.
   - `SpotifyPlaylistFragment` + `SpotifyPlaylistViewModel` (`nav_spotify_playlist`, **nullable** `playlistId` — omitted ⇒ Liked Songs source) — paged `playlistTracks()`/`likedSongs()`, Play all/Shuffle resolve the first track then stream the next 30 into the queue in the background.
-- **Playlists tab** (`ui/screen/library/playlists/`) — widened to `AbsRecyclerViewCustomGridSizeFragment<RecyclerView.Adapter<*>, …>` hosting a `ConcatAdapter`: local section header + `PlaylistAdapter` (grid cells, full-span lookup for everything else) + Liked Songs header/row (`LikedSongsRowAdapter`) + Spotify shelf. New `PlaylistsSectionsViewModel` loads `likedSongs(total)` + `myPlaylists()` paging; sections self-hide when empty or Spotify disconnected.
+- **Playlists tab** (`ui/screen/library/playlists/`) — an `AbsListOrGridFragment` (list, or three covers in a line) hosting a `ConcatAdapter`: local section header + `PlaylistAdapter` + Liked Songs and Spotify rows (`LibraryRowAdapter`) + `AlbumAdapter` + `ArtistAdapter`, which can be selected. New `PlaylistsSectionsViewModel` loads `likedSongs(total)` + `myPlaylists()` paging; sections self-hide when empty or Spotify disconnected.
 - **Bridge** (`online/spotify/SpotifyPlayback.kt`) — `resolveForPlayback()` / `resolveBatchForPlayback(n)` → `OnlineQueueItem`.
 
 ## Build & release
@@ -145,7 +156,7 @@ Key mechanics (all in `app/src/main/java/com/mardous/booming/`):
 
 ## Known limitations (v1)
 
-- Online queue items are not persisted across process death (same as external-open preview files).
+- Queues with a name are kept, streamed songs included (`RecentQueues`, `files/recent_queues.json`, at most 20). A Spotify list is looked up on YouTube 20 songs at a time as the queue gets near them (`PlayerViewModel.fillQueue`); the songs that were not reached are saved with the queue, and looked up when it goes on.
 - ~~In-app cover for online tracks falls back to Deezer/placeholder~~ **Fixed in 1.0.5** — `AudioCoverFetcher` now delegates http(s) cover URIs (the YT thumbnail stored on `UnindexedSong.uri`) to Coil's network fetcher; downloaded tracks read embedded art via TagLib.
 - Spotify home parser keeps **playlist** items only (upstream `filterIsInstance<Playlist>()`); album/artist cards need `parseHomeItem` branches.
 - Liked Songs loads pages of 50; the row subtitle uses `paging.total`.

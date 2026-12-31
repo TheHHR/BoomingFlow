@@ -8,10 +8,12 @@
         android:id="@android:id/title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingStart="@dimen/pref_title_padding"
-        android:paddingTop="16dp"
-        android:paddingEnd="16dp"
-        android:textAppearance="?textAppearanceOverline"
+        android:accessibilityHeading="true"
+        android:paddingStart="32dp"
+        android:paddingTop="24dp"
+        android:paddingEnd="32dp"
+        android:paddingBottom="8dp"
+        android:textAppearance="?textAppearanceTitleSmall"
         android:textColor="?colorPrimary"
         tools:text="@tools:sample/full_names" />
 </LinearLayout>

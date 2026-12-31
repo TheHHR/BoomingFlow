@@ -177,8 +177,6 @@
     <string name="view_type_colored_card">Scheda colorata</string>
     <string name="view_type_circle">Cerchio</string>
     <string name="view_type_image">Immagine</string>
-    <string name="action_grid_size">Dimensione griglia</string>
-    <string name="action_grid_size_land">Dimensione griglia (land)</string>
     <string name="action_sort_order">Ordina per</string>
     <string name="sort_order_artist">Artista</string>
     <string name="sort_order_album">Album</string>

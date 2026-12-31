@@ -1,5 +1,6 @@
 package com.mardous.booming.online.download
 
+import com.mardous.booming.online.playback.streamClient
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.ContentUris
@@ -186,14 +187,7 @@ class SongDownloader(
             val ytVideoId = if (key.length == 11 && key.all { it.isLetterOrDigit() || it == '-' || it == '_' }) {
                 key
             } else {
-                runCatching {
-                    com.mardous.booming.online.data.innertube.YouTubeMusic
-                        .search("${song.title} ${song.artistName}", com.mardous.booming.online.data.innertube.SearchFilter.SONGS)
-                        .getOrNull()
-                        ?.items
-                        ?.filterIsInstance<com.mardous.booming.online.data.innertube.SearchItem.Song>()
-                        ?.firstOrNull()?.song?.videoId
-                }.getOrNull()
+                YouTubeMusic.findSong(song.title, listOf(song.artistName), song.duration)?.videoId
             }
             if (ytVideoId == null) {
                 OnlineToast.show(context.getString(R.string.no_youtube_match_found, song.title))
@@ -548,8 +542,6 @@ class SongDownloader(
             forceHighQuality = true,
             overridePreferOpus = task.format.preferOpus,
             overrideDataSaver = task.dataSaver,
-            title = task.title,
-            artist = task.artist,
             isRetry = false
         ).getOrElse { cause ->
             throw IOException("Stream resolution failed for ${task.videoId}", cause)
@@ -558,7 +550,7 @@ class SongDownloader(
         val tempFile = File.createTempFile("bflow_", task.format.fileExtension, context.cacheDir)
         try {
             val request = Request.Builder().url(streamUrl).build()
-            val response = client.newCall(request).execute()
+            val response = streamClient.newCall(request).execute()
             response.use { resp ->
                 if (!resp.isSuccessful) throw IOException("HTTP ${resp.code} for ${task.videoId}")
                 val body = resp.body ?: throw IOException("Empty body")

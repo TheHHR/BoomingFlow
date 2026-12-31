@@ -38,30 +38,19 @@ class LibraryProvider(private val repository: Repository) {
 
     suspend fun resolveMediaItems(mediaItems: List<MediaItem>): List<MediaItem> {
         try {
-            val resolvedMediaItems = mediaItems
-                .filterTo(arrayListOf()) { item -> item.localConfiguration != null }
+            // Items that carry their uri play as they are; the others are looked up by their id.
+            val unresolved = mediaItems.filter { it.localConfiguration == null }
+            if (unresolved.isEmpty()) return mediaItems
 
-            // All the MediaItems had their playback settings configured; we can return them as is
-            if (resolvedMediaItems.size == mediaItems.size) return resolvedMediaItems
+            val (songs, _) = repository.songsByMediaItems(unresolved, ignoreBlacklist = false)
+            val found = songs.associateBy { it.id.toString() }
 
-            fun List<Song>.toPlayableMediaItems() = map { buildPlayableMediaItem(it) }
-
-            // We resolve MediaItems from the repository based on their IDs
-            val (songs, missingMediaItems) = (mediaItems - resolvedMediaItems.toSet())
-                .let { invalidItems ->
-                    repository.songsByMediaItems(invalidItems, ignoreBlacklist = false)
-                }
-
-            resolvedMediaItems.addAll(songs.toPlayableMediaItems())
-
-            // We must try to resolve any MediaItems that could not be found in the repository:
-            if (missingMediaItems.isNotEmpty()) {
-                missingMediaItems.forEach { missingMediaItem ->
-                    getPlayableSongs(missingMediaItem.mediaId).let { playableSongs ->
-                        if (playableSongs.isNotEmpty()) {
-                            resolvedMediaItems.addAll(playableSongs.toPlayableMediaItems())
-                        }
-                    }
+            // In the order they came: a queue may mix songs of the phone with streamed ones.
+            val resolvedMediaItems = mediaItems.flatMap { item ->
+                when {
+                    item.localConfiguration != null -> listOf(item)
+                    item.mediaId in found -> listOf(buildPlayableMediaItem(found.getValue(item.mediaId)))
+                    else -> getPlayableSongs(item.mediaId).map { buildPlayableMediaItem(it) }
                 }
             }
             return resolvedMediaItems

@@ -17,6 +17,8 @@
 
 package com.mardous.booming.data.model
 
+import com.mardous.booming.online.playback.onlineAudioUri
+import com.mardous.booming.online.playback.isOnline
 import android.content.ContentUris
 import android.net.Uri
 import android.os.Parcelable
@@ -125,6 +127,13 @@ open class Song(
     open fun toMediaItem(): MediaItem =
         if (this == emptySong) {
             MediaItem.EMPTY
+        } else if (isOnline) {
+            buildPlayableMediaItem(song = this, id = data).let { item ->
+                item.buildUpon()
+                    .setUri(onlineAudioUri)
+                    .setMediaMetadata(item.mediaMetadata.buildUpon().setArtworkUri(uri).build())
+                    .build()
+            }
         } else {
             if (resolvedFromFile) {
                 // resolvedFromFile=true means this song originated from

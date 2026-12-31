@@ -1,0 +1,31 @@
+<!-- The cover of the liked songs, as Spotify draws it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="300dp"
+    android:height="300dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <path android:pathData="M0,0H960V960H0Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="960"
+                android:endY="960">
+                <item android:offset="0" android:color="#4A0DF5"/>
+                <item android:offset="0.5" android:color="#8B83E6"/>
+                <item android:offset="1" android:color="#C3EFDA"/>
+            </gradient>
+        </aapt:attr>
+    </path>
+    <group
+        android:pivotX="480"
+        android:pivotY="480"
+        android:scaleX="0.5"
+        android:scaleY="0.5">
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M480,813Q466,813 451.5,808Q437,803 426,792L357,729Q251,632 165.5,536.5Q80,441 80,326Q80,232 143,169Q206,106 300,106Q353,106 400,128.5Q447,151 480,190Q513,151 560,128.5Q607,106 660,106Q754,106 817,169Q880,232 880,326Q880,441 795,537Q710,633 602,730L534,792Q523,803 508.5,808Q494,813 480,813Z"/>
+    </group>
+</vector>

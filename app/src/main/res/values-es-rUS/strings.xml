@@ -177,8 +177,6 @@
     <string name="view_type_colored_card">Tarjeta coloreada</string>
     <string name="view_type_circle">Circular</string>
     <string name="view_type_image">Imagen</string>
-    <string name="action_grid_size">Tamaño de la cuadricula</string>
-    <string name="action_grid_size_land">Tamaño de la cuadrícula (apaisado)</string>
     <string name="action_sort_order">Ordenar por</string>
     <string name="sort_order_artist">Artista</string>
     <string name="sort_order_album">Álbum</string>

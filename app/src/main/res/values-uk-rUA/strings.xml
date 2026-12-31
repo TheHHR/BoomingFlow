@@ -177,8 +177,6 @@
     <string name="view_type_colored_card">Кольорова картка</string>
     <string name="view_type_circle">Коло</string>
     <string name="view_type_image">Зображення</string>
-    <string name="action_grid_size">Розмір сітки</string>
-    <string name="action_grid_size_land">Розмір сітки (ландшафт)</string>
     <string name="action_sort_order">Сортувати за</string>
     <string name="sort_order_artist">Виконавець</string>
     <string name="sort_order_album">Альбом</string>

@@ -17,6 +17,7 @@
 
 package com.mardous.booming.ui.component.base
 
+import com.mardous.booming.ui.component.views.TopAppBarLayout
 import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.Menu
@@ -66,6 +67,7 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
     protected var layoutManager: LM? = null
 
     val toolbar: Toolbar get() = binding.appBarLayout.toolbar
+    protected val appBar: TopAppBarLayout get() = binding.appBarLayout
     val shuffleButton: FloatingActionButton get() = binding.shuffleButton
 
     abstract val isShuffleVisible: Boolean

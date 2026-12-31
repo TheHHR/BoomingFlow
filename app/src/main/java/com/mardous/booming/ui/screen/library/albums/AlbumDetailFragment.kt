@@ -160,7 +160,7 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
             layoutRes = itemLayoutRes,
             sortMode = SongSortMode.AlbumSongs,
             callback = this
-        )
+        ).also { it.queueName = getAlbum().name }
     }
 
     private fun setupRecyclerView() {
@@ -185,10 +185,10 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
                 getAlbum().duration.asReadableDuration(readableFormat = true).takeIf { Preferences.showAlbumDuration }
             )
             headerBinding.playAction.setOnClickListener {
-                playerViewModel.openQueue(getAlbum().songs, shuffleMode = OpenShuffleMode.Off)
+                playerViewModel.openQueue(getAlbum().songs, shuffleMode = OpenShuffleMode.Off, queueName = getAlbum().name)
             }
             headerBinding.shuffleAction.setOnClickListener {
-                playerViewModel.openAndShuffleQueue(getAlbum().songs)
+                playerViewModel.openAndShuffleQueue(getAlbum().songs, getAlbum().name)
             }
             headerBinding.searchAction?.setOnClickListener { goToSearch() }
         }

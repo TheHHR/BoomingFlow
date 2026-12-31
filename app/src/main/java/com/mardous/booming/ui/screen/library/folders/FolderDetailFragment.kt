@@ -88,10 +88,10 @@ class FolderDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_li
 
     private fun setupButtons() {
         binding.playAction.setOnClickListener {
-            playerViewModel.openQueue(songAdapter.dataSet, shuffleMode = OpenShuffleMode.Off)
+            playerViewModel.openQueue(songAdapter.dataSet, shuffleMode = OpenShuffleMode.Off, queueName = songAdapter.queueName)
         }
         binding.shuffleAction.setOnClickListener {
-            playerViewModel.openAndShuffleQueue(songAdapter.dataSet)
+            playerViewModel.openAndShuffleQueue(songAdapter.dataSet, songAdapter.queueName)
         }
         collectPlayerAccent { accent ->
             binding.playAction.applyPlayerAccent(accent)
@@ -122,6 +122,7 @@ class FolderDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_li
         binding.progressIndicator.hide()
         binding.subtitle.text =
             buildInfoString(songs.songCountStr(requireContext()), songs.songsDurationStr())
+        songAdapter.queueName = binding.title.text.toString()
         songAdapter.dataSet = songs
     }
 
@@ -160,7 +161,7 @@ class FolderDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_li
                 true
             }
 
-            else -> songAdapter.dataSet.onSongsMenu(this, item)
+            else -> songAdapter.dataSet.onSongsMenu(this, item, songAdapter.queueName)
         }
     }
 

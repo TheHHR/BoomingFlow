@@ -168,7 +168,7 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
             layoutRes = itemLayoutRes,
             sortMode = SongSortMode.ArtistSongs,
             callback = this
-        )
+        ).also { it.queueName = getArtist().displayName() }
     }
 
     private fun setupRecyclerView() {
@@ -192,10 +192,10 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
             headerBinding.subtitle.text = getArtist().artistInfo(requireContext())
 
             headerBinding.playAction.setOnClickListener {
-                playerViewModel.openQueue(getArtist().sortedSongs, shuffleMode = OpenShuffleMode.Off)
+                playerViewModel.openQueue(getArtist().sortedSongs, shuffleMode = OpenShuffleMode.Off, queueName = getArtist().displayName())
             }
             headerBinding.shuffleAction.setOnClickListener {
-                playerViewModel.openAndShuffleQueue(getArtist().sortedSongs)
+                playerViewModel.openAndShuffleQueue(getArtist().sortedSongs, getArtist().displayName())
             }
             headerBinding.searchAction?.setOnClickListener { goToSearch() }
         }

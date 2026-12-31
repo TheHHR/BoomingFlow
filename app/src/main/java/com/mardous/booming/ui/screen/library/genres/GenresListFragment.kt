@@ -17,28 +17,25 @@
 
 package com.mardous.booming.ui.screen.library.genres
 
-import android.annotation.SuppressLint
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
-import androidx.core.content.edit
 import androidx.navigation.fragment.findNavController
-import androidx.recyclerview.widget.GridLayoutManager
 import com.mardous.booming.R
-import com.mardous.booming.core.model.GridViewType
 import com.mardous.booming.core.sort.GenreSortMode
 import com.mardous.booming.data.model.Genre
 import com.mardous.booming.extensions.navigation.genreDetailArgs
 import com.mardous.booming.ui.IGenreCallback
 import com.mardous.booming.ui.adapters.GenreAdapter
-import com.mardous.booming.ui.component.base.AbsRecyclerViewCustomGridSizeFragment
+import com.mardous.booming.ui.component.base.AbsListOrGridFragment
 import com.mardous.booming.ui.screen.library.ReloadType
 
-class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, GridLayoutManager>(),
+class GenresListFragment : AbsListOrGridFragment<GenreAdapter>(),
     IGenreCallback {
 
+    override val preferenceName = "genres"
     override val titleRes: Int = R.string.genres_label
     override val isShuffleVisible: Boolean = false
     override val emptyMessageRes: Int = R.string.no_genres_label
@@ -55,13 +52,7 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
         libraryViewModel.forceReload(ReloadType.Genres)
     }
 
-    override fun createLayoutManager(): GridLayoutManager {
-        return GridLayoutManager(requireActivity(), gridSize)
-    }
-
     override fun createAdapter(): GenreAdapter {
-        val itemLayoutRes = itemLayoutRes
-        notifyLayoutResChanged(itemLayoutRes)
         val dataSet = adapter?.dataSet ?: ArrayList()
         return GenreAdapter(dataSet, itemLayoutRes, this)
     }
@@ -86,36 +77,5 @@ class GenresListFragment : AbsRecyclerViewCustomGridSizeFragment<GenreAdapter, G
     override fun onMediaContentChanged() {
         super.onMediaContentChanged()
         libraryViewModel.forceReload(ReloadType.Genres)
-    }
-
-    override fun getSavedViewType(): GridViewType {
-        return GridViewType.entries.firstOrNull {
-            it.name == sharedPreferences.getString(VIEW_TYPE, null)
-        } ?: GridViewType.Normal
-    }
-
-    override fun saveViewType(viewType: GridViewType) {
-        sharedPreferences.edit { putString(VIEW_TYPE, viewType.name) }
-    }
-
-    override fun getSavedGridSize(): Int {
-        return sharedPreferences.getInt(GRID_SIZE, defaultGridSize)
-    }
-
-    override fun saveGridSize(newGridSize: Int) {
-        sharedPreferences.edit {
-            putInt(GRID_SIZE, newGridSize)
-        }
-    }
-
-    @SuppressLint("NotifyDataSetChanged")
-    override fun onGridSizeChanged(isLand: Boolean, gridColumns: Int) {
-        layoutManager?.spanCount = gridColumns
-        adapter?.notifyDataSetChanged()
-    }
-
-    companion object {
-        private const val VIEW_TYPE = "genres_view_type"
-        private const val GRID_SIZE = "genres_grid_size"
     }
 }

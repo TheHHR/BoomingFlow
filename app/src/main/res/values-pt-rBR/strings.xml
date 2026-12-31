@@ -177,8 +177,6 @@
     <string name="view_type_colored_card">Cartão Colorido</string>
     <string name="view_type_circle">Círculo</string>
     <string name="view_type_image">Imagem</string>
-    <string name="action_grid_size">Tamanho da grade</string>
-    <string name="action_grid_size_land">Tamanho da grade (horizontal)</string>
     <string name="action_sort_order">Classificar por</string>
     <string name="sort_order_artist">Artista</string>
     <string name="sort_order_album">Álbum</string>

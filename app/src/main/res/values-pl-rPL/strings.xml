@@ -177,8 +177,6 @@
     <string name="view_type_colored_card">Kolorowa karta</string>
     <string name="view_type_circle">Okrąg</string>
     <string name="view_type_image">Kafelki</string>
-    <string name="action_grid_size">Szerokość siatki</string>
-    <string name="action_grid_size_land">Rozmiar siatki (poziomo)</string>
     <string name="action_sort_order">Sortuj według</string>
     <string name="sort_order_artist">Wykonawca</string>
     <string name="sort_order_album">Album</string>

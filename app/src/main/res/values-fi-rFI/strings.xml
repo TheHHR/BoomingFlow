@@ -175,8 +175,6 @@
     <string name="view_type_colored_card">Värillinen kortti</string>
     <string name="view_type_circle">Ympyrä</string>
     <string name="view_type_image">Kuva</string>
-    <string name="action_grid_size">Ruudukon koko</string>
-    <string name="action_grid_size_land">Ruudukon koko (maa)</string>
     <string name="action_sort_order">Järjestä</string>
     <string name="sort_order_artist">Esittäjä</string>
     <string name="sort_order_album">Albumi</string>

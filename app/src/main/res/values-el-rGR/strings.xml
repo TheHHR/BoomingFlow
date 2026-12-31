@@ -177,8 +177,6 @@
     <string name="view_type_colored_card">Έγχρωμη κάρτα</string>
     <string name="view_type_circle">Κύκλος</string>
     <string name="view_type_image">Εικόνα</string>
-    <string name="action_grid_size">Μέγεθος πλέγματος</string>
-    <string name="action_grid_size_land">Grid size (land)</string>
     <string name="action_sort_order">Ταξινόμηση κατά</string>
     <string name="sort_order_artist">Καλλιτέχνης</string>
     <string name="sort_order_album">Άλμπουμ</string>

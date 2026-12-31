@@ -17,41 +17,25 @@
 
 package com.mardous.booming.ui.screen.library.folders
 
-import android.annotation.SuppressLint
+import com.mardous.booming.extensions.isLandscape
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
-import androidx.core.content.edit
 import androidx.recyclerview.widget.GridLayoutManager
 import com.mardous.booming.R
-import com.mardous.booming.core.model.GridViewType
 import com.mardous.booming.ui.IBackConsumer
 import com.mardous.booming.ui.adapters.FileAdapter
-import com.mardous.booming.ui.component.base.AbsRecyclerViewCustomGridSizeFragment
+import com.mardous.booming.ui.component.base.AbsRecyclerViewFragment
 
-class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, GridLayoutManager>(),
+class FoldersListFragment : AbsRecyclerViewFragment<FileAdapter, GridLayoutManager>(),
     IBackConsumer {
 
     private val browser = FolderBrowser(this)
 
     override val titleRes: Int = R.string.folders_label
     override val isShuffleVisible: Boolean = false
-
-    override val defaultGridSize: Int
-        get() = if (isLandscape) resources.getInteger(R.integer.default_list_columns_land)
-        else resources.getInteger(R.integer.default_list_columns)
-
-    override val maxGridSize: Int
-        get() = if (isLandscape) resources.getInteger(R.integer.default_grid_columns_land)
-        else resources.getInteger(R.integer.default_grid_columns)
-
-    override val maxGridSizeForList: Int
-        get() = gridSize
-
-    override val itemLayoutRes: Int
-        get() = R.layout.item_list
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -68,11 +52,13 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
     }
 
     override fun createLayoutManager(): GridLayoutManager {
-        return GridLayoutManager(requireActivity(), gridSize)
+        return GridLayoutManager(
+            requireActivity(),
+            resources.getInteger(if (isLandscape()) R.integer.default_list_columns_land else R.integer.default_list_columns)
+        )
     }
 
     override fun createAdapter(): FileAdapter {
-        notifyLayoutResChanged(itemLayoutRes)
         return browser.createAdapter()
     }
 
@@ -92,29 +78,5 @@ class FoldersListFragment : AbsRecyclerViewCustomGridSizeFragment<FileAdapter, G
     override fun onMediaContentChanged() {
         super.onMediaContentChanged()
         browser.reload()
-    }
-
-    override fun getSavedViewType(): GridViewType = GridViewType.Normal
-
-    override fun saveViewType(viewType: GridViewType) {}
-
-    override fun getSavedGridSize(): Int {
-        return sharedPreferences.getInt(FOLDERS_GRID_SIZE_KEY, defaultGridSize)
-    }
-
-    override fun saveGridSize(newGridSize: Int) {
-        sharedPreferences.edit {
-            putInt(FOLDERS_GRID_SIZE_KEY, newGridSize)
-        }
-    }
-
-    @SuppressLint("NotifyDataSetChanged")
-    override fun onGridSizeChanged(isLand: Boolean, gridColumns: Int) {
-        layoutManager?.spanCount = gridColumns
-        adapter?.notifyDataSetChanged()
-    }
-
-    companion object {
-        private const val FOLDERS_GRID_SIZE_KEY = "folders_grid_size"
     }
 }

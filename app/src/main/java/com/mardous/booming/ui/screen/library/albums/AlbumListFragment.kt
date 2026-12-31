@@ -22,11 +22,8 @@ import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
-import androidx.core.content.edit
 import androidx.navigation.fragment.findNavController
-import androidx.recyclerview.widget.GridLayoutManager
 import com.mardous.booming.R
-import com.mardous.booming.core.model.GridViewType
 import com.mardous.booming.core.model.sort.SortKey
 import com.mardous.booming.core.sort.AlbumSortMode
 import com.mardous.booming.core.sort.SongSortMode
@@ -36,15 +33,16 @@ import com.mardous.booming.extensions.navigation.asFragmentExtras
 import com.mardous.booming.extensions.showToast
 import com.mardous.booming.ui.IAlbumCallback
 import com.mardous.booming.ui.adapters.album.AlbumAdapter
-import com.mardous.booming.ui.component.base.AbsRecyclerViewCustomGridSizeFragment
+import com.mardous.booming.ui.component.base.AbsListOrGridFragment
 import com.mardous.booming.ui.component.menu.onAlbumMenu
 import com.mardous.booming.ui.component.menu.onAlbumsMenu
 import com.mardous.booming.ui.screen.library.ReloadType
 import com.mardous.booming.util.Preferences
 
-class AlbumListFragment : AbsRecyclerViewCustomGridSizeFragment<AlbumAdapter, GridLayoutManager>(),
+class AlbumListFragment : AbsListOrGridFragment<AlbumAdapter>(),
     IAlbumCallback {
 
+    override val preferenceName = "albums"
     override val titleRes: Int = R.string.albums_label
     override val isShuffleVisible: Boolean = true
     override val emptyMessageRes: Int
@@ -63,7 +61,8 @@ class AlbumListFragment : AbsRecyclerViewCustomGridSizeFragment<AlbumAdapter, Gr
             playerViewModel.openShuffle(
                 providers = it,
                 mode = Preferences.albumShuffleMode,
-                sortMode = SongSortMode.Dynamic(SortKey.Track)
+                sortMode = SongSortMode.Dynamic(SortKey.Track),
+                queueName = getString(R.string.albums_label)
             ).observe(viewLifecycleOwner) { success ->
                 if (success) {
                     showToast(R.string.albums_shuffle)
@@ -82,13 +81,7 @@ class AlbumListFragment : AbsRecyclerViewCustomGridSizeFragment<AlbumAdapter, Gr
         adapter?.actionMode?.finish()
     }
 
-    override fun createLayoutManager(): GridLayoutManager {
-        return GridLayoutManager(activity, gridSize)
-    }
-
     override fun createAdapter(): AlbumAdapter {
-        val itemLayoutRes = itemLayoutRes
-        notifyLayoutResChanged(itemLayoutRes)
         val dataSet: List<Album> = adapter?.dataSet ?: ArrayList()
         return AlbumAdapter(
             activity = mainActivity,
@@ -120,29 +113,6 @@ class AlbumListFragment : AbsRecyclerViewCustomGridSizeFragment<AlbumAdapter, Gr
         albums.onAlbumsMenu(this, menuItem)
     }
 
-    override fun getSavedViewType(): GridViewType {
-        return GridViewType.entries.firstOrNull {
-            it.name == sharedPreferences.getString(VIEW_TYPE, null)
-        } ?: GridViewType.Normal
-    }
-
-    override fun saveViewType(viewType: GridViewType) {
-        sharedPreferences.edit { putString(VIEW_TYPE, viewType.name) }
-    }
-
-    override fun getSavedGridSize(): Int {
-        return sharedPreferences.getInt(GRID_SIZE, defaultGridSize)
-    }
-
-    override fun saveGridSize(newGridSize: Int) {
-        sharedPreferences.edit { putInt(GRID_SIZE, newGridSize) }
-    }
-
-    override fun onGridSizeChanged(isLand: Boolean, gridColumns: Int) {
-        layoutManager?.spanCount = gridColumns
-        adapter?.notifyDataSetChanged()
-    }
-
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) {
         super.onCreateMenu(menu, inflater)
         AlbumSortMode.AllAlbums.createMenu(menu)
@@ -159,10 +129,5 @@ class AlbumListFragment : AbsRecyclerViewCustomGridSizeFragment<AlbumAdapter, Gr
     override fun onMediaContentChanged() {
         super.onMediaContentChanged()
         libraryViewModel.forceReload(ReloadType.Albums)
-    }
-
-    companion object {
-        private const val VIEW_TYPE = "albums_view_type"
-        private const val GRID_SIZE = "albums_grid_size"
     }
 }

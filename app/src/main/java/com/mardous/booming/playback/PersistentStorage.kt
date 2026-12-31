@@ -1,5 +1,6 @@
 package com.mardous.booming.playback
 
+import com.mardous.booming.online.playback.isOnline
 import android.content.Context
 import android.os.Bundle
 import android.util.Log
@@ -45,6 +46,7 @@ class PersistentStorage(
 
     private val queueDao: QueueDao by inject()
     private val repository: Repository by inject()
+    private val recentQueues: RecentQueues by inject()
     private val preferences = context.getSharedPreferences(PREFERENCE_NAME, Context.MODE_PRIVATE)
 
     // Tracks the latest save operation to prevent overlapping writes
@@ -110,6 +112,10 @@ class PersistentStorage(
                 var startPosition = preferences.getInt(LAST_INDEX, C.INDEX_UNSET)
                 val startPositionMs = preferences.getLong(POSITION_IN_TRACK, C.TIME_UNSET)
 
+                // A named queue is kept whole, with its streamed songs
+                val recentQueue = recentQueues.lastActive()
+                val recentSongs = recentQueue?.let { recentQueues.songsOf(it) }
+
                 // Load saved queue from database
                 val savedMediaItems = queueDao.savedItems().map {
                     MediaItem.Builder()
@@ -131,7 +137,14 @@ class PersistentStorage(
                     .let { (songs, _) -> songs.map { buildPlayableMediaItem(it) } }
 
                 // Build session state object
-                val items = if (restoredMediaItems.isNotEmpty()) {
+                val items = if (recentQueue != null && !recentSongs?.first.isNullOrEmpty()) {
+                    val (songs, index) = recentSongs
+                    MediaItemsWithStartPosition(
+                        songs.map { if (it.isOnline) it.toMediaItem() else buildPlayableMediaItem(it) },
+                        index,
+                        recentQueue.positionMs
+                    )
+                } else if (restoredMediaItems.isNotEmpty()) {
                     // Validate index if playlist changed
                     if (restoredMediaItems.size != savedMediaItems.size) {
                         val savedLastMediaItem = savedMediaItems.firstOrNull {

@@ -22,9 +22,7 @@ import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
-import androidx.core.content.edit
 import androidx.navigation.fragment.findNavController
-import androidx.recyclerview.widget.GridLayoutManager
 import com.mardous.booming.R
 import com.mardous.booming.core.model.GridViewType
 import com.mardous.booming.core.model.sort.SortKey
@@ -36,16 +34,17 @@ import com.mardous.booming.extensions.navigation.asFragmentExtras
 import com.mardous.booming.extensions.showToast
 import com.mardous.booming.ui.IArtistCallback
 import com.mardous.booming.ui.adapters.artist.ArtistAdapter
-import com.mardous.booming.ui.component.base.AbsRecyclerViewCustomGridSizeFragment
+import com.mardous.booming.ui.component.base.AbsListOrGridFragment
 import com.mardous.booming.ui.component.menu.onArtistMenu
 import com.mardous.booming.ui.component.menu.onArtistsMenu
-import com.mardous.booming.ui.dialogs.artists.MergeArtistsDialog
 import com.mardous.booming.ui.screen.library.ReloadType
 import com.mardous.booming.util.Preferences
 
-class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, GridLayoutManager>(),
+class ArtistListFragment : AbsListOrGridFragment<ArtistAdapter>(),
     IArtistCallback {
 
+    override val preferenceName = "artists"
+    override val defaultViewType = GridViewType.Circle
     override val titleRes: Int = R.string.artists_label
     override val isShuffleVisible: Boolean = true
     override val emptyMessageRes: Int
@@ -64,7 +63,8 @@ class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, 
             playerViewModel.openShuffle(
                 providers = it,
                 mode = Preferences.artistShuffleMode,
-                sortMode = SongSortMode.Dynamic(SortKey.Name)
+                sortMode = SongSortMode.Dynamic(SortKey.Name),
+                queueName = getString(R.string.artists_label)
             ).observe(viewLifecycleOwner) { success ->
                 if (success) {
                     showToast(R.string.artists_shuffle)
@@ -78,13 +78,7 @@ class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, 
         libraryViewModel.forceReload(ReloadType.Artists)
     }
 
-    override fun createLayoutManager(): GridLayoutManager {
-        return GridLayoutManager(activity, gridSize)
-    }
-
     override fun createAdapter(): ArtistAdapter {
-        val itemLayoutRes = itemLayoutRes
-        notifyLayoutResChanged(itemLayoutRes)
         val dataSet: List<Artist> = if (adapter == null) ArrayList() else adapter!!.dataSet
         return ArtistAdapter(mainActivity, dataSet, itemLayoutRes, ArtistSortMode.AllArtists, this)
     }
@@ -103,37 +97,10 @@ class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, 
         menuItem: MenuItem,
         sharedElements: Array<Pair<View, String>>?
     ): Boolean {
-        if (menuItem.itemId == R.id.action_not_artist) {
-            Preferences.addIgnoredArtists(listOf(artist.name))
-            libraryViewModel.forceReload(ReloadType.Artists)
-            showToast(getString(R.string.ignored_artist_toast, artist.name))
-            return true
-        }
         return artist.onArtistMenu(this, menuItem)
     }
 
     override fun artistsMenuItemClick(artists: List<Artist>, menuItem: MenuItem) {
-        if (menuItem.itemId == R.id.action_not_artist) {
-            Preferences.addIgnoredArtists(artists.map { it.name })
-            libraryViewModel.forceReload(ReloadType.Artists)
-            showToast(getString(R.string.ignored_artists_toast, artists.size))
-            return
-        }
-        if (menuItem.itemId == R.id.action_merge_artists) {
-            if (artists.size < 2) return
-            val names = artists.map { it.name }.distinct()
-            if (names.size < 2) return
-            MergeArtistsDialog(names) { canonical ->
-                for (name in names) {
-                    if (!name.equals(canonical, ignoreCase = true)) {
-                        Preferences.addArtistAlias(name, canonical)
-                    }
-                }
-                libraryViewModel.forceReload(ReloadType.Artists)
-                showToast(getString(R.string.artists_merged_toast, canonical))
-            }.show(childFragmentManager, "MERGE_ARTISTS")
-            return
-        }
         artists.onArtistsMenu(this, menuItem)
     }
 
@@ -160,29 +127,6 @@ class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, 
         return super.onMenuItemSelected(item)
     }
 
-    override fun getSavedViewType(): GridViewType {
-        return GridViewType.entries.firstOrNull {
-            it.name == sharedPreferences.getString(VIEW_TYPE, null)
-        } ?: GridViewType.Circle
-    }
-
-    override fun saveViewType(viewType: GridViewType) {
-        sharedPreferences.edit { putString(VIEW_TYPE, viewType.name) }
-    }
-
-    override fun getSavedGridSize(): Int {
-        return sharedPreferences.getInt(GRID_SIZE, defaultGridSize)
-    }
-
-    override fun saveGridSize(newGridSize: Int) {
-        sharedPreferences.edit { putInt(GRID_SIZE, newGridSize) }
-    }
-
-    override fun onGridSizeChanged(isLand: Boolean, gridColumns: Int) {
-        layoutManager?.spanCount = gridColumns
-        adapter?.notifyDataSetChanged()
-    }
-
     override fun onMediaContentChanged() {
         super.onMediaContentChanged()
         libraryViewModel.forceReload(ReloadType.Artists)
@@ -191,10 +135,5 @@ class ArtistListFragment : AbsRecyclerViewCustomGridSizeFragment<ArtistAdapter, 
     override fun onPause() {
         super.onPause()
         adapter?.actionMode?.finish()
-    }
-
-    companion object {
-        private const val VIEW_TYPE = "artists_view_type"
-        private const val GRID_SIZE = "artists_grid_size"
     }
 }

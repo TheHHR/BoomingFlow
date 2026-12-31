@@ -361,6 +361,16 @@ object InnerTubeClient {
         post("$BASE_URL/search", body, ClientType.WEB_REMIX)
     }
 
+    /** Videos of the regular YouTube, which has songs in the countries YouTube Music leaves out. */
+    suspend fun searchVideos(query: String): JsonObject = withContext(Dispatchers.IO) {
+        val body = JsonObject().apply {
+            add("context", webContext())
+            addProperty("query", query)
+            addProperty("params", "EgIQAQ%3D%3D")
+        }
+        post("$YOUTUBE_BASE_URL/search", body, ClientType.WEB)
+    }
+
     /**
      * Get search suggestions
      */
@@ -492,6 +502,12 @@ object InnerTubeClient {
      */
     suspend fun player(videoId: String?, playlistId: String? = null): JsonObject = withContext(Dispatchers.IO) {
         if (videoId == null) return@withContext JsonObject()
+
+        // Without a visitor id YouTube takes the request for a bot's. A search brings one along, but
+        // a queue that goes on after the app was opened again has not searched.
+        if (visitorData == null) {
+            post("$YOUTUBE_BASE_URL/visitor_id", JsonObject().apply { add("context", webContext()) }, ClientType.WEB)
+        }
 
         val sigTimestamp = getCachedSignatureTimestamp(videoId)
         val (prefQuality, prefDataSaver, prefForceOpus) = NewPipeStreamExtractor.getPreferencesSnapshot()

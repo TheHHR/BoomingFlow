@@ -17,6 +17,7 @@
 
 package com.mardous.booming
 
+import com.mardous.booming.playback.RecentQueues
 import androidx.preference.PreferenceManager
 import androidx.room.Room
 import com.mardous.booming.coil.CustomArtistImageManager
@@ -97,6 +98,7 @@ val networkModule = module {
     single { MusicBrainzService(client = get()) }
     single { LyricsDownloadService(client = get()) }
     single { QueueStateHolder() }
+    single { RecentQueues(context = androidContext(), repository = get()) }
     single { com.mardous.booming.online.download.SongDownloader(androidContext(), get(), get()) }
 }
 
@@ -298,7 +300,7 @@ private val viewModule = module {
     }
 
     viewModel {
-        PlayerViewModel(preferences = get(), queueStateHolder = get(), repository = get())
+        PlayerViewModel(preferences = get(), queueStateHolder = get(), repository = get(), recentQueues = get())
     }
 
     viewModel {

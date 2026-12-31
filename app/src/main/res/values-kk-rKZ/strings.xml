@@ -177,8 +177,6 @@
     <string name="view_type_colored_card">Colored card</string>
     <string name="view_type_circle">Circle</string>
     <string name="view_type_image">Image</string>
-    <string name="action_grid_size">Grid size</string>
-    <string name="action_grid_size_land">Grid size (land)</string>
     <string name="action_sort_order">Sort by</string>
     <string name="sort_order_artist">Artist</string>
     <string name="sort_order_album">Album</string>

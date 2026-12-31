@@ -177,8 +177,6 @@
     <string name="view_type_colored_card">Targeta acolorida</string>
     <string name="view_type_circle">Circular</string>
     <string name="view_type_image">Imatge</string>
-    <string name="action_grid_size">Mida de la quadrícula</string>
-    <string name="action_grid_size_land">Mida de la quadrícula (apaïsada)</string>
     <string name="action_sort_order">Ordena per</string>
     <string name="sort_order_artist">Artista</string>
     <string name="sort_order_album">Àlbum</string>

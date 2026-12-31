@@ -73,10 +73,11 @@ fun ShuffleModeBottomSheet(
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
         ) {
             itemsIndexed(modes) { index, mode ->
+                val title = stringResource(mode.titleRes)
                 SegmentedListItem(
                     enabled = allSongs.isNotEmpty() && !isBusy,
                     shapes = ListItemDefaults.segmentedShapes(index, modes.size),
-                    onClick = { playerViewModel.openSpecialShuffle(allSongs, mode) },
+                    onClick = { playerViewModel.openSpecialShuffle(allSongs, mode, title) },
                     leadingContent = {
                         Crossfade(
                             targetState = shuffleState.mode == mode,

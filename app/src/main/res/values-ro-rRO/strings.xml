@@ -177,8 +177,6 @@
     <string name="view_type_colored_card">Card colorat</string>
     <string name="view_type_circle">Cerc</string>
     <string name="view_type_image">Imagine</string>
-    <string name="action_grid_size">Dimensiune grilă</string>
-    <string name="action_grid_size_land">Grid size (land)</string>
     <string name="action_sort_order">Sortează după</string>
     <string name="sort_order_artist">Artist</string>
     <string name="sort_order_album">Album</string>

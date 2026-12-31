@@ -186,8 +186,6 @@
     <string name="view_type_colored_card">کارت رنگی</string>
     <string name="view_type_circle">دایره</string>
     <string name="view_type_image">تصویر</string>
-    <string name="action_grid_size">اندازه شبکه</string>
-    <string name="action_grid_size_land">اندازه شبکه (زمین)</string>
     <string name="action_sort_order">مرتب سازی بر اساس</string>
     <string name="sort_order_artist">هنرمند</string>
     <string name="sort_order_album">آلبوم</string>
@@ -894,4 +892,13 @@
     <string name="backup_warning_app_ver_newer">این پشتیبان در نسخهٔ جدیدتری از Booming Music ایجاد شده است. بازیابی آن در این نسخه ممکن است باعث خطا یا بازیابی ناقص داده‌ها شود.</string>
     <string name="restoring_data">در حال بازیابی داده‌های شما…</string>
     <string name="restart_app_message">برنامه برای تکمیل فرایند راه‌اندازی مجدد می‌شود.</string>
+    <string name="ignored_albums_title">آلبوم‌های نادیده‌گرفته‌شده</string>
+    <string name="ignored_albums_summary">موردهایی که از صفحهٔ آلبوم‌ها پنهان شده‌اند. آهنگ‌هایشان در کتابخانه می‌ماند. برای بازگرداندن، تیک را بردارید.</string>
+    <string name="ignored_albums_hint">افزودن نام آلبوم</string>
+    <string name="action_not_album">آلبوم نیست</string>
+    <string name="ignored_album_toast">«%s» دیگر آلبوم به حساب نمی‌آید</string>
+    <string name="ignored_albums_toast">%d مورد دیگر آلبوم به حساب نمی‌آیند</string>
+    <string name="action_view_as_list">نمایش فهرستی</string>
+    <string name="action_view_as_grid">نمایش شبکه‌ای</string>
+    <string name="remove_recent_queue">حذف این صف</string>
 </resources>

@@ -309,12 +309,12 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_playlis
     private fun setupButtons() {
         binding.header.playAction.setOnClickListener {
             playlistSongAdapter?.dataSet?.let {
-                playerViewModel.openQueue(it, shuffleMode = OpenShuffleMode.Off)
+                playerViewModel.openQueue(it, shuffleMode = OpenShuffleMode.Off, queueName = playlist.playlistEntity.playlistName)
             }
         }
         binding.header.shuffleAction.setOnClickListener {
             playlistSongAdapter?.dataSet?.let {
-                playerViewModel.openAndShuffleQueue(it)
+                playerViewModel.openAndShuffleQueue(it, playlist.playlistEntity.playlistName)
             }
         }
         binding.header.searchAction?.setOnClickListener {
