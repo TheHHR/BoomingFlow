@@ -191,11 +191,10 @@ data class SpotifyLibraryFolder(
 @Serializable
 data class SpotifyHomeFeed(
     val greeting: String? = null,
-    /** What the feed can be narrowed to. Spotify sends them to signed-in listeners only. */
-    val chips: List<SpotifyHomeChip> = emptyList(),
     val sections: List<SpotifyHomeSection> = emptyList(),
 )
 
+/** One of the pills over a list. */
 @Immutable
 @Serializable
 data class SpotifyHomeChip(

@@ -17,6 +17,8 @@
 
 package com.mardous.booming.ui.screen.library.playlists
 
+import com.google.android.material.appbar.AppBarLayout
+import androidx.core.view.updateLayoutParams
 import com.mardous.booming.extensions.navigation.asCoverExtras
 import com.mardous.booming.online.data.spotify.SpotifyHomeItem.Companion.LIKED_SONGS_ID
 import com.mardous.booming.ui.screen.discover.show
@@ -144,8 +146,8 @@ class PlaylistListFragment : AbsListOrGridFragment<RecyclerView.Adapter<*>>(),
         libraryViewModel.getFileSystem().observe(viewLifecycleOwner) { refreshFolders() }
         updateReorderState()
         // In the bar, not in the list: that is made anew for a filter, and the chips could not move.
-        val chips = ItemSpotifyChipsBinding.inflate(layoutInflater)
-        appBar.replaceTitle(chips.root)
+        val chips = ItemSpotifyChipsBinding.inflate(layoutInflater, appBar, true)
+        chips.root.updateLayoutParams<AppBarLayout.LayoutParams> { scrollFlags = 0 }
         fun showChips() = chips.show(
             entries = LibraryFilter.entries.map { SpotifyHomeChip(it.name, getString(it.titleRes)) },
             chosen = { filter.name },

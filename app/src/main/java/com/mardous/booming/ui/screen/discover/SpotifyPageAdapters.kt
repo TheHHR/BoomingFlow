@@ -67,12 +67,6 @@ private val playerAccent: Int
 fun RecyclerView.Adapter<*>.repaint(count: Int) = notifyItemRangeChanged(0, minOf(count, itemCount), Unit)
 
 /** Filters over a list, one of which is chosen: that one is round, its neighbours are squarer. */
-fun chipsAdapter(
-    chips: List<SpotifyHomeChip>,
-    chosen: () -> String,
-    onChoose: (String) -> Unit
-) = SingleItemAdapter(ItemSpotifyChipsBinding::inflate) { it.show(chips, chosen, onChoose) }
-
 fun ItemSpotifyChipsBinding.show(
     entries: List<SpotifyHomeChip>,
     chosen: () -> String,

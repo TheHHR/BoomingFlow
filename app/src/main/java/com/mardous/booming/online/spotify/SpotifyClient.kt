@@ -557,7 +557,6 @@ object SpotifyClient {
 
     /** Fetches the personalized Spotify web-player Home feed. */
     suspend fun home(
-        facet: String = "",
         sectionItemsLimit: Int = 10,
         timeZone: String = java.util.TimeZone.getDefault().id,
     ): Result<SpotifyHomeFeed> = runCatching {
@@ -568,7 +567,7 @@ object SpotifyClient {
                 put("homeEndUserIntegration", integration)
                 put("timeZone", timeZone)
                 put("sp_t", "")
-                put("facet", facet)
+                put("facet", "")
                 put("sectionItemsLimit", sectionItemsLimit)
                 put("includeEpisodeContentRatingsV2", false)
             }
@@ -577,20 +576,12 @@ object SpotifyClient {
             ?.takeIf { it.obj("sectionContainer") != null }
 
         val homeData = ask("INTEGRATION_WEB_PLAYER") ?: ask("INTEGRATION_DESKTOP")
-            ?: throw SpotifyException(500, "Spotify has no Home page for '$facet'")
+            ?: throw SpotifyException(500, "Spotify has no Home page")
         val sections = homeData.obj("sectionContainer")?.obj("sections")?.arr("items")
             ?.mapNotNull { parseHomeSection(it.jsonObject) }
             .orEmpty()
         SpotifyHomeFeed(
             greeting = homeData.obj("greeting")?.str("transformedLabel"),
-            chips = homeData.arr("homeChips").orEmpty().mapNotNull { chip ->
-                val label = chip.jsonObject.obj("label")
-                val name = label?.str("transformedLabel") ?: label?.str("translatedBaseText")
-                val id = chip.jsonObject.str("id")
-                // There are no pages for these here, so the chip would lead to nothing.
-                val isSpoken = id != null && ("podcast" in id || "audiobook" in id)
-                if (id != null && name != null && !isSpoken) SpotifyHomeChip(id, name) else null
-            },
             sections = sections,
         )
     }

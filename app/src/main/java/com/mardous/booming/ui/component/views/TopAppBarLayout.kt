@@ -17,11 +17,6 @@
 
 package com.mardous.booming.ui.component.views
 
-import androidx.appcompat.widget.Toolbar
-import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-import android.view.ViewGroup.LayoutParams.MATCH_PARENT
-import android.view.View
-import android.view.Gravity
 import android.content.Context
 import android.content.res.Configuration
 import android.util.AttributeSet
@@ -59,6 +54,11 @@ class TopAppBarLayout @JvmOverloads constructor(
             simpleAppbarBinding =
                 SimpleAppbarLayoutBinding.inflate(LayoutInflater.from(context), this, true)
             statusBarForeground = MaterialShapeDrawable.createWithElevationOverlay(context)
+            // It scrolls away under the clock, where nothing may cover it: see AbsMainActivityFragment.
+            val bar = toolbar
+            addOnOffsetChangedListener { _, offset ->
+                bar.alpha = 1f + offset / bar.height.coerceAtLeast(1).toFloat()
+            }
         }
     }
 
@@ -68,20 +68,10 @@ class TopAppBarLayout @JvmOverloads constructor(
         collapsingAppbarBinding = null
     }
 
-    /** Puts [view] where the title would be, in a bar of one line that stays. */
-    fun replaceTitle(view: View) {
-        title = ""
-        collapsingAppbarBinding?.root?.isTitleEnabled = false
-        (simpleAppbarBinding?.root ?: collapsingAppbarBinding?.root)?.updateLayoutParams<LayoutParams> {
+    fun pinWhenScrolled() {
+        simpleAppbarBinding?.root?.updateLayoutParams<LayoutParams> {
             scrollFlags = SCROLL_FLAG_NO_SCROLL
-            if (mode == AppBarMode.COLLAPSING) height = toolbar.layoutParams.height
         }
-        // Between the buttons of the bar: what does not fit fades out there.
-        view.setPadding(0, 0, 0, 0)
-        view.isHorizontalFadingEdgeEnabled = true
-        toolbar.contentInsetStartWithNavigation = 0
-        toolbar.setContentInsetsRelative(0, 0)
-        toolbar.addView(view, Toolbar.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER_VERTICAL))
     }
 
     val toolbar: MaterialToolbar

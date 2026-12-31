@@ -17,6 +17,8 @@
 
 package com.mardous.booming.ui.screen.library.songs
 
+import com.google.android.material.appbar.AppBarLayout
+import androidx.core.view.updateLayoutParams
 import org.koin.android.ext.android.inject
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.map
@@ -71,8 +73,8 @@ class SongListFragment : AbsListOrGridFragment<SongAdapter>(), ISongCallback {
             if (shownQueue == ALL_SONGS_QUEUE && adapter?.dataSet != songs) adapter?.dataSet = songs
         }
 
-        val chips = ItemSpotifyChipsBinding.inflate(layoutInflater)
-        appBar.replaceTitle(chips.root)
+        val chips = ItemSpotifyChipsBinding.inflate(layoutInflater, appBar, true)
+        chips.root.updateLayoutParams<AppBarLayout.LayoutParams> { scrollFlags = 0 }
         // The list of the view is new, and empty.
         shownSongs = null
         fun showChips() = chips.show(
