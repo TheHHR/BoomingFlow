@@ -1,5 +1,9 @@
 package com.mardous.booming.ui.screen.player.cover
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import android.widget.FrameLayout
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -45,7 +49,8 @@ class CoverLyricsFragment : Fragment() {
         // anywhere else the player root may open the queue. Fullscreen lyrics
         // never open the queue, so no bounds are tracked there.
         val lineBounds = if (isExpandedHost) null else LyricsLineBounds()
-        return ComposeView(requireContext()).apply {
+        var isSeen by mutableStateOf(false)
+        val content = ComposeView(requireContext()).apply {
             setViewCompositionStrategy(
                 ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
             )
@@ -57,7 +62,8 @@ class CoverLyricsFragment : Fragment() {
                 }
             }
             setContent {
-                BoomingMusicTheme {
+                // Hidden lyrics would follow every song too, right while the cover is moving.
+                if (isSeen) BoomingMusicTheme {
                     CompositionLocalProvider(LocalLyricsLineBounds provides lineBounds) {
                     CoverLyricsScreen(
                         lyricsViewModel = lyricsViewModel,
@@ -80,6 +86,12 @@ class CoverLyricsFragment : Fragment() {
                 }
             }
         }
+        return object : FrameLayout(requireContext()) {
+            override fun onVisibilityAggregated(isVisible: Boolean) {
+                super.onVisibilityAggregated(isVisible)
+                isSeen = isVisible
+            }
+        }.apply { addView(content) }
     }
 
     override fun onDestroyView() {

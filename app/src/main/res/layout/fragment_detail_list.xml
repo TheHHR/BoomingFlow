@@ -122,17 +122,25 @@
 
     </com.google.android.material.appbar.AppBarLayout>
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/recycler_view"
+    <!-- The margin over the tabs goes on the list, never on what the bar scrolls with: AppBarLayout
+         would then keep the bar, and the end of the list would stay under the tabs. -->
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:overScrollMode="@integer/overScrollMode"
-        android:clipToPadding="false"
-        android:scrollbars="none"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior"
-        tools:listitem="@layout/item_grid"
-        tools:spanCount="2"
-        tools:layoutManager="androidx.recyclerview.widget.GridLayoutManager" />
+        app:layout_behavior="@string/appbar_scrolling_view_behavior">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/recycler_view"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:overScrollMode="@integer/overScrollMode"
+            android:clipToPadding="false"
+            android:scrollbars="none"
+            tools:listitem="@layout/item_grid"
+            tools:spanCount="2"
+            tools:layoutManager="androidx.recyclerview.widget.GridLayoutManager" />
+
+    </FrameLayout>
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@android:id/empty"

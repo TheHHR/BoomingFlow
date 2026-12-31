@@ -5,7 +5,6 @@ import android.annotation.SuppressLint
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -102,15 +101,15 @@ fun SleepTimerBottomSheet(
     val colors = MaterialTheme.colorScheme
     val animatedButtonContentColor by animateColorAsState(
         targetValue = if (uiState.isRunning) colors.onErrorContainer else colors.onPrimary,
-        animationSpec = tween(300)
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()
     )
     val animatedButtonColor by animateColorAsState(
         targetValue = if (uiState.isRunning) colors.errorContainer else colors.primary,
-        animationSpec = tween(300)
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()
     )
     val animatedButtonRadius by animateDpAsState(
         targetValue = if (uiState.isRunning) 16.dp else 50.dp,
-        animationSpec = tween(300)
+        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
     )
     val animatedButtonPaddingHorizontal by animateDpAsState(
         targetValue = if (uiState.isRunning) 56.dp else 32.dp

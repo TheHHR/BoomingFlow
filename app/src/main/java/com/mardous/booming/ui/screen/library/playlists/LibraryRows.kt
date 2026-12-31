@@ -38,7 +38,8 @@ class LibraryRow(
     val image: Any?,
     val placeholder: Int,
     val round: Boolean = false,
-    val onClick: () -> Unit
+    /** Takes the picture, for the page to grow out of. */
+    val onClick: (View?) -> Unit
 )
 
 /** Shows [items] in [itemLayoutRes], each as the [row] that is made of it when it comes on screen. */
@@ -57,7 +58,7 @@ class LibraryRowAdapter<T>(
 
     class ViewHolder(itemView: View) : MediaEntryViewHolder(itemView) {
         val square: ShapeAppearanceModel? = (image as? ShapeableImageView)?.shapeAppearanceModel
-        var open: () -> Unit = {}
+        var open: (View?) -> Unit = {}
 
         init {
             // These have no actions of their own.
@@ -65,7 +66,7 @@ class LibraryRowAdapter<T>(
             play?.isVisible = false
         }
 
-        override fun onClick(view: View) = open()
+        override fun onClick(view: View) = open(image)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder =
@@ -79,6 +80,7 @@ class LibraryRowAdapter<T>(
             image.shapeAppearanceModel = if (row.round) roundShape else holder.square!!
             image.load(row.image) { placeholderDrawableRes(image.context, row.placeholder) }
         }
+        holder.image?.transitionName = key(items[position]).toString()
         holder.open = row.onClick
     }
 

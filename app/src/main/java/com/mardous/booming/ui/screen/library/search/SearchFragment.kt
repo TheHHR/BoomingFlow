@@ -17,6 +17,7 @@
 
 package com.mardous.booming.ui.screen.library.search
 
+import com.mardous.booming.extensions.navigation.asCoverExtras
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -76,6 +77,7 @@ import com.mardous.booming.extensions.navigation.spotifyPlaylistArgs
 import com.mardous.booming.online.data.spotify.SpotifyAlbum
 import com.mardous.booming.online.data.spotify.SpotifyArtist
 import com.mardous.booming.online.data.spotify.SpotifyPlaylist
+import com.mardous.booming.online.data.spotify.thumbnailUrl
 import com.mardous.booming.online.download.DownloadRegistry
 import com.mardous.booming.online.data.spotify.SpotifyTrack
 import com.mardous.booming.online.spotify.resolveBatchForPlayback
@@ -451,8 +453,13 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
         return artist.onArtistMenu(this, menuItem)
     }
 
-    override fun playlistClick(playlist: PlaylistWithSongs) {
-        findNavController().navigate(R.id.nav_playlist_detail, playlistDetailArgs(playlist.playlistEntity.playListId))
+    override fun playlistClick(playlist: PlaylistWithSongs, cover: View?) {
+        findNavController().navigate(
+            R.id.nav_playlist_detail,
+            playlistDetailArgs(playlist.playlistEntity.playListId),
+            null,
+            cover.asCoverExtras()
+        )
     }
 
     override fun playlistMenuItemClick(playlist: PlaylistWithSongs, menuItem: MenuItem): Boolean {
@@ -572,23 +579,30 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
         )
     }
 
-    override fun spotifyPlaylistClick(playlist: SpotifyPlaylist) {
-        findNavController().navigate(R.id.nav_spotify_playlist, spotifyPlaylistArgs(playlist.id))
+    override fun spotifyPlaylistClick(playlist: SpotifyPlaylist, cover: View?) {
+        findNavController().navigate(
+            R.id.nav_spotify_playlist,
+            spotifyPlaylistArgs(playlist.id, playlist.thumbnailUrl()),
+            null,
+            cover.asCoverExtras()
+        )
     }
 
-    override fun spotifyArtistClick(artist: SpotifyArtist) {
+    override fun spotifyArtistClick(artist: SpotifyArtist, cover: View?) {
         findNavController().navigate(
             R.id.nav_spotify_artist,
             Bundle().apply {
                 putString("artistId", artist.id)
                 putString("artistName", artist.name)
                 putString("artistImageUrl", artist.imageUrl)
-            }
+            },
+            null,
+            cover.asCoverExtras()
         )
     }
 
-    override fun spotifyAlbumClick(album: SpotifyAlbum) {
-        findNavController().navigate(R.id.nav_spotify_album, SpotifyAlbumFragment.args(album))
+    override fun spotifyAlbumClick(album: SpotifyAlbum, cover: View?) {
+        findNavController().navigate(R.id.nav_spotify_album, SpotifyAlbumFragment.args(album), null, cover.asCoverExtras())
     }
 
     private fun search(query: String?) {

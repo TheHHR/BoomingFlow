@@ -1,5 +1,10 @@
 package com.mardous.booming.ui.screen.discover
 
+import com.mardous.booming.coil.coverPlaceholder
+import coil3.Image
+import com.mardous.booming.extensions.navigation.COVER_TRANSITION
+import com.mardous.booming.extensions.navigation.asCoverExtras
+import com.mardous.booming.extensions.coverTransition
 import com.mardous.booming.extensions.materialSharedAxis
 import android.os.Bundle
 import android.view.Menu
@@ -62,6 +67,13 @@ class SpotifyArtistFragment : AbsMainActivityFragment(R.layout.fragment_spotify_
     private var trackAdapter: SpotifyTrackAdapter? = null
     private var accent = 0
     private var allSongs = false
+
+    private var sentCover: Image? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        sentCover = coverTransition()
+    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -148,10 +160,12 @@ class SpotifyArtistFragment : AbsMainActivityFragment(R.layout.fragment_spotify_
             val loaded = viewModel.page.value?.getOrNull()
             val page = loaded ?: SpotifyArtistPage(artistId, arguments?.getString(ARG_NAME).orEmpty())
             val image = (arguments?.getString(ARG_IMAGE_URL) ?: page.imageUrl).orEmpty()
+            header.image.transitionName = COVER_TRANSITION
             if (header.image.tag != image) {
                 header.image.tag = image
                 header.image.load(image.ifEmpty { null }) {
                     placeholderDrawableRes(header.root.context, DEFAULT_ARTIST_IMAGE)
+                    coverPlaceholder(sentCover)
                 }
             }
             header.name.text = page.name
@@ -232,17 +246,19 @@ class SpotifyArtistFragment : AbsMainActivityFragment(R.layout.fragment_spotify_
         imageUrl = imageUrl
     )
 
-    private fun open(item: SpotifyHomeItem) {
+    private fun open(item: SpotifyHomeItem, cover: View) {
         when (item) {
             is SpotifyHomeItem.Album -> {
                 val page = viewModel.page.value?.getOrNull() ?: return
                 val album = (page.albums + page.singles + page.compilations + page.appearsOn)
                     .first { it.id == item.id }
-                findNavController().navigate(R.id.nav_spotify_album, SpotifyAlbumFragment.args(album))
+                findNavController().navigate(R.id.nav_spotify_album, SpotifyAlbumFragment.args(album), null, cover.asCoverExtras())
             }
             is SpotifyHomeItem.Artist -> findNavController().navigate(
                 R.id.nav_spotify_artist,
-                args(SpotifyArtist(item.id, item.name, item.imageUrl))
+                args(SpotifyArtist(item.id, item.name, item.imageUrl)),
+                null,
+                cover.asCoverExtras()
             )
             else -> Unit
         }

@@ -29,10 +29,7 @@ import com.mardous.booming.online.data.spotify.SpotifyHomeChip
 import com.mardous.booming.extensions.launchAndRepeatWithViewLifecycle
 import com.mardous.booming.extensions.collectPlayerAccent
 import com.mardous.booming.databinding.ItemSpotifyChipsBinding
-import com.google.android.material.appbar.AppBarLayout
 import androidx.lifecycle.lifecycleScope
-import androidx.core.view.updateLayoutParams
-import androidx.core.view.doOnAttach
 import androidx.appcompat.widget.PopupMenu
 import android.os.Bundle
 import android.view.Menu
@@ -70,11 +67,12 @@ class SongListFragment : AbsListOrGridFragment<SongAdapter>(), ISongCallback {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         libraryViewModel.getSongs().observe(viewLifecycleOwner) { songs ->
-            if (shownQueue == ALL_SONGS_QUEUE) adapter?.dataSet = songs
+            // Read again on every return, and mostly the same: binding it all anew would stutter.
+            if (shownQueue == ALL_SONGS_QUEUE && adapter?.dataSet != songs) adapter?.dataSet = songs
         }
 
-        val chips = ItemSpotifyChipsBinding.inflate(layoutInflater, appBar, true)
-        chips.root.doOnAttach { it.updateLayoutParams<AppBarLayout.LayoutParams> { scrollFlags = 0 } }
+        val chips = ItemSpotifyChipsBinding.inflate(layoutInflater)
+        appBar.replaceTitle(chips.root)
         // The list of the view is new, and empty.
         shownSongs = null
         fun showChips() = chips.show(

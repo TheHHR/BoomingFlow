@@ -1,5 +1,7 @@
 package com.mardous.booming.ui.screen.discover
 
+import com.mardous.booming.extensions.navigation.asCoverExtras
+import android.view.View
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
@@ -46,11 +48,14 @@ fun AbsMainActivityFragment.queueSpotifyTrack(track: SpotifyTrack, next: Boolean
 }
 
 /** Opens the page of a playlist, an album or an artist. */
-fun Fragment.openSpotifyItem(item: SpotifyHomeItem) {
+fun Fragment.openSpotifyItem(item: SpotifyHomeItem, cover: View? = null) {
+    val extras = cover.asCoverExtras()
     when (item) {
         is SpotifyHomeItem.Playlist -> findNavController().navigate(
             R.id.nav_spotify_playlist,
-            spotifyPlaylistArgs(item.id)
+            spotifyPlaylistArgs(item.id, item.imageUrl),
+            null,
+            extras
         )
         is SpotifyHomeItem.Album -> findNavController().navigate(
             R.id.nav_spotify_album,
@@ -61,11 +66,15 @@ fun Fragment.openSpotifyItem(item: SpotifyHomeItem) {
                     artistName = item.artists.joinToString { it.name },
                     imageUrl = item.imageUrl
                 )
-            )
+            ),
+            null,
+            extras
         )
         is SpotifyHomeItem.Artist -> findNavController().navigate(
             R.id.nav_spotify_artist,
-            SpotifyArtistFragment.args(SpotifyArtist(item.id, item.name, item.imageUrl))
+            SpotifyArtistFragment.args(SpotifyArtist(item.id, item.name, item.imageUrl)),
+            null,
+            extras
         )
         is SpotifyHomeItem.Track -> Unit
     }

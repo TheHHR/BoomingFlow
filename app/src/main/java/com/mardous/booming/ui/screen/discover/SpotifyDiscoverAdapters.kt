@@ -34,7 +34,9 @@ import kotlin.properties.Delegates
 
 class SpotifyCardAdapter(
     @LayoutRes private val layout: Int = R.layout.item_spotify_card,
-    private val onClick: (SpotifyHomeItem) -> Unit
+    /** Of the shelf: one album can be on two, and each picture needs a name of its own. */
+    private val name: String,
+    private val onClick: (SpotifyHomeItem, View) -> Unit
 ) : RecyclerView.Adapter<SpotifyCardAdapter.ViewHolder>() {
 
     var dataSet: List<SpotifyHomeItem> by Delegates.observable(emptyList()) { _, _, _ ->
@@ -69,7 +71,8 @@ class SpotifyCardAdapter(
         holder.image.load(look.image) {
             placeholderDrawableRes(holder.itemView.context, look.placeholder)
         }
-        holder.itemView.setOnClickListener { onClick(item) }
+        holder.image.transitionName = "$name/${item.uri}"
+        holder.itemView.setOnClickListener { onClick(item, holder.image) }
     }
 
     override fun getItemCount(): Int = dataSet.size

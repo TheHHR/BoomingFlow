@@ -106,8 +106,6 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
      */
     private var currentAdapterSongs: List<Song>? = null
 
-    private var isAnimatingTransition = false
-    private var pendingTransitionPosition = -1
     private var suppressOnPageSelectedPlayback = false
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -145,7 +143,6 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
             viewPager.clipToPadding = false
             viewPager.setPadding(padding, 0, padding, 0)
             viewPager.pageMargin = 0
-            viewPager.offscreenPageLimit = 1 // Only adjacent pages are visible in carousel
             viewPager.setPageTransformer(false, CarouselPagerTransformer(requireContext()))
         }
     }
@@ -170,6 +167,8 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
 
     @OptIn(FlowPreview::class)
     private fun setupEventObserver() {
+        // Two songs ahead: the cover of a streamed one comes over the network.
+        viewPager.offscreenPageLimit = 2
         viewPager.addOnPageChangeListener(this)
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.queueFlow.collect { queue ->
@@ -204,14 +203,8 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
                             positionAdapterTo(pager)
                         }
                     } else if (pager.currentItem != playerViewModel.position.current) {
-                        // Same queue, different position - just scroll there,
-                        // unless a tap seek is still settling.
-                        if (!isAnimatingTransition) {
-                            smoothScrollToPosition(pager, playerViewModel.position.current)
-                        } else {
-                            pendingTransitionPosition =
-                                playerViewModel.position.current
-                        }
+                        // Same queue, different position - just scroll there.
+                        smoothScrollToPosition(pager, playerViewModel.position.current)
                     }
                 }
             }
@@ -220,34 +213,7 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
             playerViewModel.positionFlow.collect { position ->
                 _binding?.viewPager?.let { pager ->
                     if (pager.currentItem != position.current) {
-                        // Playback-driven page change: suppress the redundant
-                        // playSongAt round-trip from onPageSelected.
-                        //
-                        // A ViewPager settle is DRAW-driven: computeScroll
-                        // (and with it onPageScrollStateChanged(IDLE)) only
-                        // runs while the pager draws. While the lyrics
-                        // overlay has it INVISIBLE or the fullscreen takeover
-                        // hides its container, a smooth settle freezes
-                        // mid-flight forever - isAnimatingTransition then
-                        // latches true and every later song change only
-                        // queues a pending position: no onPageSelected, no
-                        // palette, stale colors. So while the pager is not
-                        // drawn, snap instead: onPageSelected still fires
-                        // (colors refresh) and completeScroll dispatches IDLE
-                        // synchronously, clearing any frozen settle.
-                        // isShown (not ktx isVisible) covers the GONE
-                        // ancestor of the fullscreen takeover too.
-                        if (isAnimatingTransition && pager.isShown) {
-                            // A tap/scroll seek is still settling: remember the
-                            // newest target and let it settle instead of
-                            // interrupting the in-flight fling, which is what
-                            // caused the visible jump on rapid skips.
-                            pendingTransitionPosition = position.current
-                        } else {
-                            suppressOnPageSelectedPlayback = true
-                            pager.setCurrentItem(position.current, pager.isShown)
-                            suppressOnPageSelectedPlayback = false
-                        }
+                        smoothScrollToPosition(pager, position.current)
                     }
                 }
             }
@@ -270,26 +236,7 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
     }
 
     override fun onPageScrolled(position: Int, positionOffset: Float, positionOffsetPixels: Int) {}
-    override fun onPageScrollStateChanged(state: Int) {
-        // The legacy ViewPager has no anim-end callback for programmatic
-        // smooth scrolls, so settle detection runs on the scroll state:
-        // a new SETTLING pass marks the transition in flight, IDLE marks
-        // it done and flushes any playback update that arrived mid-flight.
-        if (state == ViewPager.SCROLL_STATE_SETTLING) {
-            isAnimatingTransition = true
-        } else if (state == ViewPager.SCROLL_STATE_IDLE) {
-            isAnimatingTransition = false
-            val pending = pendingTransitionPosition
-            if (pending >= 0) {
-                pendingTransitionPosition = -1
-                _binding?.viewPager?.let { pager ->
-                    if (pending != pager.currentItem) {
-                        smoothScrollToPosition(pager, pending)
-                    }
-                }
-            }
-        }
-    }
+    override fun onPageScrollStateChanged(state: Int) {}
     override fun onPageSelected(position: Int) {
         currentPosition = position
         requestColor(position)
@@ -321,8 +268,8 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
         // visible window: the pager only holds offscreenPageLimit + 1
         // pages per side, so scrolling across a long queue scrubs through
         // unloaded pages and stutters. Snap directly instead. Also snap
-        // while the pager is not drawn (lyrics overlay/takeover) - a
-        // settle would freeze forever and latch isAnimatingTransition.
+        // while the pager is not drawn (lyrics overlay/takeover): its
+        // slides move only as it draws, and would freeze halfway.
         val span = kotlin.math.abs(pager.currentItem - position)
         val smooth = span <= (pager.offscreenPageLimit + 1) && pager.isShown
         suppressOnPageSelectedPlayback = true

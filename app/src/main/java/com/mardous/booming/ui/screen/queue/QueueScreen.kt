@@ -22,7 +22,6 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -142,7 +141,7 @@ fun QueueScreen(
 
     val listBottomPadding by animateDpAsState(
         targetValue = if (showLocateCurrentTrack) 96.dp else 16.dp,
-        animationSpec = tween(200)
+        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
     )
 
     val listState = rememberLazyListState(position.current)
@@ -359,7 +358,7 @@ fun QueueScreen(
                                 } else {
                                     themeColors.surfaceContainer
                                 },
-                                animationSpec = tween(400)
+                                animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()
                             )
                             val contentColor by animateColorAsState(
                                 targetValue = if (isCurrentSong) {
@@ -367,15 +366,15 @@ fun QueueScreen(
                                 } else {
                                     themeColors.onSurfaceVariant
                                 },
-                                animationSpec = tween(400)
+                                animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()
                             )
                             val cornerRadius by animateDpAsState(
                                 targetValue = if (isPlaying && isCurrentSong) 50.dp else 12.dp,
-                                animationSpec = tween(400)
+                                animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
                             )
                             val imageCornerRadius by animateDpAsState(
                                 targetValue = if (isPlaying && isCurrentSong) 50.dp else 8.dp,
-                                animationSpec = tween(400)
+                                animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
                             )
 
                             Surface(

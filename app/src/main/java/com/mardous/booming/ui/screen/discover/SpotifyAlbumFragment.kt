@@ -1,5 +1,14 @@
 package com.mardous.booming.ui.screen.discover
 
+import com.mardous.booming.coil.coverPlaceholder
+import coil3.Image
+import com.google.android.material.button.MaterialButton
+import com.mardous.booming.ui.component.views.MorphicIconButton
+import coil3.load
+import com.mardous.booming.coil.placeholderDrawableRes
+import com.mardous.booming.coil.DEFAULT_ALBUM_IMAGE
+import com.mardous.booming.extensions.navigation.COVER_TRANSITION
+import com.mardous.booming.extensions.coverTransition
 import com.mardous.booming.extensions.materialSharedAxis
 import android.os.Bundle
 import android.view.Menu
@@ -13,7 +22,7 @@ import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.mardous.booming.R
 import com.mardous.booming.data.model.Song
-import com.mardous.booming.databinding.FragmentDetailListBinding
+import com.mardous.booming.databinding.FragmentPlaylistDetailBinding
 import com.mardous.booming.extensions.collectPlayerAccent
 import com.mardous.booming.extensions.launchAndRepeatWithViewLifecycle
 import com.mardous.booming.extensions.resources.applyPlayerAccent
@@ -37,9 +46,9 @@ import org.koin.androidx.viewmodel.ext.android.viewModel
  * by name) above the Spotify track list. Either section hides when it
  * has nothing to show.
  */
-class SpotifyAlbumFragment : AbsMainActivityFragment(R.layout.fragment_detail_list) {
+class SpotifyAlbumFragment : AbsMainActivityFragment(R.layout.fragment_playlist_detail) {
 
-    private var _binding: FragmentDetailListBinding? = null
+    private var _binding: FragmentPlaylistDetailBinding? = null
     private val binding get() = _binding!!
 
     private val viewModel: SpotifyAlbumViewModel by viewModel()
@@ -59,17 +68,31 @@ class SpotifyAlbumFragment : AbsMainActivityFragment(R.layout.fragment_detail_li
 
     private lateinit var trackAdapter: SpotifyTrackAdapter
 
+    private var sentCover: Image? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        sentCover = coverTransition()
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         materialSharedAxis(view)
-        _binding = FragmentDetailListBinding.bind(view)
+        _binding = FragmentPlaylistDetailBinding.bind(view)
 
         val album = album
         val name = album?.name.orEmpty()
         setSupportActionBar(binding.toolbar, name)
+        binding.collapsingAppBarLayout.title = name
+        binding.header.searchAction?.isVisible = false
+        binding.header.image.transitionName = COVER_TRANSITION
+        binding.header.image.load(album?.imageUrl ?: DEFAULT_ALBUM_IMAGE) {
+            placeholderDrawableRes(requireContext(), DEFAULT_ALBUM_IMAGE)
+            coverPlaceholder(sentCover)
+        }
         binding.toolbar.setNavigationOnClickListener { findNavController().navigateUp() }
-        binding.title.text = name
-        binding.subtitle.text = album?.let {
+        binding.header.title.text = name
+        binding.header.subtitle.text = album?.let {
             buildString {
                 append(it.artistName)
                 it.year?.let { year -> append(" • $year") }
@@ -95,11 +118,15 @@ class SpotifyAlbumFragment : AbsMainActivityFragment(R.layout.fragment_detail_li
         )
         binding.recyclerView.adapter = trackAdapter
 
-        binding.playAction.setOnClickListener { playAll(shuffle = false) }
-        binding.shuffleAction.setOnClickListener { playAll(shuffle = true) }
+        binding.header.playAction.setOnClickListener { playAll(shuffle = false) }
+        binding.header.shuffleAction.setOnClickListener { playAll(shuffle = true) }
         collectPlayerAccent { accent ->
-            binding.playAction.applyPlayerAccent(accent)
-            binding.shuffleAction.applyPlayerAccent(accent, tonal = true)
+            // Another button in another layout, see SpotifyPlaylistFragment.
+            when (val play = binding.header.playAction) {
+                is MorphicIconButton -> play.applyPlayerAccent(accent)
+                is MaterialButton -> play.applyPlayerAccent(accent)
+            }
+            binding.header.shuffleAction.applyPlayerAccent(accent, tonal = true)
             binding.progressIndicator.applyPlayerAccent(accent)
             // Badge tints are applied at bind time - rebind so they follow.
             trackAdapter.notifyDataSetChanged()

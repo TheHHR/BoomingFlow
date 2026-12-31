@@ -43,7 +43,7 @@ class GenresListFragment : AbsListOrGridFragment<GenreAdapter>(),
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         libraryViewModel.getGenres().observe(viewLifecycleOwner) { genres ->
-            adapter?.dataSet = genres
+            if (adapter?.dataSet != genres) adapter?.dataSet = genres
         }
     }
 

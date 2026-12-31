@@ -24,7 +24,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -169,7 +168,7 @@ class AddToPlaylistDialog : BottomSheetDialogFragment() {
 
         val listBottomPadding by animateDpAsState(
             targetValue = if (checkedPlaylists.isNotEmpty()) 116.dp else 16.dp,
-            animationSpec = tween(1000)
+            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
         )
 
         LaunchedEffect(searchQuery) {
@@ -400,7 +399,7 @@ class AddToPlaylistDialog : BottomSheetDialogFragment() {
     ) {
         val imageCornerRadius by animateDpAsState(
             targetValue = if (selected) 50.dp else 8.dp,
-            animationSpec = tween(500)
+            animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
         )
         SegmentedListItem(
             checked = selected,

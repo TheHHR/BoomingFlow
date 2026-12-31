@@ -112,6 +112,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import androidx.core.os.LocaleListCompat
@@ -189,15 +190,17 @@ fun OnboardScreen(
         Box(modifier = Modifier.fillMaxSize()) {
             OnboardBackground()
 
+            val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+            val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
             AnimatedContent(
                 targetState = currentStep,
                 transitionSpec = {
                     if (targetState.ordinal > initialState.ordinal) {
-                        (slideInHorizontally { width -> width } + fadeIn(tween(400)))
-                            .togetherWith(slideOutHorizontally { width -> -width } + fadeOut(tween(400)))
+                        (slideInHorizontally(spatial) { width -> width } + fadeIn(effects))
+                            .togetherWith(slideOutHorizontally(spatial) { width -> -width } + fadeOut(effects))
                     } else {
-                        (slideInHorizontally { width -> -width } + fadeIn(tween(400)))
-                            .togetherWith(slideOutHorizontally { width -> width } + fadeOut(tween(400)))
+                        (slideInHorizontally(spatial) { width -> -width } + fadeIn(effects))
+                            .togetherWith(slideOutHorizontally(spatial) { width -> width } + fadeOut(effects))
                     }
                 },
                 label = "welcome_step_transition",

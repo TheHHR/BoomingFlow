@@ -10,59 +10,27 @@
         android:label="@string/settings_title">
         <action
             android:id="@+id/action_to_appearancePreferences"
-            app:enterAnim="@anim/booming_fragment_open_enter"
-            app:exitAnim="@anim/booming_fragment_open_exit"
-            app:popEnterAnim="@anim/booming_fragment_close_enter"
-            app:popExitAnim="@anim/booming_fragment_close_exit"
             app:destination="@+id/nav_interface_preferences"/>
         <action
             android:id="@+id/action_to_nowPlayingPreferences"
-            app:enterAnim="@anim/booming_fragment_open_enter"
-            app:exitAnim="@anim/booming_fragment_open_exit"
-            app:popEnterAnim="@anim/booming_fragment_close_enter"
-            app:popExitAnim="@anim/booming_fragment_close_exit"
             app:destination="@+id/nav_now_playing_preferences"/>
         <action
             android:id="@+id/action_to_lyricsPreferences"
-            app:enterAnim="@anim/booming_fragment_open_enter"
-            app:exitAnim="@anim/booming_fragment_open_exit"
-            app:popEnterAnim="@anim/booming_fragment_close_enter"
-            app:popExitAnim="@anim/booming_fragment_close_exit"
             app:destination="@+id/nav_lyrics_preferences"/>
         <action
             android:id="@+id/action_to_playbackPreferences"
-            app:enterAnim="@anim/booming_fragment_open_enter"
-            app:exitAnim="@anim/booming_fragment_open_exit"
-            app:popEnterAnim="@anim/booming_fragment_close_enter"
-            app:popExitAnim="@anim/booming_fragment_close_exit"
             app:destination="@+id/nav_playback_preferences"/>
         <action
             android:id="@+id/action_to_metadataPreferences"
-            app:enterAnim="@anim/booming_fragment_open_enter"
-            app:exitAnim="@anim/booming_fragment_open_exit"
-            app:popEnterAnim="@anim/booming_fragment_close_enter"
-            app:popExitAnim="@anim/booming_fragment_close_exit"
             app:destination="@+id/nav_metadata_preferences"/>
         <action
             android:id="@+id/action_to_libraryPreferences"
-            app:enterAnim="@anim/booming_fragment_open_enter"
-            app:exitAnim="@anim/booming_fragment_open_exit"
-            app:popEnterAnim="@anim/booming_fragment_close_enter"
-            app:popExitAnim="@anim/booming_fragment_close_exit"
             app:destination="@+id/nav_library_preferences"/>
         <action
             android:id="@+id/action_to_networkPreferences"
-            app:enterAnim="@anim/booming_fragment_open_enter"
-            app:exitAnim="@anim/booming_fragment_open_exit"
-            app:popEnterAnim="@anim/booming_fragment_close_enter"
-            app:popExitAnim="@anim/booming_fragment_close_exit"
             app:destination="@+id/nav_network_preferences"/>
         <action
             android:id="@+id/action_to_advancedPreferences"
-            app:enterAnim="@anim/booming_fragment_open_enter"
-            app:exitAnim="@anim/booming_fragment_open_exit"
-            app:popEnterAnim="@anim/booming_fragment_close_enter"
-            app:popExitAnim="@anim/booming_fragment_close_exit"
             app:destination="@+id/nav_advanced_preferences"/>
     </fragment>
     <fragment

@@ -17,8 +17,8 @@
 
 package com.mardous.booming.ui.screen.other
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -81,7 +81,7 @@ fun ShuffleModeBottomSheet(
                     leadingContent = {
                         Crossfade(
                             targetState = shuffleState.mode == mode,
-                            animationSpec = tween(500)
+                            animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()
                         ) { loading ->
                             if (loading) {
                                 CircularWavyProgressIndicator(

@@ -17,7 +17,9 @@
 
 package com.mardous.booming.ui.screen.library.artists
 
-import android.graphics.Color
+import com.mardous.booming.coil.coverPlaceholder
+import coil3.Image
+import com.mardous.booming.extensions.coverTransition
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuInflater
@@ -33,8 +35,6 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import coil3.request.crossfade
 import coil3.toBitmap
-import com.google.android.material.transition.MaterialArcMotion
-import com.google.android.material.transition.MaterialContainerTransform
 import com.mardous.booming.R
 import com.mardous.booming.coil.artistImage
 import com.mardous.booming.core.PlayerAccentState
@@ -62,7 +62,6 @@ import com.mardous.booming.extensions.navigation.searchArgs
 import com.mardous.booming.extensions.plurals
 import com.mardous.booming.extensions.resources.applyHeaderAccentFromArt
 import com.mardous.booming.extensions.resources.setupStatusBarForeground
-import com.mardous.booming.extensions.resources.surfaceColor
 import com.mardous.booming.extensions.setSupportActionBar
 import com.mardous.booming.core.model.shuffle.OpenShuffleMode
 import com.mardous.booming.ui.IAlbumCallback
@@ -117,14 +116,11 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
     private val isAlbumArtist: Boolean
         get() = !arguments.artistName.isNullOrEmpty()
 
+    private var sentCover: Image? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        sharedElementEnterTransition = MaterialContainerTransform().apply {
-            drawingViewId = R.id.fragment_container
-            scrimColor = Color.TRANSPARENT
-            setAllContainerColors(surfaceColor())
-            setPathMotion(MaterialArcMotion())
-        }
+        sentCover = coverTransition()
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -180,6 +176,7 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
                 arguments.artistId.toString()
             }
             headerBinding.image.artistImage(getArtist()) {
+                coverPlaceholder(sentCover)
                 crossfade(false)
                 listener(
                     onSuccess = { _, result ->

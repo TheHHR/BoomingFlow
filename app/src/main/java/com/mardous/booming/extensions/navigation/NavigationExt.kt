@@ -17,6 +17,8 @@
 
 package com.mardous.booming.extensions.navigation
 
+import com.mardous.booming.coil.sendCover
+import com.mardous.booming.ui.screen.discover.SpotifyPlaylistFragment
 import android.view.View
 import androidx.annotation.IdRes
 import androidx.fragment.app.Fragment
@@ -82,10 +84,12 @@ fun playlistDetailArgs(playlistId: Long) =
         .build()
         .toBundle()
 
-fun spotifyPlaylistArgs(playlistId: String) =
+/** [imageUrl] is shown until the playlist itself is here. */
+fun spotifyPlaylistArgs(playlistId: String, imageUrl: String? = null) =
     SpotifyPlaylistFragmentArgs.Builder(playlistId)
         .build()
         .toBundle()
+        .apply { putString(SpotifyPlaylistFragment.ARG_IMAGE_URL, imageUrl) }
 
 fun albumDetailArgs(albumId: Long) =
     AlbumDetailFragmentArgs.Builder(albumId)
@@ -124,9 +128,20 @@ fun NavGraph.isValidCategory(id: Int): Boolean {
     return CategoryInfo.Category.entries.any { it.id == id } && this.contains(id)
 }
 
+/** The name of the cover of a page that opens from a cover, for [asCoverExtras]. */
+const val COVER_TRANSITION = "cover"
+
+/** Lets this cover grow into the one of the next page. It needs a transition name to be found by on the way back. */
+fun View?.asCoverExtras(): FragmentNavigator.Extras? =
+    this?.takeIf { it.transitionName != null }?.let {
+        it.sendCover()
+        FragmentNavigatorExtras(it to COVER_TRANSITION)
+    }
+
 fun <T : View> Array<Pair<T, String>>?.asFragmentExtras(): FragmentNavigator.Extras {
     if (isNullOrEmpty()) {
         return FragmentNavigator.Extras.Builder().build()
     }
+    first().first.sendCover()
     return FragmentNavigatorExtras(*this)
 }

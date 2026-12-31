@@ -1,5 +1,9 @@
 package com.mardous.booming.coil
 
+import android.view.View
+import coil3.result
+import coil3.request.SuccessResult
+import coil3.Image
 import android.content.Context
 import android.widget.ImageView
 import coil3.load
@@ -25,6 +29,20 @@ private typealias RequestBuilder = ImageRequest.Builder
 fun RequestBuilder.placeholderDrawableRes(context: Context, foregroundRes: Int) =
     placeholder(context.getPlaceholderDrawable(foregroundRes))
         .error(context.getPlaceholderDrawable(foregroundRes))
+
+/** The picture that was tapped, on its way to the page it opens. */
+private var sentCover: Image? = null
+
+/** Hands the picture in this view to the next page, whose cover then is never blank. */
+fun View.sendCover() {
+    val view = this as? ImageView ?: findViewById(R.id.image)
+    sentCover = (view?.result as? SuccessResult)?.image
+}
+
+fun takeCover(): Image? = sentCover.also { sentCover = null }
+
+/** Shows [cover], if there is one, until the picture itself is loaded. */
+fun RequestBuilder.coverPlaceholder(cover: Image?) = apply { if (cover != null) placeholder(cover) }
 
 fun ImageView.songImage(
     song: Song?,

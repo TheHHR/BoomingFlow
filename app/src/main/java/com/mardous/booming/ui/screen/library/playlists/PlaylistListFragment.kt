@@ -17,9 +17,8 @@
 
 package com.mardous.booming.ui.screen.library.playlists
 
+import com.mardous.booming.extensions.navigation.asCoverExtras
 import com.mardous.booming.online.data.spotify.SpotifyHomeItem.Companion.LIKED_SONGS_ID
-import androidx.core.view.updateLayoutParams
-import com.google.android.material.appbar.AppBarLayout
 import com.mardous.booming.ui.screen.discover.show
 import com.mardous.booming.databinding.ItemSpotifyChipsBinding
 import com.mardous.booming.ui.component.menu.onArtistsMenu
@@ -145,8 +144,8 @@ class PlaylistListFragment : AbsListOrGridFragment<RecyclerView.Adapter<*>>(),
         libraryViewModel.getFileSystem().observe(viewLifecycleOwner) { refreshFolders() }
         updateReorderState()
         // In the bar, not in the list: that is made anew for a filter, and the chips could not move.
-        val chips = ItemSpotifyChipsBinding.inflate(layoutInflater, appBar, true)
-        chips.root.updateLayoutParams<AppBarLayout.LayoutParams> { scrollFlags = 0 }
+        val chips = ItemSpotifyChipsBinding.inflate(layoutInflater)
+        appBar.replaceTitle(chips.root)
         fun showChips() = chips.show(
             entries = LibraryFilter.entries.map { SpotifyHomeChip(it.name, getString(it.titleRes)) },
             chosen = { filter.name },
@@ -288,7 +287,7 @@ class PlaylistListFragment : AbsListOrGridFragment<RecyclerView.Adapter<*>>(),
             image = look.image,
             placeholder = look.placeholder,
             round = look.round
-        ) { openSpotifyItem(item) }
+        ) { openSpotifyItem(item, it) }
     }
 
     private fun likedSongsRow(total: Int) = LibraryRow(
@@ -296,7 +295,7 @@ class PlaylistListFragment : AbsListOrGridFragment<RecyclerView.Adapter<*>>(),
         text = getString(R.string.liked_songs_subtitle, total),
         image = R.drawable.liked_songs_cover,
         placeholder = DEFAULT_PLAYLIST_IMAGE
-    ) { openLikedSongs() }
+    ) { openLikedSongs(it) }
 
     override fun albumClick(album: Album, sharedElements: Array<Pair<View, String>>?) {
         findNavController().navigate(
@@ -348,10 +347,12 @@ class PlaylistListFragment : AbsListOrGridFragment<RecyclerView.Adapter<*>>(),
 
     override fun handleBackPress(): Boolean = filter == LibraryFilter.Folders && folders.goUp()
 
-    private fun openLikedSongs() {
+    private fun openLikedSongs(cover: View?) {
         findNavController().navigate(
             R.id.nav_spotify_playlist,
-            spotifyPlaylistArgs(SpotifyPlaylistFragment.LIKED_SONGS_ID)
+            spotifyPlaylistArgs(SpotifyPlaylistFragment.LIKED_SONGS_ID),
+            null,
+            cover.asCoverExtras()
         )
     }
 
@@ -455,8 +456,13 @@ class PlaylistListFragment : AbsListOrGridFragment<RecyclerView.Adapter<*>>(),
         return concat
     }
 
-    override fun playlistClick(playlist: PlaylistWithSongs) {
-        findNavController().navigate(R.id.nav_playlist_detail, playlistDetailArgs(playlist.playlistEntity.playListId))
+    override fun playlistClick(playlist: PlaylistWithSongs, cover: View?) {
+        findNavController().navigate(
+            R.id.nav_playlist_detail,
+            playlistDetailArgs(playlist.playlistEntity.playListId),
+            null,
+            cover.asCoverExtras()
+        )
     }
 
     override fun playlistMenuItemClick(playlist: PlaylistWithSongs, menuItem: MenuItem): Boolean {

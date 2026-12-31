@@ -17,6 +17,12 @@
 
 package com.mardous.booming.extensions
 
+import com.mardous.booming.coil.takeCover
+import coil3.Image
+import com.mardous.booming.extensions.resources.surfaceColor
+import com.google.android.material.transition.MaterialContainerTransform
+import com.google.android.material.transition.MaterialArcMotion
+import android.graphics.Color
 import com.google.android.material.transition.MaterialFadeThrough
 import android.content.Context
 import android.os.Bundle
@@ -178,6 +184,20 @@ fun Fragment.materialSharedAxis(
             startPostponedEnterTransition()
         }
     }
+}
+
+/**
+ * The cover that was tapped grows into the cover of this page, and back. For onCreate.
+ * @return the picture that was tapped, to show until that of the page is loaded.
+ */
+fun Fragment.coverTransition(): Image? {
+    sharedElementEnterTransition = MaterialContainerTransform().apply {
+        drawingViewId = R.id.fragment_container
+        scrimColor = Color.TRANSPARENT
+        setAllContainerColors(surfaceColor())
+        setPathMotion(MaterialArcMotion())
+    }
+    return takeCover()
 }
 
 /** A tab fades for another tab, and moves aside for a page that opens from it. */

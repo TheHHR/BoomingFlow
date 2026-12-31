@@ -21,7 +21,6 @@ import android.content.res.Configuration
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -137,7 +136,7 @@ private fun HomeActionButton(
 
     val iconBackgroundAlpha by animateFloatAsState(
         targetValue = if (isPressed) 0.8f else 1f,
-        animationSpec = tween(500)
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec()
     )
 
     Box(
@@ -341,12 +340,10 @@ private fun AlbumCarouselItem(
                 model = album,
                 modifier = Modifier.fillMaxSize()
             )
+            val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
             AnimatedContent(
                 targetState = isCurrentItem,
-                transitionSpec = {
-                    fadeIn(animationSpec = tween(300))
-                        .togetherWith(fadeOut(animationSpec = tween(200)))
-                },
+                transitionSpec = { fadeIn(effects).togetherWith(fadeOut(effects)) },
                 contentAlignment = Alignment.BottomCenter
             ) { canShowItemInfo ->
                 Box(Modifier.fillMaxSize()) {

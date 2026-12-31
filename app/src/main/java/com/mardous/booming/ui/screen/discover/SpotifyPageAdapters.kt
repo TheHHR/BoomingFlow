@@ -1,5 +1,6 @@
 package com.mardous.booming.ui.screen.discover
 
+import android.graphics.Rect
 import androidx.dynamicanimation.animation.SpringForce
 import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.dynamicanimation.animation.FloatPropertyCompat
@@ -112,6 +113,10 @@ fun ItemSpotifyChipsBinding.show(
             button.isLaidOut -> button.cornerSpring().animateToFinalPosition(radius)
             else -> button.cornerRadius = radius.toInt()
         }
+        // The row may be wider than the screen.
+        if (on && !button.isSelected) button.post {
+            button.requestRectangleOnScreen(Rect(0, 0, button.width, button.height))
+        }
         button.isSelected = on
     }
 }
@@ -139,9 +144,9 @@ fun connectAdapter(onClick: () -> Unit) = SingleItemAdapter(ItemSpotifyConnectBi
 fun shelfAdapter(
     title: String,
     items: List<SpotifyHomeItem>,
-    onClick: (SpotifyHomeItem) -> Unit
+    onClick: (SpotifyHomeItem, View) -> Unit
 ): RecyclerView.Adapter<*> {
-    val cards = SpotifyCardAdapter(R.layout.item_home_card, onClick)
+    val cards = SpotifyCardAdapter(R.layout.item_home_card, title, onClick)
     cards.dataSet = items
     return SingleItemAdapter(ItemHomeShelfBinding::inflate) { binding ->
         binding.title.text = title
@@ -159,7 +164,7 @@ fun shelfAdapter(
 /** Two columns of small cards, for what the listener comes back to. */
 fun shortcutsAdapter(
     items: List<SpotifyHomeItem>,
-    onClick: (SpotifyHomeItem) -> Unit
+    onClick: (SpotifyHomeItem, View) -> Unit
 ) = SingleItemAdapter(ItemSpotifyShortcutsBinding::inflate) { binding ->
     val inflater = LayoutInflater.from(binding.root.context)
     val columns = listOf(binding.start, binding.end)
@@ -172,7 +177,8 @@ fun shortcutsAdapter(
         card.image.load(look.image) {
             placeholderDrawableRes(card.root.context, look.placeholder)
         }
-        card.root.setOnClickListener { onClick(item) }
+        card.image.transitionName = "shortcut/${item.uri}"
+        card.root.setOnClickListener { onClick(item, card.image) }
     }
 }
 

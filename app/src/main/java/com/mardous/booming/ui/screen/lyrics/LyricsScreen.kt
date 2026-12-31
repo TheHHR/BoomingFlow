@@ -461,7 +461,7 @@ private fun ProviderSwitchDialog(
     val windowAlpha by animateFloatAsState(
         // 30% while nudging the offset: the lyrics behind stay readable.
         targetValue = if (dimmed) 0.3f else 1f,
-        animationSpec = tween(durationMillis = 200),
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "providerDialogWindowAlpha"
     )
     AlertDialog(

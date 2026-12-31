@@ -115,3 +115,6 @@
     public static int d(...);
     public static int v(...);
 }
+
+# AlbumCoverViewPager sets how its covers slide.
+-keepclassmembers class androidx.viewpager.widget.ViewPager { android.widget.Scroller mScroller; }

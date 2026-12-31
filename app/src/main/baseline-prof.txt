@@ -1,0 +1,16 @@
+# What Android compiles ahead, instead of running it slowly the first times it is needed.
+# The app itself, and the libraries of its lists, bars and transitions, which bring no profile of their own.
+HSPLcom/mardous/booming/**->**(**)**
+Lcom/mardous/booming/**;
+HSPLandroidx/recyclerview/widget/**->**(**)**
+HSPLandroidx/coordinatorlayout/widget/**->**(**)**
+HSPLandroidx/fragment/app/**->**(**)**
+HSPLandroidx/transition/**->**(**)**
+HSPLandroidx/navigation/**->**(**)**
+HSPLcom/google/android/material/appbar/**->**(**)**
+HSPLcom/google/android/material/bottomsheet/**->**(**)**
+HSPLcom/google/android/material/button/**->**(**)**
+HSPLcom/google/android/material/imageview/**->**(**)**
+HSPLcom/google/android/material/shape/**->**(**)**
+HSPLcom/google/android/material/transition/**->**(**)**
+HSPLcoil3/**->**(**)**

@@ -150,9 +150,9 @@ class PlaylistAdapter(
             holder.text.text = playlist.songCount.asNumberOfSongs(holder.itemView.context)
         }
         if (holder.imageContainer != null) {
-            holder.imageContainer.transitionName = playlist.playlistEntity.playlistName
+            holder.imageContainer.transitionName = "playlist:${playlist.playlistEntity.playListId}"
         } else {
-            holder.image?.transitionName = playlist.playlistEntity.playlistName
+            holder.image?.transitionName = "playlist:${playlist.playlistEntity.playListId}"
         }
         holder.image?.playlistImage(playlist)
     }
@@ -231,7 +231,7 @@ class PlaylistAdapter(
                 toggleChecked(position)
             } else {
                 val playlist = playlist ?: return
-                callback?.playlistClick(playlist)
+                callback?.playlistClick(playlist, imageContainer ?: image)
             }
         }
 

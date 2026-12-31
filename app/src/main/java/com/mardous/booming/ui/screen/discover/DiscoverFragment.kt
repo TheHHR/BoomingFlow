@@ -161,20 +161,20 @@ class DiscoverFragment : AbsMainActivityFragment(R.layout.fragment_discover), IS
         }
     }
 
-    private fun open(item: SpotifyHomeItem, section: SpotifyHomeSection) {
+    private fun open(item: SpotifyHomeItem, cover: View, section: SpotifyHomeSection) {
         if (item is SpotifyHomeItem.Track) {
             val tracks = section.items.filterIsInstance<SpotifyHomeItem.Track>()
             playSpotifyTracks(tracks.map { it.track }, tracks.indexOf(item), section.title)
         } else {
-            openSpotifyItem(item)
+            openSpotifyItem(item, cover)
         }
     }
 
     private fun pageAdapters(state: DiscoverUiState.Success): List<RecyclerView.Adapter<*>> =
         state.feed.sections.mapIndexed { index, section ->
             // The first section of an account stands above as shortcuts.
-            if (index == 0 && state.personal) shortcutsAdapter(section.items.take(SHORTCUTS)) { open(it, section) }
-            else shelfAdapter(section.title.orEmpty(), section.items) { open(it, section) }
+            if (index == 0 && state.personal) shortcutsAdapter(section.items.take(SHORTCUTS)) { item, cover -> open(item, cover, section) }
+            else shelfAdapter(section.title.orEmpty(), section.items) { item, cover -> open(item, cover, section) }
         }
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) = Unit

@@ -234,6 +234,7 @@ class SearchAdapter(
                 val playlist = dataSet[position] as PlaylistWithSongs
                 holder.title?.text = playlist.playlistEntity.playlistName
                 holder.text?.text = playlist.songCount.asNumberOfSongs(holder.itemView.context)
+                holder.image?.transitionName = "playlist:${playlist.playlistEntity.playListId}"
                 holder.image?.playlistImage(playlist)
             }
 
@@ -284,6 +285,7 @@ class SearchAdapter(
                     playlist.owner?.displayName.orEmpty(),
                     playlist.tracks?.total ?: 0
                 )
+                holder.image?.transitionName = "spotify:playlist:${playlist.id}"
                 holder.image?.load(playlist.thumbnailUrl()) {
                     placeholderDrawableRes(holder.image.context, com.mardous.booming.coil.DEFAULT_PLAYLIST_IMAGE)
                 }
@@ -292,6 +294,7 @@ class SearchAdapter(
             SPOTIFY_ARTIST -> {
                 val artist = dataSet[position] as com.mardous.booming.online.data.spotify.SpotifyArtist
                 holder.title?.text = artist.name
+                holder.image?.transitionName = "spotify:artist:${artist.id}"
                 holder.image?.load(artist.imageUrl) {
                     placeholderDrawableRes(holder.image.context, com.mardous.booming.coil.DEFAULT_SONG_IMAGE)
                 }
@@ -305,6 +308,7 @@ class SearchAdapter(
                     album.year?.let { append(" • $it") }
                 }
                 holder.text?.text = subtitle
+                holder.image?.transitionName = "spotify:album:${album.id}"
                 holder.image?.load(album.imageUrl) {
                     placeholderDrawableRes(holder.image.context, com.mardous.booming.coil.DEFAULT_ALBUM_IMAGE)
                 }
@@ -375,7 +379,7 @@ class SearchAdapter(
                     }
                 }
                 GENRE -> callback?.genreClick(item as Genre)
-                PLAYLIST -> callback?.playlistClick(item as PlaylistWithSongs)
+                PLAYLIST -> callback?.playlistClick(item as PlaylistWithSongs, image)
                 SPOTIFY_TRACK -> {
                     val track = item as com.mardous.booming.online.data.spotify.SpotifyTrack
                     if (isInQuickSelectMode) {
@@ -386,13 +390,16 @@ class SearchAdapter(
                     }
                 }
                 SPOTIFY_PLAYLIST -> spotifyCallback?.spotifyPlaylistClick(
-                    item as com.mardous.booming.online.data.spotify.SpotifyPlaylist
+                    item as com.mardous.booming.online.data.spotify.SpotifyPlaylist,
+                    image
                 )
                 SPOTIFY_ARTIST -> spotifyCallback?.spotifyArtistClick(
-                    item as com.mardous.booming.online.data.spotify.SpotifyArtist
+                    item as com.mardous.booming.online.data.spotify.SpotifyArtist,
+                    image
                 )
                 SPOTIFY_ALBUM -> spotifyCallback?.spotifyAlbumClick(
-                    item as com.mardous.booming.online.data.spotify.SpotifyAlbum
+                    item as com.mardous.booming.online.data.spotify.SpotifyAlbum,
+                    image
                 )
             }
         }

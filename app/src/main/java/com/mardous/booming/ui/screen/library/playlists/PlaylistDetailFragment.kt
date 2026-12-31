@@ -17,7 +17,10 @@
 
 package com.mardous.booming.ui.screen.library.playlists
 
-import android.graphics.Color
+import com.mardous.booming.coil.coverPlaceholder
+import coil3.Image
+import com.mardous.booming.extensions.navigation.COVER_TRANSITION
+import com.mardous.booming.extensions.coverTransition
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuInflater
@@ -30,8 +33,6 @@ import androidx.navigation.fragment.findNavController
 import androidx.navigation.fragment.navArgs
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.transition.MaterialArcMotion
-import com.google.android.material.transition.MaterialContainerTransform
 import com.mardous.booming.R
 import com.mardous.booming.core.model.sort.SortKey
 import com.mardous.booming.core.sort.SongSortMode
@@ -59,7 +60,6 @@ import com.mardous.booming.extensions.media.playlistInfo
 import com.mardous.booming.extensions.navigation.searchArgs
 import com.mardous.booming.extensions.resources.FastScrollGate
 import com.mardous.booming.extensions.resources.createGatedFastScroller
-import com.mardous.booming.extensions.resources.surfaceColor
 import com.mardous.booming.extensions.setSupportActionBar
 import com.mardous.booming.core.model.shuffle.OpenShuffleMode
 import com.mardous.booming.online.spotify.PlaylistAccentCache
@@ -116,19 +116,17 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_playlis
      */
     private var pendingSongsApply = false
 
+    private var sentCover: Image? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        sharedElementEnterTransition = MaterialContainerTransform(requireContext(), true).apply {
-            drawingViewId = R.id.fragment_container
-            scrimColor = Color.TRANSPARENT
-            setAllContainerColors(surfaceColor())
-            setPathMotion(MaterialArcMotion())
-        }
+        sentCover = coverTransition()
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         _binding = FragmentPlaylistDetailBinding.bind(view)
+        binding.header.image.transitionName = COVER_TRANSITION
 
         setupButtons()
         setupRecyclerView()
@@ -195,6 +193,7 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_playlis
             playlistSongAdapter?.setPlaylistSynced(playlist.playlistEntity.isSynced)
             applyOrDeferSongs()
             binding.header.image.playlistImage(playlist) {
+                coverPlaceholder(sentCover)
                 crossfade(false)
                 listener(
                     onSuccess = { _, result ->

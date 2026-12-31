@@ -10,7 +10,6 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import coil3.dispose
 import coil3.request.Disposable
-import coil3.request.crossfade
 import coil3.toBitmap
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.imageview.ShapeableImageView
@@ -84,12 +83,7 @@ class ImageFragment : Fragment() {
 
     private fun loadAlbumCover() {
         disposable?.dispose()
-        // Prime the memory cache from the artwork fetcher's disk entry:
-        // on a rapid next/previous the previous bitmap may already be
-        // decoded, which avoids the blank-then-pop the cut transition
-        // would otherwise show while the pager scrolls past.
         disposable = albumCover?.songImage(song) {
-            crossfade(false)
             memoryCacheKey("nowplaying:song:${song.id}")
             listener(
                 onError = { request, result ->

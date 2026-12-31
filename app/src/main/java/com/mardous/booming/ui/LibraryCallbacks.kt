@@ -58,7 +58,7 @@ interface IFileCallback {
 }
 
 interface IPlaylistCallback {
-    fun playlistClick(playlist: PlaylistWithSongs)
+    fun playlistClick(playlist: PlaylistWithSongs, cover: View?)
     fun playlistMenuItemClick(playlist: PlaylistWithSongs, menuItem: MenuItem): Boolean
     fun playlistsMenuItemClick(playlists: List<PlaylistWithSongs>, menuItem: MenuItem)
 }
@@ -70,7 +70,7 @@ interface ISearchCallback {
     fun albumMenuItemClick(album: Album, menuItem: MenuItem, sharedElements: Array<Pair<View, String>>): Boolean
     fun artistClick(artist: Artist, sharedElements: Array<Pair<View, String>>)
     fun artistMenuItemClick(artist: Artist, menuItem: MenuItem, sharedElements: Array<Pair<View, String>>): Boolean
-    fun playlistClick(playlist: PlaylistWithSongs)
+    fun playlistClick(playlist: PlaylistWithSongs, cover: View?)
     fun playlistMenuItemClick(playlist: PlaylistWithSongs, menuItem: MenuItem): Boolean
     fun genreClick(genre: Genre)
     fun onMultipleItemAction(menuItem: MenuItem, selection: List<Song>)

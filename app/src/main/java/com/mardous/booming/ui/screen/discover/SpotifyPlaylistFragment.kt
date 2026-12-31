@@ -1,5 +1,9 @@
 package com.mardous.booming.ui.screen.discover
 
+import com.mardous.booming.coil.coverPlaceholder
+import coil3.Image
+import com.mardous.booming.extensions.navigation.COVER_TRANSITION
+import com.mardous.booming.extensions.coverTransition
 import com.mardous.booming.extensions.materialSharedAxis
 import android.os.Bundle
 import android.view.Menu
@@ -70,10 +74,25 @@ class SpotifyPlaylistFragment : AbsMainActivityFragment(R.layout.fragment_playli
     private fun effectiveAccent(playerAccent: Int): Int =
         headerAccent ?: if (Preferences.followPlayerColor) playerAccent else 0
 
+    private var sentCover: Image? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        sentCover = coverTransition()
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         materialSharedAxis(view)
         _binding = FragmentPlaylistDetailBinding.bind(view)
+        binding.header.image.transitionName = COVER_TRANSITION
+        // What grows in is the picture that was tapped, not a blank until the playlist is read.
+        arguments?.getString(ARG_IMAGE_URL)?.let { url ->
+            binding.header.image.load(url) {
+                placeholderDrawableRes(requireContext(), DEFAULT_PLAYLIST_IMAGE)
+                coverPlaceholder(sentCover)
+            }
+        }
 
         setSupportActionBar(binding.toolbar, null)
         binding.toolbar.setNavigationOnClickListener { findNavController().navigateUp() }
@@ -158,6 +177,7 @@ class SpotifyPlaylistFragment : AbsMainActivityFragment(R.layout.fragment_playli
                         )
                         binding.header.image.load(playlist.thumbnailUrl() ?: DEFAULT_PLAYLIST_IMAGE) {
                             placeholderDrawableRes(requireContext(), DEFAULT_PLAYLIST_IMAGE)
+                            coverPlaceholder(sentCover)
                             listener(
                                 onSuccess = { _, result ->
                                     applyHeaderPalette(result.image.toBitmap())
@@ -177,6 +197,7 @@ class SpotifyPlaylistFragment : AbsMainActivityFragment(R.layout.fragment_playli
                         binding.header.title.text = label
                         binding.header.image.load(R.drawable.liked_songs_cover) {
                             placeholderDrawableRes(requireContext(), DEFAULT_PLAYLIST_IMAGE)
+                            coverPlaceholder(sentCover)
                             listener(
                                 onSuccess = { _, result ->
                                     applyHeaderPalette(result.image.toBitmap())
@@ -463,6 +484,7 @@ class SpotifyPlaylistFragment : AbsMainActivityFragment(R.layout.fragment_playli
 
     companion object {
         const val ARG_PLAYLIST_ID = "playlistId"
+        const val ARG_IMAGE_URL = "playlistImageUrl"
         const val LIKED_SONGS_ID = SpotifyHomeItem.LIKED_SONGS_ID
     }
 }

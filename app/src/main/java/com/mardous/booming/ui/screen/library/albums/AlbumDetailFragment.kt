@@ -17,7 +17,9 @@
 
 package com.mardous.booming.ui.screen.library.albums
 
-import android.graphics.Color
+import com.mardous.booming.coil.coverPlaceholder
+import coil3.Image
+import com.mardous.booming.extensions.coverTransition
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuInflater
@@ -32,8 +34,6 @@ import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.LinearLayoutManager
 import coil3.request.crossfade
 import coil3.toBitmap
-import com.google.android.material.transition.MaterialArcMotion
-import com.google.android.material.transition.MaterialContainerTransform
 import com.mardous.booming.R
 import com.mardous.booming.coil.albumImage
 import com.mardous.booming.core.PlayerAccentState
@@ -60,7 +60,6 @@ import com.mardous.booming.extensions.navigation.searchArgs
 import com.mardous.booming.extensions.plurals
 import com.mardous.booming.extensions.resources.applyHeaderAccentFromArt
 import com.mardous.booming.extensions.resources.setupStatusBarForeground
-import com.mardous.booming.extensions.resources.surfaceColor
 import com.mardous.booming.extensions.setSupportActionBar
 import com.mardous.booming.extensions.utilities.buildInfoString
 import com.mardous.booming.core.model.shuffle.OpenShuffleMode
@@ -108,14 +107,11 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
     private var lang: String? = null
     private var biography: String? = null
 
+    private var sentCover: Image? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        sharedElementEnterTransition = MaterialContainerTransform().apply {
-            drawingViewId = R.id.fragment_container
-            scrimColor = Color.TRANSPARENT
-            setAllContainerColors(surfaceColor())
-            setPathMotion(MaterialArcMotion())
-        }
+        sentCover = coverTransition()
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -167,6 +163,7 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
         headerAdapter = HeaderAdapter { headerBinding ->
             headerBinding.image.transitionName = arguments.albumId.toString()
             headerBinding.image.albumImage(getAlbum()) {
+                coverPlaceholder(sentCover)
                 crossfade(false)
                 listener(
                     onSuccess = { _, result ->

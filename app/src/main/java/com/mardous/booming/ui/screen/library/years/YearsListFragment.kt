@@ -42,7 +42,7 @@ class YearsListFragment : AbsListOrGridFragment<YearAdapter>(),
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         libraryViewModel.getYears().observe(viewLifecycleOwner) { releaseYears ->
-            adapter?.dataSet = releaseYears
+            if (adapter?.dataSet != releaseYears) adapter?.dataSet = releaseYears
         }
     }
 

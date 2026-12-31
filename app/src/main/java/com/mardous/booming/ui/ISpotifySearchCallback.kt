@@ -1,5 +1,7 @@
 package com.mardous.booming.ui
 
+import android.view.View
+
 import com.mardous.booming.online.data.spotify.SpotifyAlbum
 import com.mardous.booming.online.data.spotify.SpotifyArtist
 import com.mardous.booming.online.data.spotify.SpotifyPlaylist
@@ -14,7 +16,7 @@ interface ISpotifySearchCallback {
     fun spotifyTrackAddToPlaylist(track: SpotifyTrack)
     fun spotifyTrackGoToAlbum(track: SpotifyTrack)
     fun spotifyTrackGoToArtist(track: SpotifyTrack)
-    fun spotifyPlaylistClick(playlist: SpotifyPlaylist)
-    fun spotifyArtistClick(artist: SpotifyArtist)
-    fun spotifyAlbumClick(album: SpotifyAlbum)
+    fun spotifyPlaylistClick(playlist: SpotifyPlaylist, cover: View?)
+    fun spotifyArtistClick(artist: SpotifyArtist, cover: View?)
+    fun spotifyAlbumClick(album: SpotifyAlbum, cover: View?)
 }

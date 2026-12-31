@@ -30,7 +30,6 @@ import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
-import android.view.animation.AccelerateInterpolator
 import android.view.animation.AnimationUtils
 import android.view.animation.DecelerateInterpolator
 import android.view.inputmethod.InputMethodManager
@@ -90,29 +89,6 @@ val View.backgroundColor: Int
     get() = (background as? ColorDrawable)?.color
         ?: (background as? MaterialShapeDrawable)?.fillColor?.defaultColor
         ?: Color.TRANSPARENT
-
-fun View.showBounceAnimation() {
-    clearAnimation()
-    scaleX = 0.9f
-    scaleY = 0.9f
-    isVisible = true
-    pivotX = (width / 2).toFloat()
-    pivotY = (height / 2).toFloat()
-
-    animate().setDuration(200)
-        .setInterpolator(DecelerateInterpolator())
-        .scaleX(1.1f)
-        .scaleY(1.1f)
-        .withEndAction {
-            animate().setDuration(200)
-                .setInterpolator(AccelerateInterpolator())
-                .scaleX(1f)
-                .scaleY(1f)
-                .alpha(1f)
-                .start()
-        }
-        .start()
-}
 
 typealias AnimationCompleted = () -> Unit
 
