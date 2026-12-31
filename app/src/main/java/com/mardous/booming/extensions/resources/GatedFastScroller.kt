@@ -16,6 +16,7 @@
 
 package com.mardous.booming.extensions.resources
 
+import android.util.SparseIntArray
 import android.graphics.Canvas
 import android.graphics.Rect
 import android.util.Log
@@ -47,9 +48,10 @@ class FastScrollGate(var touchEnabled: Boolean = true)
 class GatedFastScroller(val scroller: FastScroller, val gate: FastScrollGate)
 
 /**
- * A port of the library's RecyclerViewHelper (scroll math is verbatim)
- * whose touch listener defers to a [FastScrollGate]: while gated off
- * the scroller never intercepts, so gestures reach the drag handle.
+ * A port of the library's RecyclerViewHelper whose touch listener defers
+ * to a [FastScrollGate]: while gated off the scroller never intercepts,
+ * so gestures reach the drag handle. Unlike the library's, it does not
+ * take all rows to be alike: see [Rows].
  */
 class GatedRecyclerViewHelper(
     private val view: RecyclerView,
@@ -94,33 +96,93 @@ class GatedRecyclerViewHelper(
         })
     }
 
+    /** The rows of the list as it scrolls: where each begins, and the first item in it. */
+    private class Rows(val tops: IntArray, val items: IntArray, val height: Int)
+
+    private var rows: Rows? = null
+
+    /** By view type: a title is lower than a row, and a row lower than a line of covers. */
+    private val heights = SparseIntArray()
+    private var observed: RecyclerView.Adapter<*>? = null
+    private val observer = object : RecyclerView.AdapterDataObserver() {
+        override fun onChanged() { rows = null }
+        override fun onItemRangeInserted(positionStart: Int, itemCount: Int) { rows = null }
+        override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) { rows = null }
+    }
+
+    private fun rows(): Rows? {
+        val layoutManager = verticalLinearLayoutManager ?: return null
+        val adapter = view.adapter ?: return null
+        if (adapter !== observed) {
+            observed?.unregisterAdapterDataObserver(observer)
+            adapter.registerAdapterDataObserver(observer)
+            observed = adapter
+            heights.clear()
+            rows = null
+        }
+        // What was seen of each kind stands for those that were not.
+        for (index in 0 until view.childCount) {
+            val holder = view.getChildViewHolder(view.getChildAt(index))
+            if (holder.bindingAdapterPosition == RecyclerView.NO_POSITION) continue
+            view.getDecoratedBoundsWithMargins(holder.itemView, tempRect)
+            if (tempRect.height() > 0 && heights.get(holder.itemViewType) == 0) {
+                heights.put(holder.itemViewType, tempRect.height())
+                rows = null
+            }
+        }
+        if (heights.size() == 0) return null
+        rows?.let { return it }
+
+        val grid = layoutManager as? GridLayoutManager
+        val columns = grid?.spanCount ?: 1
+        val usual = heights.valueAt(heights.size() - 1)
+        val count = adapter.itemCount
+        val tops = IntArray(count)
+        val items = IntArray(count)
+        var size = 0
+        var top = 0
+        var height = 0
+        var used = columns
+        for (position in 0 until count) {
+            val span = grid?.spanSizeLookup?.getSpanSize(position) ?: 1
+            if (used + span > columns) {
+                top += height
+                tops[size] = top
+                items[size++] = position
+                height = heights.get(adapter.getItemViewType(position), usual)
+                used = 0
+            }
+            used += span
+        }
+        return Rows(tops.copyOf(size), items.copyOf(size), top + height).also { rows = it }
+    }
+
+    /** The last row that begins at or before [value] in [starts]. */
+    private fun rowAt(starts: IntArray, value: Int): Int =
+        starts.binarySearch(value).let { if (it >= 0) it else -it - 2 }.coerceAtLeast(0)
+
     override fun getScrollRange(): Int {
-        val itemCount = itemCount
-        if (itemCount == 0) return 0
-        val itemHeight = itemHeight
-        if (itemHeight == 0) return 0
-        return view.paddingTop + itemCount * itemHeight + view.paddingBottom
+        val rows = rows() ?: return 0
+        return if (rows.items.isEmpty()) 0 else view.paddingTop + rows.height + view.paddingBottom
     }
 
     override fun getScrollOffset(): Int {
-        val firstItemPosition = firstItemPosition
-        if (firstItemPosition == RecyclerView.NO_POSITION) return 0
-        val itemHeight = itemHeight
-        val firstItemTop = firstItemOffset
-        return view.paddingTop + firstItemPosition * itemHeight - firstItemTop
+        val rows = rows() ?: return 0
+        val position = firstItemAdapterPosition
+        if (position == RecyclerView.NO_POSITION || rows.items.isEmpty()) return 0
+        return view.paddingTop + rows.tops[rowAt(rows.items, position)] - firstItemOffset
     }
 
     override fun scrollTo(offset: Int) {
         // Stop any scroll in progress for RecyclerView.
         view.stopScroll()
-        var offset = offset
-        offset -= view.paddingTop
-        val itemHeight = itemHeight
-        if (itemHeight == 0) return
-        // firstItemPosition should be non-negative even if paddingTop is greater than item height.
-        val firstItemPosition = Math.max(0, offset / itemHeight)
-        val firstItemTop = firstItemPosition * itemHeight - offset
-        scrollToPositionWithOffset(firstItemPosition, firstItemTop)
+        val rows = rows() ?: return
+        if (rows.items.isEmpty()) return
+        val y = offset - view.paddingTop
+        val row = rowAt(rows.tops, y)
+        // LinearLayoutManager actually takes offset from paddingTop instead of top of RecyclerView.
+        verticalLinearLayoutManager
+            ?.scrollToPositionWithOffset(rows.items[row], rows.tops[row] - y - view.paddingTop)
     }
 
     override fun getPopupText(): CharSequence? {
@@ -137,35 +199,6 @@ class GatedRecyclerViewHelper(
         return provider.getPopupText(view, position)
     }
 
-    private val itemCount: Int
-        get() {
-            val linearLayoutManager = verticalLinearLayoutManager ?: return 0
-            var itemCount = linearLayoutManager.itemCount
-            if (itemCount == 0) return 0
-            if (linearLayoutManager is GridLayoutManager) {
-                itemCount = (itemCount - 1) / linearLayoutManager.spanCount + 1
-            }
-            return itemCount
-        }
-
-    private val itemHeight: Int
-        get() {
-            val itemView = view.getChildAt(0) ?: return 0
-            view.getDecoratedBoundsWithMargins(itemView, tempRect)
-            return tempRect.height()
-        }
-
-    private val firstItemPosition: Int
-        get() {
-            var position = firstItemAdapterPosition
-            val linearLayoutManager = verticalLinearLayoutManager
-                ?: return RecyclerView.NO_POSITION
-            if (linearLayoutManager is GridLayoutManager) {
-                position /= linearLayoutManager.spanCount
-            }
-            return position
-        }
-
     private val firstItemAdapterPosition: Int
         get() {
             if (view.childCount == 0) return RecyclerView.NO_POSITION
@@ -181,17 +214,6 @@ class GatedRecyclerViewHelper(
             view.getDecoratedBoundsWithMargins(itemView, tempRect)
             return tempRect.top
         }
-
-    private fun scrollToPositionWithOffset(position: Int, offset: Int) {
-        val linearLayoutManager = verticalLinearLayoutManager ?: return
-        var position = position
-        if (linearLayoutManager is GridLayoutManager) {
-            position *= linearLayoutManager.spanCount
-        }
-        // LinearLayoutManager actually takes offset from paddingTop instead of top of RecyclerView.
-        val finalOffset = offset - view.paddingTop
-        linearLayoutManager.scrollToPositionWithOffset(position, finalOffset)
-    }
 
     private val verticalLinearLayoutManager: LinearLayoutManager?
         get() {

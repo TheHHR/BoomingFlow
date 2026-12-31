@@ -40,7 +40,7 @@ object SpotifyHashProvider {
             "editPlaylistAttributes" to "35a1a9ce3a2f4f8c32ee0e24c63c2069c6613c0a0b7e56d0e40dabe69a0b4f80",
             "addToLibrary" to "896ebcb47815681340860d121cb5d494e157e2a78d3950385cd54e0393c67148",
             "removeFromLibrary" to "896ebcb47815681340860d121cb5d494e157e2a78d3950385cd54e0393c67148",
-            "home" to "23e37f2e58d82d567f27080101d36609009d8c3676457b1086cb0acc55b72a5d",
+            "home" to "b15801631eddd11480e2ffff75f2e7e68678c3f2fa4e9893829ee6b7dff1ff0b",
         )
         defaults.forEach { (op, hash) ->
             hashes[op] = GqlHashEntry(hash = hash, source = HashSource.HARDCODED)
@@ -50,6 +50,9 @@ object SpotifyHashProvider {
             hashes.computeIfPresent(op) { _, entry ->
                 entry.copy(previousHash = "7c5a69420e2bfae3da5cc4e14cbc8bb3f6090f80afc00ffc179177f19be3f33d")
             }
+        }
+        hashes.computeIfPresent("home") { _, entry ->
+            entry.copy(previousHash = "23e37f2e58d82d567f27080101d36609009d8c3676457b1086cb0acc55b72a5d")
         }
     }
 

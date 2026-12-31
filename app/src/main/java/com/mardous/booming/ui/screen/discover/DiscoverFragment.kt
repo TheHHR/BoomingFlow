@@ -1,5 +1,6 @@
 package com.mardous.booming.ui.screen.discover
 
+import com.mardous.booming.extensions.showToast
 import com.mardous.booming.extensions.topLevelTransition
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -45,8 +46,10 @@ class DiscoverFragment : AbsMainActivityFragment(R.layout.fragment_discover), IS
     private val discoverViewModel: DiscoverViewModel by activityViewModel()
     private val authViewModel: StreamingAuthViewModel by activityViewModel()
 
-    /** What the list was made of last. */
-    private var shown: Any? = null
+    /** What is in the list, and what stands above its shelves. */
+    private var shown: DiscoverUiState.Success? = null
+    private var shownHead: Any? = null
+    private var headSize = 0
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -57,7 +60,7 @@ class DiscoverFragment : AbsMainActivityFragment(R.layout.fragment_discover), IS
         ViewCompat.setOnApplyWindowInsetsListener(view) { _, insets ->
             val top = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()).top
             _binding?.recyclerView?.updatePadding(top = top)
-            _binding?.refresh?.setProgressViewOffset(false, top, top + 64.dp(resources))
+            _binding?.refresh?.setProgressViewOffset(false, top, top + 120.dp(resources)) // under the chips
             _binding?.scrim?.updateLayoutParams { height = top + 16.dp(resources) }
             insets
         }
@@ -98,10 +101,19 @@ class DiscoverFragment : AbsMainActivityFragment(R.layout.fragment_discover), IS
                 }
             }
             launch {
-                discoverViewModel.refreshing.collect { if (!it) binding.refresh.isRefreshing = false }
+                discoverViewModel.refreshing.collect { refreshing ->
+                    // Seen when a chip was chosen; a page that is only read again does so quietly.
+                    val waits = (discoverViewModel.uiState.value as? DiscoverUiState.Success) === shown &&
+                        discoverViewModel.isChoosing
+                    if (!refreshing) binding.refresh.isRefreshing = false
+                    else if (waits) binding.refresh.isRefreshing = true
+                }
             }
             launch {
-                discoverViewModel.facet.collect { render(discoverViewModel.uiState.value) }
+                discoverViewModel.facet.collect { binding.recyclerView.adapter?.repaint(2) }
+            }
+            launch {
+                discoverViewModel.facetFailed.collect { showToast(R.string.discover_error) }
             }
         }
     }
@@ -115,12 +127,22 @@ class DiscoverFragment : AbsMainActivityFragment(R.layout.fragment_discover), IS
         binding.errorText.setText(if (nothing) R.string.discover_empty_home else R.string.discover_error)
 
         // Coming back to the screen brings the same page again. A new adapter would lose the place.
-        val content = page to discoverViewModel.facet.value
-        if (page == null || (content == shown && binding.recyclerView.adapter != null)) return
-        shown = content
-        val place = binding.recyclerView.layoutManager?.onSaveInstanceState()
-        binding.recyclerView.adapter = ConcatAdapter(headAdapters(page) + feedShelfAdapters(page))
-        binding.recyclerView.layoutManager?.onRestoreInstanceState(place)
+        val list = binding.recyclerView.adapter as? ConcatAdapter
+        if (page == null || (page == shown && list != null)) return
+        val head = Triple(page.personal, page.feed.chips, page.feed.greeting)
+        if (list != null && head == shownHead) {
+            // The chips stay, so that they can move from one to the other. Only what is under them changes.
+            list.adapters.drop(headSize).forEach(list::removeAdapter)
+            pageAdapters(page).forEach(list::addAdapter)
+        } else {
+            val place = binding.recyclerView.layoutManager?.onSaveInstanceState()
+            val headAdapters = headAdapters(page)
+            headSize = headAdapters.size
+            shownHead = head
+            binding.recyclerView.adapter = ConcatAdapter(headAdapters + pageAdapters(page))
+            binding.recyclerView.layoutManager?.onRestoreInstanceState(place)
+        }
+        shown = page
     }
 
     /** What stands above the shelves. */
@@ -137,9 +159,6 @@ class DiscoverFragment : AbsMainActivityFragment(R.layout.fragment_discover), IS
             val all = SpotifyHomeChip("", getString(R.string.discover_chip_all))
             add(chipsAdapter(listOf(all) + state.feed.chips, { discoverViewModel.facet.value }, discoverViewModel::chooseFacet))
         }
-        state.feed.sections.firstOrNull()?.let { section ->
-            add(shortcutsAdapter(section.items.take(SHORTCUTS)) { open(it, section) })
-        }
     }
 
     private fun open(item: SpotifyHomeItem, section: SpotifyHomeSection) {
@@ -151,10 +170,11 @@ class DiscoverFragment : AbsMainActivityFragment(R.layout.fragment_discover), IS
         }
     }
 
-    private fun feedShelfAdapters(state: DiscoverUiState.Success): List<RecyclerView.Adapter<*>> =
-        // The first section of an account stands above as shortcuts.
-        state.feed.sections.drop(if (state.personal) 1 else 0).map { section ->
-            shelfAdapter(section.title.orEmpty(), section.items) { open(it, section) }
+    private fun pageAdapters(state: DiscoverUiState.Success): List<RecyclerView.Adapter<*>> =
+        state.feed.sections.mapIndexed { index, section ->
+            // The first section of an account stands above as shortcuts.
+            if (index == 0 && state.personal) shortcutsAdapter(section.items.take(SHORTCUTS)) { open(it, section) }
+            else shelfAdapter(section.title.orEmpty(), section.items) { open(it, section) }
         }
 
     override fun onCreateMenu(menu: Menu, inflater: MenuInflater) = Unit

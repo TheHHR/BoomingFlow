@@ -1,5 +1,6 @@
 package com.mardous.booming.ui.screen.discover
 
+import androidx.dynamicanimation.animation.SpringForce
 import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.dynamicanimation.animation.FloatPropertyCompat
 import androidx.core.view.children
@@ -103,24 +104,28 @@ fun ItemSpotifyChipsBinding.show(
             button.backgroundTintList = color(if (on) androidx.appcompat.R.attr.colorPrimary else MaterialR.attr.colorSurfaceContainerHigh)
             button.setTextColor(color(if (on) MaterialR.attr.colorOnPrimary else MaterialR.attr.colorOnSurfaceVariant))
         }
-        val radius = (row.resources.displayMetrics.density * if (on) 20 else 10).toInt()
-        if (button.isLaidOut && button.cornerRadius != radius) {
-            // The shape springs from one to the other.
-            SpringAnimation(button, object : FloatPropertyCompat<MaterialButton>("cornerRadius") {
-                override fun getValue(view: MaterialButton) = view.cornerRadius.toFloat()
-                override fun setValue(view: MaterialButton, value: Float) {
-                    view.cornerRadius = value.toInt().coerceAtLeast(0)
-                }
-            }, radius.toFloat()).apply {
-                spring.dampingRatio = 0.6f
-                spring.stiffness = 800f
-            }.start()
-        } else {
-            button.cornerRadius = radius
+        // The shape springs from one to the other. A row may be bound twice for one tap.
+        val radius = row.resources.displayMetrics.density * if (on) 20 else 10
+        val spring = button.getTag(R.id.chips) as? SpringAnimation
+        when {
+            spring != null -> spring.animateToFinalPosition(radius)
+            button.isLaidOut -> button.cornerSpring().animateToFinalPosition(radius)
+            else -> button.cornerRadius = radius.toInt()
         }
         button.isSelected = on
     }
 }
+
+private fun MaterialButton.cornerSpring() =
+    SpringAnimation(this, object : FloatPropertyCompat<MaterialButton>("cornerRadius") {
+        override fun getValue(view: MaterialButton) = view.cornerRadius.toFloat()
+        override fun setValue(view: MaterialButton, value: Float) {
+            view.cornerRadius = value.toInt().coerceAtLeast(0)
+        }
+    }).also {
+        it.spring = SpringForce().setDampingRatio(0.6f).setStiffness(800f)
+        setTag(R.id.chips, it)
+    }
 
 fun greetingAdapter(text: String) = SingleItemAdapter(ItemHomeGreetingBinding::inflate) { it.greeting.text = text }
 

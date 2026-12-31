@@ -1,5 +1,8 @@
 package com.mardous.booming.ui.screen.discover
 
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.channels.Channel
+import android.util.Log
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -38,6 +41,18 @@ class DiscoverViewModel(application: Application) : AndroidViewModel(application
     private val _refreshing = MutableStateFlow(false)
     val refreshing = _refreshing.asStateFlow()
 
+    /** Whether the page of another chip is on its way. */
+    val isChoosing get() = _facet.value != shownFacet
+
+    private val _facetFailed = Channel<Unit>(Channel.CONFLATED)
+
+    /** The page of a chip could not be loaded, and the one before is chosen again. */
+    val facetFailed = _facetFailed.receiveAsFlow()
+
+    /** What was loaded for each chip, so that going back to one does not wait. */
+    private val pages = HashMap<String, SpotifyHomeFeed>()
+    private var shownFacet = ""
+
     private var loaded = false
     private var loading: Job? = null
 
@@ -65,7 +80,10 @@ class DiscoverViewModel(application: Application) : AndroidViewModel(application
             val personal = SpotifyPrefs.isConnected(context)
             val shown = _uiState.value as? DiscoverUiState.Success
             // The page of an account that is gone must not stay, nor the public one after signing in.
-            if (shown?.personal != personal) _uiState.value = DiscoverUiState.Loading
+            if (shown?.personal != personal) {
+                pages.clear()
+                _uiState.value = DiscoverUiState.Loading
+            }
             // User token not installed yet (session restore in progress): asked now, Spotify
             // would answer with the public page. Being connected loads again.
             if (personal && !SpotifyClient.isAuthenticated()) return@launch
@@ -77,15 +95,25 @@ class DiscoverViewModel(application: Application) : AndroidViewModel(application
                     if (feed.sections.isEmpty() && facet.isEmpty()) {
                         _uiState.value = DiscoverUiState.Empty
                     } else {
-                        _uiState.value = DiscoverUiState.Success(
-                            if (feed.chips.isEmpty() && shown != null) feed.copy(chips = shown.feed.chips) else feed,
-                            personal
+                        // The page of a chip may bring no chips or a shorter list: those of the whole page stay.
+                        val chips = if (facet.isEmpty()) feed.chips else shown?.feed?.chips ?: feed.chips
+                        val page = feed.copy(
+                            chips = chips,
+                            greeting = if (facet.isEmpty()) feed.greeting else shown?.feed?.greeting ?: feed.greeting
                         )
+                        pages[facet] = page
+                        shownFacet = facet
+                        _uiState.value = DiscoverUiState.Success(page, personal)
                         if (personal && facet.isEmpty()) saveCache(feed)
                     }
                 }
                 .onFailure { error ->
                     if (error is CancellationException) throw error
+                    Log.w("DiscoverViewModel", "The page '$facet' cannot be loaded", error)
+                    if (facet != shownFacet) {
+                        _facet.value = shownFacet
+                        _facetFailed.trySend(Unit)
+                    }
                     // A refresh failure must not blank out the cached shelves.
                     if (_uiState.value !is DiscoverUiState.Success) {
                         _uiState.value = DiscoverUiState.Error(error.message)
@@ -100,7 +128,14 @@ class DiscoverViewModel(application: Application) : AndroidViewModel(application
     fun chooseFacet(id: String) {
         if (_facet.value == id) return
         _facet.value = id
-        load(force = true)
+        val page = pages[id]
+        if (page != null) {
+            loading?.cancel()
+            shownFacet = id
+            _uiState.value = DiscoverUiState.Success(page)
+        } else {
+            load(force = true)
+        }
     }
 
     private fun cacheFile(): File {
@@ -123,6 +158,8 @@ class DiscoverViewModel(application: Application) : AndroidViewModel(application
 
     fun onNotConnected() {
         _facet.value = ""
+        shownFacet = ""
+        pages.clear()
         if ((_uiState.value as? DiscoverUiState.Success)?.personal != false) load(force = true)
     }
 }

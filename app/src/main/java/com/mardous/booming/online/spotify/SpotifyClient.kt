@@ -246,7 +246,11 @@ object SpotifyClient {
                 if (errorMsg.contains("PersistedQueryNotFound", ignoreCase = true)) {
                     return GqlResult(json = null, isPersistedQueryNotFound = true)
                 }
-                throw SpotifyException(400, "GraphQL: $errorMsg")
+                // One shelf that failed is no reason to do without the others.
+                if (responseJson.obj("data")?.values?.any { it !is JsonNull } != true) {
+                    throw SpotifyException(400, "GraphQL: $errorMsg")
+                }
+                android.util.Log.w("SpotifyClient", "$operationName is not complete: $errorMsg")
             }
 
             return GqlResult(json = responseJson, isPersistedQueryNotFound = false)
@@ -557,17 +561,23 @@ object SpotifyClient {
         sectionItemsLimit: Int = 10,
         timeZone: String = java.util.TimeZone.getDefault().id,
     ): Result<SpotifyHomeFeed> = runCatching {
-        val variables = buildJsonObject {
-            put("homeEndUserIntegration", "INTEGRATION_WEB_PLAYER")
-            put("timeZone", timeZone)
-            put("sp_t", "")
-            put("facet", facet)
-            put("sectionItemsLimit", sectionItemsLimit)
-            put("includeEpisodeContentRatingsV2", false)
-        }
-        val response = graphqlPost(operationName = "home", variables = variables)
-        val homeData = response.obj("data")?.obj("home")
-            ?: throw SpotifyException(500, "Invalid Spotify Home response")
+        suspend fun ask(integration: String): JsonObject? = graphqlPost(
+            operationName = "home",
+            variables = buildJsonObject {
+                put("includeHomeChapterVideoCards", false)
+                put("homeEndUserIntegration", integration)
+                put("timeZone", timeZone)
+                put("sp_t", "")
+                put("facet", facet)
+                put("sectionItemsLimit", sectionItemsLimit)
+                put("includeEpisodeContentRatingsV2", false)
+            }
+        ).obj("data")?.obj("home")
+            // A page that is refused comes as a "GenericError", which has no sections.
+            ?.takeIf { it.obj("sectionContainer") != null }
+
+        val homeData = ask("INTEGRATION_WEB_PLAYER") ?: ask("INTEGRATION_DESKTOP")
+            ?: throw SpotifyException(500, "Spotify has no Home page for '$facet'")
         val sections = homeData.obj("sectionContainer")?.obj("sections")?.arr("items")
             ?.mapNotNull { parseHomeSection(it.jsonObject) }
             .orEmpty()
@@ -577,7 +587,9 @@ object SpotifyClient {
                 val label = chip.jsonObject.obj("label")
                 val name = label?.str("transformedLabel") ?: label?.str("translatedBaseText")
                 val id = chip.jsonObject.str("id")
-                if (id != null && name != null) SpotifyHomeChip(id, name) else null
+                // There are no pages for these here, so the chip would lead to nothing.
+                val isSpoken = id != null && ("podcast" in id || "audiobook" in id)
+                if (id != null && name != null && !isSpoken) SpotifyHomeChip(id, name) else null
             },
             sections = sections,
         )

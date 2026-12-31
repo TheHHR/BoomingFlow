@@ -17,6 +17,10 @@
 
 package com.mardous.booming.ui.screen.library.playlists
 
+import androidx.core.view.updateLayoutParams
+import com.google.android.material.appbar.AppBarLayout
+import com.mardous.booming.ui.screen.discover.show
+import com.mardous.booming.databinding.ItemSpotifyChipsBinding
 import com.mardous.booming.ui.component.menu.onArtistsMenu
 import com.mardous.booming.ui.component.menu.onArtistMenu
 import com.mardous.booming.ui.component.menu.onAlbumsMenu
@@ -62,10 +66,8 @@ import com.mardous.booming.ui.component.menu.onPlaylistsMenu
 import com.mardous.booming.ui.dialogs.playlists.CreatePlaylistDialog
 import com.mardous.booming.ui.dialogs.playlists.ImportPlaylistDialog
 import com.mardous.booming.ui.screen.discover.SpotifyPlaylistFragment
-import com.mardous.booming.ui.screen.discover.chipsAdapter
 import com.mardous.booming.ui.screen.discover.look
 import com.mardous.booming.ui.screen.discover.openSpotifyItem
-import com.mardous.booming.ui.screen.discover.repaint
 import com.mardous.booming.ui.screen.library.ReloadType
 import com.mardous.booming.ui.screen.library.folders.FolderBrowser
 import com.mardous.booming.online.viewmodel.StreamingAuthViewModel
@@ -93,9 +95,9 @@ class PlaylistListFragment : AbsListOrGridFragment<RecyclerView.Adapter<*>>(),
             else -> R.string.no_device_playlists
         }
 
-    // The filters are always there. Before everything was read, nothing is known to be missing.
+    // Before everything was read, nothing is known to be missing.
     override val isListEmpty: Boolean
-        get() = (adapter?.itemCount ?: 0) <= 1 && libraryViewModel.getPlaylists().value != null &&
+        get() = (adapter?.itemCount ?: 0) == 0 && libraryViewModel.getPlaylists().value != null &&
             libraryViewModel.getAlbums().value != null && libraryViewModel.getArtists().value != null
 
     private val sectionsViewModel: PlaylistsSectionsViewModel by viewModel()
@@ -141,8 +143,16 @@ class PlaylistListFragment : AbsListOrGridFragment<RecyclerView.Adapter<*>>(),
         }
         libraryViewModel.getFileSystem().observe(viewLifecycleOwner) { refreshFolders() }
         updateReorderState()
-        // The chips.
-        collectPlayerAccent { adapter?.repaint(1) }
+        // In the bar, not in the list: that is made anew for a filter, and the chips could not move.
+        val chips = ItemSpotifyChipsBinding.inflate(layoutInflater, appBar, true)
+        chips.root.updateLayoutParams<AppBarLayout.LayoutParams> { scrollFlags = 0 }
+        fun showChips() = chips.show(
+            entries = LibraryFilter.entries.map { SpotifyHomeChip(it.name, getString(it.titleRes)) },
+            chosen = { filter.name },
+            onChoose = ::choose
+        )
+        showChips()
+        collectPlayerAccent { showChips() }
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             launch {
                 authViewModel.authState.collect { state ->
@@ -221,8 +231,6 @@ class PlaylistListFragment : AbsListOrGridFragment<RecyclerView.Adapter<*>>(),
         // Folders have their own sorting and actions.
         requireActivity().invalidateMenu()
         updateReorderState()
-        // The chips are bound for the filter that was chosen before.
-        adapter?.repaint(1)
         recyclerView.scrollToPosition(0)
     }
 
@@ -247,7 +255,9 @@ class PlaylistListFragment : AbsListOrGridFragment<RecyclerView.Adapter<*>>(),
 
         val shownPlaylists = under(LibrarySection.Playlists, if (wantsPlaylists) playlists else emptyList())
         // Mid-drag a new list would snap the dragged one back.
-        if (playlistAdapter?.isDragging != true) playlistAdapter?.dataSet = shownPlaylists
+        if (playlistAdapter?.isDragging != true && playlistAdapter?.dataSet != shownPlaylists) {
+            playlistAdapter?.dataSet = shownPlaylists
+        }
 
         val shownAlbums = if (filter == LibraryFilter.All || filter == LibraryFilter.Albums) albums else emptyList()
         under(LibrarySection.Albums, shownAlbums).let { if (albumAdapter?.dataSet != it) albumAdapter?.dataSet = it }
@@ -419,11 +429,6 @@ class PlaylistListFragment : AbsListOrGridFragment<RecyclerView.Adapter<*>>(),
         )
 
         val concat = ConcatAdapter(
-            chipsAdapter(
-                LibraryFilter.entries.map { SpotifyHomeChip(it.name, getString(it.titleRes)) },
-                { filter.name },
-                ::choose
-            ),
             headers.getValue(LibrarySection.Spotify),
             likedRow!!,
             spotifyRows!!,
