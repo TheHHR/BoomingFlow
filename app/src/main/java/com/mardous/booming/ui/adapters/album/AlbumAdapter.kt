@@ -17,6 +17,7 @@
 
 package com.mardous.booming.ui.adapters.album
 
+import com.mardous.booming.extensions.notifyChanges
 import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.View
@@ -58,8 +59,8 @@ open class AlbumAdapter(
 ) : AbsMultiSelectAdapter<AlbumAdapter.ViewHolder, Album>(activity, R.menu.menu_albums_selection),
     PopupTextProvider {
 
-    var dataSet by Delegates.observable(dataSet) { _: KProperty<*>, _: List<Album>, _: List<Album> ->
-        notifyDataSetChanged()
+    var dataSet by Delegates.observable(dataSet) { _: KProperty<*>, old: List<Album>, new: List<Album> ->
+        notifyChanges(old, new) { it.id }
     }
 
     protected open fun createViewHolder(view: View, viewType: Int): ViewHolder {

@@ -17,6 +17,7 @@
 
 package com.mardous.booming.ui.component.base
 
+import kotlinx.coroutines.delay
 import androidx.core.content.ContextCompat
 import android.Manifest.permission.READ_MEDIA_IMAGES
 import android.annotation.SuppressLint
@@ -421,6 +422,9 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
                 // changing color right after a song starts.
             ?.let { PaletteProcessor.getPaletteColor(context, it, colorAccuracy = true).primaryColor }
             ?: 0
+        // Behind the open player nothing of it is seen, and to paint the whole app again would
+        // disturb the animation of the song change.
+        if (panelState == STATE_EXPANDED) delay(1200)
         if (AccentSchemes.isColorful(accent)) {
             PlayerAccentState.update(accent)
         } else {

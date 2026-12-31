@@ -1,10 +1,10 @@
 package com.mardous.booming.ui.screen.library.playlists
 
+import com.mardous.booming.extensions.notifyChanges
 import com.mardous.booming.ui.component.base.MediaEntryViewHolder
 import com.google.android.material.imageview.ShapeableImageView
 import androidx.annotation.LayoutRes
 import android.view.View
-import android.annotation.SuppressLint
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.annotation.StringRes
@@ -44,16 +44,15 @@ class LibraryRow(
 /** Shows [items] in [itemLayoutRes], each as the [row] that is made of it when it comes on screen. */
 class LibraryRowAdapter<T>(
     @LayoutRes private val itemLayoutRes: Int,
+    private val key: (T) -> Any,
     private val row: (T) -> LibraryRow
 ) : RecyclerView.Adapter<LibraryRowAdapter.ViewHolder>() {
 
     var items: List<T> = emptyList()
-        @SuppressLint("NotifyDataSetChanged")
         set(value) {
-            // The library is read again each time the screen comes back.
-            if (field == value) return
+            val before = field
             field = value
-            notifyDataSetChanged()
+            notifyChanges(before, value, key)
         }
 
     class ViewHolder(itemView: View) : MediaEntryViewHolder(itemView) {
@@ -102,11 +101,10 @@ class LibrarySectionAdapter(
 ) : RecyclerView.Adapter<LibrarySectionAdapter.ViewHolder>() {
 
     var isVisible = false
-        @SuppressLint("NotifyDataSetChanged")
         set(value) {
             if (field == value) return
             field = value
-            notifyDataSetChanged()
+            if (value) notifyItemInserted(0) else notifyItemRemoved(0)
         }
 
     class ViewHolder(val binding: ItemLibrarySectionBinding) : RecyclerView.ViewHolder(binding.root)

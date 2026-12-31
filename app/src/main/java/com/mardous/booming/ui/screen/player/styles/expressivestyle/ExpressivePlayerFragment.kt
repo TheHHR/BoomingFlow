@@ -1,5 +1,6 @@
 package com.mardous.booming.ui.screen.player.styles.expressivestyle
 
+import android.widget.TextView
 import android.animation.AnimatorSet
 import android.graphics.Color
 import android.os.Bundle
@@ -103,8 +104,8 @@ class ExpressivePlayerFragment : AbsPlayerFragment(R.layout.fragment_expressive_
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             playerViewModel.currentSongFlow.collect { currentSong ->
                 _binding?.let { nonNullBinding ->
-                    nonNullBinding.title.text = currentSong.title
-                    nonNullBinding.text.text = getSongArtist(currentSong)
+                    nonNullBinding.title.fadeTo(currentSong.title)
+                    nonNullBinding.text.fadeTo(getSongArtist(currentSong))
                 }
             }
         }
@@ -137,6 +138,23 @@ class ExpressivePlayerFragment : AbsPlayerFragment(R.layout.fragment_expressive_
             }
             WindowInsetsCompat.CONSUMED
         }
+    }
+
+    /** Shows [text] in place of the one before, which goes as the cover does. */
+    private fun TextView.fadeTo(text: CharSequence?) {
+        // Compared with what it is about to show: on a quick skip there and back that is not what it shows.
+        if (tag == text?.toString()) return
+        tag = text?.toString()
+        animate().cancel()
+        if (this.text.isNullOrEmpty() || !isShown) {
+            this.text = text
+            alpha = 1f
+            return
+        }
+        animate().alpha(0f).setDuration(120).withEndAction {
+            this.text = text
+            animate().alpha(1f).setDuration(220).withEndAction(null).start()
+        }.start()
     }
 
     private fun setupActions() {

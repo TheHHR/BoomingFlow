@@ -19,12 +19,24 @@
 
 package com.mardous.booming.ui.component.compose.decoration
 
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.Animatable
 import android.content.Context
-import android.graphics.drawable.BitmapDrawable
-import android.graphics.drawable.Drawable
 import android.os.Build
 import android.provider.Settings
-import android.widget.ImageView
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -34,16 +46,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.viewinterop.AndroidView
 import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
@@ -66,36 +74,30 @@ import java.util.concurrent.ConcurrentHashMap
  * plus in-flight request deduplication so concurrent loads of the same
  * art share a single blur computation instead of racing.
  */
-private object BlurredDrawableCache {
+private object BlurredCoverCache {
     private val maxMemoryKb = (Runtime.getRuntime().maxMemory() / 1024).toInt()
     private val cacheSizeKb = (maxMemoryKb / 32).coerceIn(2048, 8192)
 
-    private val cache = object : LruCache<String, Drawable>(cacheSizeKb) {
-        override fun sizeOf(key: String, value: Drawable): Int {
-            val bitmap = (value as? BitmapDrawable)?.bitmap
-            return if (bitmap != null && !bitmap.isRecycled) {
-                (bitmap.byteCount / 1024).coerceAtLeast(1)
-            } else {
-                64
-            }
-        }
+    private val cache = object : LruCache<String, ImageBitmap>(cacheSizeKb) {
+        override fun sizeOf(key: String, value: ImageBitmap): Int =
+            (value.width * value.height * 4 / 1024).coerceAtLeast(1)
     }
 
-    private val inFlightRequests = ConcurrentHashMap<String, Deferred<Drawable?>>()
+    private val inFlightRequests = ConcurrentHashMap<String, Deferred<ImageBitmap?>>()
 
-    fun get(key: String): Drawable? = synchronized(cache) { cache.get(key) }
+    fun get(key: String): ImageBitmap? = synchronized(cache) { cache.get(key) }
 
-    private fun put(key: String, drawable: Drawable) {
-        synchronized(cache) { cache.put(key, drawable) }
+    private fun put(key: String, cover: ImageBitmap) {
+        synchronized(cache) { cache.put(key, cover) }
     }
 
     suspend fun getOrCompute(
         key: String,
-        compute: suspend () -> Drawable?
-    ): Drawable? {
+        compute: suspend () -> ImageBitmap?
+    ): ImageBitmap? {
         get(key)?.let { return it }
 
-        val completer = CompletableDeferred<Drawable?>()
+        val completer = CompletableDeferred<ImageBitmap?>()
         val existing = inFlightRequests.putIfAbsent(key, completer)
         if (existing != null) {
             return try {
@@ -155,9 +157,8 @@ private fun coverCacheKey(model: Any?): String? = when (model) {
  *    then blurred (radius 12 via Google's RenderScript Toolkit - the same
  *    engine SpatialFlow uses). Served through an LruCache (1/32 of max
  *    heap, 2-8 MB) with in-flight request deduplication, exactly like
- *    SpatialFlow's BlurredDrawableCache. On song change the previous cover
- *    stays visible until the new blurred bitmap resolves, so transitions
- *    never flash black (matching SpatialFloatingLight's update behavior).
+ *    SpatialFlow's BlurredDrawableCache. On song change the new cover
+ *    fades in over the previous one, which stays until then.
  * 2. The black lossEffect dim (0.42 * 0.618 on the player page, fading out
  *    on the lyrics page) is drawn FIRST, and the palette gradient on TOP
  *    of it - SpatialFlow's exact stacking (NonCanvasPaletteOverlay is a
@@ -182,96 +183,55 @@ fun SpatialBackdrop(
     val context = LocalContext.current
     val isReducedMotion = remember(context) { context.isReducedMotionEnabled() }
 
-    // SpatialFlow's NonCanvasPaletteOverlay spring specs.
-    val colorSpec = spring<Color>(stiffness = 100f, dampingRatio = 0.8f)
-    val animatedVibrant = if (isReducedMotion) {
-        vibrant
-    } else {
-        animateColorAsState(vibrant, colorSpec, label = "spatial_vibrant").value
-    }
-    val animatedDarkVibrant = if (isReducedMotion) {
-        darkVibrant
-    } else {
-        animateColorAsState(darkVibrant, colorSpec, label = "spatial_dark_vibrant").value
-    }
-    val animatedDarkMuted = if (isReducedMotion) {
-        darkMuted
-    } else {
-        animateColorAsState(darkMuted, colorSpec, label = "spatial_dark_muted").value
-    }
+    // SpatialFlow's NonCanvasPaletteOverlay spring specs. The values are read where they are drawn,
+    // so that a change of color draws again and composes nothing.
+    val colorSpec: AnimationSpec<Color> =
+        if (isReducedMotion) snap() else spring(stiffness = 100f, dampingRatio = 0.8f)
+    val animatedVibrant = animateColorAsState(vibrant, colorSpec, label = "spatial_vibrant")
+    val animatedDarkVibrant = animateColorAsState(darkVibrant, colorSpec, label = "spatial_dark_vibrant")
+    val animatedDarkMuted = animateColorAsState(darkMuted, colorSpec, label = "spatial_dark_muted")
 
     // SpatialFloatingLight's lossEffect: tweened 0 <-> 0.618 dim progress.
-    val dimTarget = if (dimmed) 0.618f else 0f
-    val dimAlpha = if (isReducedMotion) {
-        dimTarget
-    } else {
-        animateFloatAsState(
-            targetValue = dimTarget,
-            animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing),
-            label = "spatial_loss_effect"
-        ).value
-    }
+    val dimAlpha = animateFloatAsState(
+        targetValue = if (dimmed) 0.618f else 0f,
+        animationSpec = if (isReducedMotion) snap() else tween(durationMillis = 300, easing = FastOutSlowInEasing),
+        label = "spatial_loss_effect"
+    )
 
-    val coverKey = remember(coverModel) { coverCacheKey(coverModel) }
-    var blurredCover by remember(coverKey) {
-        mutableStateOf(coverKey?.let { BlurredDrawableCache.get(it) })
-    }
-
+    // The covers, the newest on top. It fades in over the ones before, which stay until it covers them:
+    // also when songs are skipped faster than that.
+    val covers = remember { mutableStateListOf<CoverLayer>() }
+    val scope = rememberCoroutineScope()
+    val coverKey = coverCacheKey(coverModel)
     LaunchedEffect(coverKey) {
-        val key = coverKey ?: return@LaunchedEffect
-        if (blurredCover != null) return@LaunchedEffect
-        blurredCover = BlurredDrawableCache.getOrCompute(key) {
-            val request = ImageRequest.Builder(context)
-                .data(coverModel)
-                .size(96, 96)
-                .scale(Scale.FILL)
-                .allowHardware(false)
-                .transformations(
-                    SpatialTintTransformation(),
-                    ToolkitBlurTransformation(radius = 12)
-                )
-                .build()
-            val result = SingletonImageLoader.get(context).execute(request)
-            val bitmap = (result as? SuccessResult)?.image?.toBitmap()
-                ?: return@getOrCompute null
-            BitmapDrawable(context.resources, bitmap)
+        val cover = loadBlurredCover(context, coverModel) ?: return@LaunchedEffect
+        if (covers.lastOrNull()?.image === cover) return@LaunchedEffect
+        val layer = CoverLayer(cover, Animatable(if (covers.isEmpty() || isReducedMotion) 1f else 0f))
+        covers += layer
+        scope.launch {
+            layer.alpha.animateTo(1f, tween(durationMillis = 700, easing = LinearOutSlowInEasing))
+            val index = covers.indexOf(layer)
+            if (index > 0) covers.removeRange(0, index)
         }
     }
 
     Box(modifier.background(Color.Black)) {
-        AndroidView(
-            factory = { ctx ->
-                ImageView(ctx).apply {
-                    scaleType = ImageView.ScaleType.CENTER_CROP
-                }
-            },
-            modifier = Modifier.matchParentSize(),
-            onRelease = { view ->
-                view.setImageDrawable(null)
-            },
-            update = { view ->
-                val currentDrawable = blurredCover
-                if (currentDrawable != null && view.drawable !== currentDrawable) {
-                    view.setImageDrawable(currentDrawable)
-                }
-            }
-        )
-
-        Box(
+        Spacer(
             modifier = Modifier
                 .matchParentSize()
                 .drawBehind {
+                    covers.forEach { drawCover(it.image, it.alpha.value) }
                     // lossEffect: 0.42 alpha * 0.618 animated progress,
                     // drawn UNDER the palette gradient (SpatialFlow stacks
                     // NonCanvasPaletteOverlay above the dim).
-                    if (dimAlpha > 0f) drawRect(Color.Black.copy(alpha = 0.42f * dimAlpha))
+                    drawRect(Color.Black, alpha = 0.42f * dimAlpha.value)
                     // NonCanvasPaletteOverlay: static palette gradient.
                     drawRect(
                         Brush.verticalGradient(
                             listOf(
-                                animatedVibrant.copy(alpha = 0.30f),
-                                animatedDarkVibrant.copy(alpha = 0.20f),
-                                animatedDarkMuted.copy(alpha = 0.15f)
+                                animatedVibrant.value.copy(alpha = 0.30f),
+                                animatedDarkVibrant.value.copy(alpha = 0.20f),
+                                animatedDarkMuted.value.copy(alpha = 0.15f)
                             )
                         )
                     )
@@ -283,5 +243,40 @@ fun SpatialBackdrop(
             intensity = 0.055f,
             modifier = Modifier.matchParentSize()
         )
+    }
+}
+
+private class CoverLayer(val image: ImageBitmap, val alpha: Animatable<Float, AnimationVector1D>)
+
+/** Fills the area with the middle of [image]. */
+private fun DrawScope.drawCover(image: ImageBitmap, alpha: Float) {
+    val scale = maxOf(size.width / image.width, size.height / image.height)
+    val width = (size.width / scale).toInt().coerceIn(1, image.width)
+    val height = (size.height / scale).toInt().coerceIn(1, image.height)
+    drawImage(
+        image = image,
+        srcOffset = IntOffset((image.width - width) / 2, (image.height - height) / 2),
+        srcSize = IntSize(width, height),
+        dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
+        alpha = alpha
+    )
+}
+
+/** The blurred cover of [model], from memory if it was asked for before. */
+suspend fun loadBlurredCover(context: Context, model: Any?): ImageBitmap? {
+    val key = coverCacheKey(model) ?: return null
+    return BlurredCoverCache.getOrCompute(key) {
+        val request = ImageRequest.Builder(context)
+            .data(model)
+            .size(96, 96)
+            .scale(Scale.FILL)
+            .allowHardware(false)
+            .transformations(
+                SpatialTintTransformation(),
+                ToolkitBlurTransformation(radius = 12)
+            )
+            .build()
+        val result = SingletonImageLoader.get(context).execute(request)
+        (result as? SuccessResult)?.image?.toBitmap()?.asImageBitmap()
     }
 }

@@ -17,6 +17,7 @@
 
 package com.mardous.booming.ui.adapters.artist
 
+import com.mardous.booming.extensions.notifyChanges
 import com.mardous.booming.ui.screen.discover.roundShape
 import com.google.android.material.imageview.ShapeableImageView
 import android.view.LayoutInflater
@@ -57,9 +58,9 @@ class ArtistAdapter constructor(
 
     private var albumArtistsOnly = false
 
-    var dataSet by Delegates.observable(dataSet) { _: KProperty<*>, _: List<Artist>, _: List<Artist> ->
+    var dataSet by Delegates.observable(dataSet) { _: KProperty<*>, old: List<Artist>, new: List<Artist> ->
         albumArtistsOnly = Preferences.onlyAlbumArtists
-        notifyDataSetChanged()
+        notifyChanges(old, new) { it.id to it.name }
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {

@@ -186,10 +186,9 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
     private fun initAdapter() {
         adapter = createAdapter()
         adapter?.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
-            override fun onChanged() {
-                super.onChanged()
-                checkIsEmpty()
-            }
+            override fun onChanged() = checkIsEmpty()
+            override fun onItemRangeInserted(positionStart: Int, itemCount: Int) = checkIsEmpty()
+            override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) = checkIsEmpty()
         })
     }
 

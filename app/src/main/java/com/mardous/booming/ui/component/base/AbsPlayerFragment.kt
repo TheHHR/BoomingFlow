@@ -17,6 +17,11 @@
 
 package com.mardous.booming.ui.component.base
 
+import coil3.transition.CrossfadeDrawable
+import coil3.request.placeholder
+import kotlinx.coroutines.launch
+import androidx.lifecycle.lifecycleScope
+import com.mardous.booming.ui.component.compose.decoration.loadBlurredCover
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.AnimatorSet
@@ -200,6 +205,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
     private val spatialBackdropState = SpatialBackdropState()
 
     private var spatialContentInitialized = false
+    private var blurredSongId: Long? = null
 
     private var colorAnimatorSet: AnimatorSet? = null
 
@@ -415,7 +421,9 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
         colorAnimatorSet = AnimatorSet()
             .setDuration(scheme.mode.preferredAnimDuration)
             .apply {
-                val tintTargets = getTintTargets(scheme).mapTo(mutableListOf()) {
+                val tintTargets = getTintTargets(scheme).filter {
+                    it.isSurface || it.oldColor != it.newColor
+                }.mapTo(mutableListOf()) {
                     if (it.isSurface) {
                         it.target.animateBackgroundColor(it.newColor)
                     } else {
@@ -468,11 +476,18 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
         blurView?.let {
             if (scheme.blurToken.isBlur) {
                 it.isVisible = true
+                // The scheme of a song comes after the song: its picture is on its way by then.
+                if (blurredSongId == song.id) return@let
+                blurredSongId = song.id
+                val before = it.drawable.let { old -> (old as? CrossfadeDrawable)?.end ?: old }
                 it.load(song) {
+                    // The one before stays until this one fades in over it.
+                    before?.let { old -> placeholder(old) }
                     size(256)
                     precision(Precision.INEXACT)
                     scale(Scale.FILL)
-                    memoryCacheKey("nowplaying:song:${song.id}")
+                    // Not the key of the sharp cover, or one would be taken for the other.
+                    memoryCacheKey("nowplaying:blur:${song.id}")
                     crossfade(1000)
                     transformations(BlurTransformation(
                         context = it.context,
@@ -481,6 +496,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
                 }
             } else {
                 it.isGone = true
+                blurredSongId = null
                 it.setImageDrawable(null)
             }
         }
@@ -521,6 +537,11 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
             if (swatches.darkMuted != 0) ComposeColor(swatches.darkMuted)
             else ComposeColor(palette.backgroundColor)
         spatialBackdropState.dimmed = true
+        // Ready before it is needed: the cover of a streamed song comes over the network.
+        val next = playerViewModel.nextSong
+        if (next.id != -1L) {
+            viewLifecycleOwner.lifecycleScope.launch { loadBlurredCover(requireContext().applicationContext, next) }
+        }
     }
 
     protected fun Menu.onLyricsVisibilityChang(lyricsVisible: Boolean) {
@@ -542,6 +563,8 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
 
     override fun onDestroyView() {
         cancelColorAnimator()
+        blurredSongId = null
+        spatialContentInitialized = false
         coverFragment = null
         super.onDestroyView()
     }

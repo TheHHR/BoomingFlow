@@ -1,5 +1,9 @@
 package com.mardous.booming.ui.screen.player
 
+import androidx.media3.common.util.Util
+import kotlinx.coroutines.ensureActive
+import com.mardous.booming.extensions.systemContrast
+import com.mardous.booming.extensions.isNightMode
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.first
@@ -177,7 +181,7 @@ class PlayerViewModel(
                     fillQueue(saved.name, saved.songs.mapTo(HashSet()) { it.id }, saved.before, saved.after)
                 }
             }
-            setIsPlaying(mediaController.isPlaying)
+            setIsPlaying(!Util.shouldShowPlayButton(mediaController))
             if (progress == C.TIME_UNSET || duration == C.TIME_UNSET) {
                 _progressFlow.value = mediaController.contentPosition
                 _durationFlow.value = mediaController.contentDuration
@@ -215,10 +219,12 @@ class PlayerViewModel(
         val isPlayStateEvent = events.containsAny(
             Player.EVENT_PLAYBACK_STATE_CHANGED,
             Player.EVENT_IS_PLAYING_CHANGED,
-            Player.EVENT_PLAY_WHEN_READY_CHANGED
+            Player.EVENT_PLAY_WHEN_READY_CHANGED,
+            Player.EVENT_PLAYBACK_SUPPRESSION_REASON_CHANGED
         )
         if (isPlayStateEvent) {
-            setIsPlaying(player.playWhenReady && player.isPlaying)
+            // Also while the next song loads: it is about to play, and the button would flip twice.
+            setIsPlaying(!Util.shouldShowPlayButton(player))
             if (player.playbackState == Player.STATE_READY && !player.playWhenReady) {
                 _progressFlow.value = player.contentPosition
                 _durationFlow.value = player.contentDuration
@@ -781,11 +787,24 @@ class PlayerViewModel(
         }
     }
 
+    private var schemeJob: kotlinx.coroutines.Job? = null
+    private var schemeSource: Any? = null
+
     fun generatePlayerScheme(
         context: Context,
         mode: PlayerColorScheme.Mode,
         color: PaletteColor
-    ) = viewModelScope.launch(Dispatchers.Default) {
+    ) {
+        // A song is heard of twice, from memory and from its cover. The second time is nothing new,
+        // and would only start the animation of the colors again.
+        val source = listOf(color, mode, context.isNightMode, context.systemContrast, Preferences.followPlayerColor)
+        if (source == schemeSource) return
+        schemeSource = source
+        schemeJob?.cancel()
+        schemeJob = viewModelScope.launch(Dispatchers.Default) { createPlayerScheme(context, mode, color) }
+    }
+
+    private suspend fun createPlayerScheme(context: Context, mode: PlayerColorScheme.Mode, color: PaletteColor) {
         _paletteColor.value = color
         val currentScheme = colorScheme.mode.takeIf { it == PlayerColorSchemeMode.AppTheme }
         if (currentScheme == mode &&
@@ -795,12 +814,13 @@ class PlayerViewModel(
                 com.mardous.booming.util.Preferences.followPlayerColor
             )
         ) {
-            return@launch
+            return
         }
 
         val result = runCatching {
             PlayerColorScheme.autoColorScheme(context, color, mode)
         }
+        kotlinx.coroutines.currentCoroutineContext().ensureActive()
         if (result.isSuccess) {
             _colorScheme.value = result.getOrThrow()
         } else if (result.isFailure) {

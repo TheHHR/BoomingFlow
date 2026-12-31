@@ -5,7 +5,7 @@ import com.mardous.booming.extensions.resolveColor
 import com.mardous.booming.extensions.resources.withAlpha
 import com.mardous.booming.ui.component.views.PlaceholderDrawable
 
-class PaletteColor(
+data class PaletteColor(
     val backgroundColor: Int,
     val primaryColor: Int,
     val primaryTextColor: Int,

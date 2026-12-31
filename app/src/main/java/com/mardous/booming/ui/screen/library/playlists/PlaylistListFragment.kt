@@ -17,6 +17,7 @@
 
 package com.mardous.booming.ui.screen.library.playlists
 
+import com.mardous.booming.online.data.spotify.SpotifyHomeItem.Companion.LIKED_SONGS_ID
 import androidx.core.view.updateLayoutParams
 import com.google.android.material.appbar.AppBarLayout
 import com.mardous.booming.ui.screen.discover.show
@@ -235,6 +236,14 @@ class PlaylistListFragment : AbsListOrGridFragment<RecyclerView.Adapter<*>>(),
     }
 
     private fun refreshSections() {
+        // What is seen stays where it is when something comes in above it, except at the very top:
+        // there the new things are what should be seen.
+        val isAtTop = !recyclerView.canScrollVertically(-1)
+        updateSections()
+        if (isAtTop) recyclerView.scrollToPosition(0)
+    }
+
+    private fun updateSections() {
         val filter = filter
         val spotify = Preferences.showSpotifyLibraryInPlaylists && spotifyConnected && filter != LibraryFilter.Folders
         val likedVisible = spotify && likedTotal != null &&
@@ -418,8 +427,8 @@ class PlaylistListFragment : AbsListOrGridFragment<RecyclerView.Adapter<*>>(),
         headers = LibrarySection.entries.associateWith { section ->
             LibrarySectionAdapter(section, { !isOpen(section) }) { fold(section) }
         }
-        likedRow = LibraryRowAdapter(itemLayoutRes, ::likedSongsRow)
-        spotifyRows = LibraryRowAdapter(itemLayoutRes, ::row)
+        likedRow = LibraryRowAdapter(itemLayoutRes, { LIKED_SONGS_ID }, ::likedSongsRow)
+        spotifyRows = LibraryRowAdapter(itemLayoutRes, SpotifyHomeItem::uri, ::row)
         albumAdapter = AlbumAdapter(mainActivity, emptyList(), itemLayoutRes, callback = this)
         artistAdapter = ArtistAdapter(
             mainActivity,

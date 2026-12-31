@@ -77,9 +77,10 @@ class SpotifyPlaylistViewModel(application: Application) : AndroidViewModel(appl
                     for (track in pageTracks) {
                         if (seenIds.add(track.id)) allTracks.add(track)
                     }
-                    _tracks.value = allTracks.toList()
                     offset += page.items.size
                     hasMore = page.items.isNotEmpty() && offset < page.total
+                    // As it comes, but never fewer than the cache had: the list would shrink under the finger.
+                    if (!hasMore || allTracks.size >= _tracks.value.size) _tracks.value = allTracks.toList()
                 }
                 .onFailure {
                     hasMore = false

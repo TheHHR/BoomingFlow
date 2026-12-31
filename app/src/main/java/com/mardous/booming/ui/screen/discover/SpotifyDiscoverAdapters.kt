@@ -1,5 +1,6 @@
 package com.mardous.booming.ui.screen.discover
 
+import com.mardous.booming.extensions.notifyChanges
 import android.view.LayoutInflater
 import android.view.MenuItem
 import android.view.View
@@ -93,8 +94,8 @@ class SpotifyTrackAdapter(
         setHasStableIds(true)
     }
 
-    var dataSet: List<SpotifyTrack> by Delegates.observable(emptyList()) { _, _, _ ->
-        notifyDataSetChanged()
+    var dataSet: List<SpotifyTrack> by Delegates.observable(emptyList()) { _, old, new ->
+        notifyChanges(old, new) { it.id }
     }
 
     var downloadedTrackIds: Set<String> = emptySet()

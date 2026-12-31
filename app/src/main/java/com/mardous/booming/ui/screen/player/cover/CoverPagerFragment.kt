@@ -179,7 +179,14 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
                     // work) on identical content is what made next-song
                     // transitions stutter.
                     val currentSongs = currentAdapterSongs
-                    if (currentSongs == null || currentSongs.map { it.id } != queue.map { it.id }) {
+                    val songsAdapter = pager.adapter as? AlbumCoverPagerAdapter
+                    if (!currentSongs.isNullOrEmpty() && songsAdapter != null && queue.size > currentSongs.size &&
+                        currentSongs.indices.all { currentSongs[it].id == queue[it].id }
+                    ) {
+                        // Songs came in behind the others, as those of Spotify do while a list plays.
+                        currentAdapterSongs = queue
+                        songsAdapter.dataSet = queue
+                    } else if (currentSongs == null || currentSongs.map { it.id } != queue.map { it.id }) {
                         currentAdapterSongs = queue
                         pager.adapter = AlbumCoverPagerAdapter(parentFragmentManager, queue)
                         applyCurrentTransition()
@@ -462,8 +469,15 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
     }
 }
 
-class AlbumCoverPagerAdapter(fm: FragmentManager, private val dataSet: List<Song>) :
+class AlbumCoverPagerAdapter(fm: FragmentManager, dataSet: List<Song>) :
     CustomFragmentStatePagerAdapter(fm) {
+
+    /** May only grow at its end: the pages that are there stay as they are. */
+    var dataSet: List<Song> = dataSet
+        set(value) {
+            field = value
+            notifyDataSetChanged()
+        }
 
     private var currentPaletteReceiver: ColorReceiver? = null
     private var currentColorReceiverPosition = -1
