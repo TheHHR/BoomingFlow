@@ -62,7 +62,7 @@ class ArtistMapper : Mapper<Artist, ArtistImage> {
         return ArtistImage(
             id = data.id,
             name = data.name,
-            coverUri = data.safeGetFirstAlbum().albumCover,
+            coverUri = (data.albums.firstOrNull { it.hasName } ?: data.safeGetFirstAlbum()).albumCover,
             isAlbumArtist = data.isAlbumArtist
         )
     }

@@ -1,5 +1,7 @@
 package com.mardous.booming.online.spotify
 
+import com.mardous.booming.online.playback.onlineMediaId
+import com.mardous.booming.core.Connectivity
 import org.koin.core.context.GlobalContext
 import com.mardous.booming.data.repository.Repository
 import android.net.Uri
@@ -54,6 +56,20 @@ suspend fun SpotifyTrack.localSong(): Song? = localSongId?.let { id ->
     }
 }
 
+/** The song of the phone that is this one, if there is any. */
+private suspend fun SpotifyTrack.songOnPhone(): Song? = withContext(Dispatchers.Default) {
+    val (tracks, songs) = LocalMatch.mergeLibrary(
+        listOf(this@songOnPhone), GlobalContext.get().get<Repository>().songsByArtist()
+    )
+    songs[tracks.single().id]
+}
+
+/** The video [videoId] does not play, so that what was found to be it has to be looked up anew. */
+fun forgetResolved(videoId: String) {
+    ResolvedTracks.forget(videoId)
+    spotifyResolutionCache.entries.removeAll { it.value.song.data == onlineMediaId(videoId) }
+}
+
 suspend fun SpotifyTrack.resolveForPlayback(): OnlineQueueItem? {
     if (localSongId != null) return localSong()?.let { OnlineQueueItem(it.toMediaItem(), it) }
     val key = id.ifEmpty { buildSearchQuery() }
@@ -77,6 +93,9 @@ suspend fun SpotifyTrack.resolveForPlayback(): OnlineQueueItem? {
         return item
     }
 
+    // It may have come to the phone in another way.
+    songOnPhone()?.let { return OnlineQueueItem(it.toMediaItem(), it) }
+
     val cached = spotifyResolutionCache[key]
     if (cached != null) {
         // A cached local item whose download was deleted is stale: re-resolve.
@@ -85,14 +104,19 @@ suspend fun SpotifyTrack.resolveForPlayback(): OnlineQueueItem? {
         // Local but no longer in the registry — fall through to a fresh resolve.
     }
 
-    val match = YouTubeMusic.findSong(name, artists.map { it.name }, durationMs.toLong()) ?: return null
+    val match = ResolvedTracks[id]?.also { YouTubeMusic.setOtherVideos(it.id, it.others) } ?: run {
+        if (!Connectivity.isOnline) return null
+        YouTubeMusic.findSong(name, artists.map { it.name }, durationMs.toLong())
+            ?.let { ResolvedTracks.Video(it.videoId, it.durationMs, it.thumbnailUrl, YouTubeMusic.otherVideosOf(it.videoId)) }
+            ?.also { ResolvedTracks[id] = it }
+    } ?: return null
 
     if (id.isNotBlank()) {
-        rememberVideoIdMapping(match.videoId, id)
+        rememberVideoIdMapping(match.id, id)
     }
 
     val item = buildOnlineQueueItem(
-        videoId = match.videoId,
+        videoId = match.id,
         // The names of Spotify: a video is called "Artist - Title (Official Video)".
         title = name,
         artist = artists.joinToString { it.name },

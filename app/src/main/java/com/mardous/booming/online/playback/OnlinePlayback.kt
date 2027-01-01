@@ -2,6 +2,7 @@
 
 package com.mardous.booming.online.playback
 
+import com.mardous.booming.core.Connectivity
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
 import androidx.media3.datasource.HttpDataSource
@@ -112,6 +113,7 @@ fun createStreamingDataSourceFactory(context: Context): DataSource.Factory {
                 // All of it is here, so the address is never asked.
                 dataSpec.buildUpon().setUri("https://cached.invalid/$videoId").setKey(cachedKey).build()
             } else {
+                if (!Connectivity.isOnline) throw FileNotFoundException("No connection for $videoId")
                 // Bounded: the resolver chain (NewPipe + several InnerTube clients) could otherwise
                 // keep the player buffering for minutes with no error.
                 val url = runBlocking {
@@ -130,6 +132,13 @@ fun createStreamingDataSourceFactory(context: Context): DataSource.Factory {
 }
 
 private const val STREAM_RESOLVE_TIMEOUT_MS = 30_000L
+
+/** Whether what is at [uri] plays without a network. Looks at files. */
+fun playsOffline(context: Context, uri: Uri?): Boolean {
+    val videoId = uri?.takeIf(::isOnlineContentUri)?.host ?: return true
+    return DownloadRegistry.get(context, videoId)?.let { localCopyReadable(context, it, videoId) } == true ||
+        StreamCache.completeKey(context, videoId, NewPipeStreamExtractor.getPreferencesSnapshot().first) != null
+}
 
 /**
  * A downloaded copy deleted outside the app (file manager) must not win over

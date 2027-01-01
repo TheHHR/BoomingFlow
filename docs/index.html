@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BoomingFlow: your music files and your Spotify in one Android player</title>
+<meta name="description" content="A free, open-source music player for Android. It plays the files on your phone first, and finds the rest through your Spotify.">
+<meta property="og:title" content="BoomingFlow">
+<meta property="og:description" content="Your music files and your Spotify in one Android player. Free and open source.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://thehhr.github.io/BoomingFlow/">
+<meta property="og:image" content="https://thehhr.github.io/BoomingFlow/img/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://thehhr.github.io/BoomingFlow/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/google-sans-flex-bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="field top">
+  <a class="brand" href="#top" aria-label="BoomingFlow, top of the page">
+    <svg viewBox="52 52 184 184" aria-hidden="true"><path opacity=".45" d="M78.66 197.38c0 3.68.69 7.22 2 10.48-6-3.54-10.27-10.02-10.27-17.96v-88.1c0-7.95 4.27-14.43 10.27-17.97a28 28 0 0 0-2 10.48z"/><path fill-rule="evenodd" d="M106.2 69.85C93.6 70.05 82.12 80.18 82.12 94.31v103.07c0 18.84 20.41 30.57 36.66 21.14L208 166.99c16.26-9.32 16.26-32.88 0-42.29l-89.21-51.53c-4.06-2.36-8.39-3.39-12.59-3.32z"/><path class="bars" d="M122 127.7v32.6M138.5 115.8v56.4M154.9 129.5v28.9M171.3 138v12.4"/></svg>
+    BoomingFlow
+  </a>
+  <nav aria-label="Main">
+    <a href="#library">Library</a>
+    <a href="#streaming">Streaming</a>
+    <a href="#lyrics">Lyrics</a>
+    <a href="#install">Install</a>
+    <a href="https://github.com/TheHHR/BoomingFlow">GitHub</a>
+  </nav>
+</header>
+
+<main id="top">
+
+<section class="field hero" aria-labelledby="title">
+  <img class="backdrop" id="backdrop" src="img/covers/salt-lines.svg" alt="">
+  <div class="pitch">
+    <h1 id="title">Your files and your Spotify, in one player</h1>
+    <p>BoomingFlow is a music player for Android. It plays what is on your phone first, offline and at once, and finds the rest through your Spotify.</p>
+    <p class="actions">
+      <a class="button" href="https://github.com/TheHHR/BoomingFlow/releases/latest">Download the APK</a>
+      <a class="quiet" href="https://github.com/TheHHR/BoomingFlow">See the source</a>
+    </p>
+    <p class="small">Free, no ads. Android 8.0 or newer, about 16 MB.</p>
+  </div>
+  <figure class="phone" id="player">
+    <img id="shot" src="img/screens/player-salt-lines.webp" width="648" height="1440" alt="The player with Salt Lines by Maren Oak">
+  </figure>
+  <div class="shelf">
+    <p id="shelf-label">Pick a record. This page takes its colours, the way the player does.</p>
+    <div id="covers" role="group" aria-labelledby="shelf-label"></div>
+  </div>
+</section>
+
+<section class="band split" id="library" aria-labelledby="library-title">
+  <div class="text">
+    <h2 id="library-title">What is on your phone comes first</h2>
+    <p>Search shows your own songs, albums and artists while you type. Spotify results arrive underneath, and nothing waits for them.</p>
+    <ul class="facts">
+      <li><strong>One page per artist.</strong> The albums you have and the ones on Spotify are on the same page, and yours play from the file.</li>
+      <li><strong>Works with no connection.</strong> Library, search, covers you have seen and streams you have played to the end stay available.</li>
+      <li><strong>Honest tags.</strong> A song without an album stays without one. Android would give it the name of its folder.</li>
+      <li><strong>Move files.</strong> Select songs in a folder and put them in another one, without leaving the app.</li>
+    </ul>
+  </div>
+  <div class="phones">
+    <figure class="phone"><img loading="lazy" src="img/screens/search.webp" width="648" height="1440" alt="Search for “oak” without a connection: one artist, two albums and nine songs from the phone"></figure>
+    <figure class="phone"><img loading="lazy" src="img/screens/artist.webp" width="648" height="1440" alt="The artist page of Maren Oak with songs and albums from the phone"></figure>
+  </div>
+</section>
+
+<section class="band" id="streaming" aria-labelledby="streaming-title">
+  <div class="text wide">
+    <h2 id="streaming-title">Spotify knows what you like. The sound comes from your phone, or from YouTube Music</h2>
+    <p>Sign in to Spotify to see your home page, playlists and Liked Songs. When you press play, each song takes the first of these three routes that works.</p>
+  </div>
+  <ol class="routes">
+    <li><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="34" y="12" width="52" height="96" rx="12"/><path class="cut" d="M52 77V50l20-5v25"/><circle class="cut dot" cx="47" cy="77" r="5.5"/><circle class="cut dot" cx="67" cy="70" r="5.5"/></svg>
+      <h3>Your own file</h3><p>The song is in your library or downloaded before. It plays from the phone and uses no data.</p></li>
+    <li><svg viewBox="0 0 120 120" aria-hidden="true"><path d="M18 74h84v14a16 16 0 0 1-16 16H34a16 16 0 0 1-16-16z"/><path class="line" d="M60 16v46M40 44l20 20 20-20"/></svg>
+      <h3>A stream you have kept</h3><p>Streams played to the end stay on the phone for a while. Download a song or a whole playlist to keep it, with tags and cover.</p></li>
+    <li><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="14" y="30" width="92" height="64" rx="18"/><path class="cut fill" d="M51 46l24 16-24 16z"/></svg>
+      <h3>A new stream</h3><p>The song is matched on YouTube Music and streamed as Opus at about 160 kbps, or AAC at about 256 kbps.</p></li>
+  </ol>
+  <p class="note">Matching is automatic and sometimes picks another version of a song. BoomingFlow isn't made or approved by Spotify or YouTube. It uses your own accounts, in ways those services don't officially support, so a change on their side can break streaming for a while. Your own files aren't affected by that.</p>
+</section>
+
+<section class="field band lyrics" id="lyrics" aria-labelledby="lyrics-title">
+  <div class="text">
+    <h2 id="lyrics-title">Sing along, line by line</h2>
+    <p>Synced lyrics come from the file itself, from Spotify or from seven lyrics services, some of them word by word. Tap a line to go there, or edit the lyrics and save them.</p>
+    <ol class="lines" id="lines" aria-label="Lyrics of Salt Lines">
+      <li>The harbour sleeps beneath the glass</li>
+      <li>I count the waves and let them pass</li>
+      <li>Your name is written in the foam</li>
+      <li>The salt lines always lead me home</li>
+    </ol>
+  </div>
+  <figure class="phone"><img loading="lazy" src="img/screens/lyrics.webp" width="648" height="1440" alt="Fullscreen lyrics with a floating toolbar: edit, previous, play, next and minimize"></figure>
+</section>
+
+<section class="band" id="more" aria-labelledby="more-title">
+  <h2 id="more-title">And the rest of a proper music player</h2>
+  <dl class="more">
+    <div><dt>Several queues</dt><dd>Each queue has a name and remembers where you were. Rename it or turn it into a playlist.</dd></div>
+    <div><dt>Endless music</dt><dd>When the queue ends, similar songs go on. You can switch it off.</dd></div>
+    <div><dt>Equalizer</dt><dd>With AutoEq profiles for your headphones.</dd></div>
+    <div><dt>Even loudness</dt><dd>ReplayGain and gapless playback.</dd></div>
+    <div><dt>Tag editor</dt><dd>Change titles, albums, covers and lyrics in the file.</dd></div>
+    <div><dt>Five widgets</dt><dd>Card, circle, cookie, grid and library, in your colours.</dd></div>
+    <div><dt>Lock screen player</dt><dd>The full player over the lock screen, if you want it.</dd></div>
+    <div><dt>In the car</dt><dd>Android Auto support.</dd></div>
+    <div><dt>Sleep timer</dt><dd>It can wait for the song to finish.</dd></div>
+    <div><dt>Scrobbling</dt><dd>To ListenBrainz and Last.fm.</dd></div>
+    <div><dt>Your tabs</dt><dd>Show, hide and reorder them. Without Spotify it is a plain offline player.</dd></div>
+    <div><dt>Your colours</dt><dd>Light, dark and black, with the colours of your wallpaper or of the cover.</dd></div>
+  </dl>
+</section>
+
+<section class="band" id="install" aria-labelledby="install-title">
+  <h2 id="install-title">Install it</h2>
+  <ol class="steps">
+    <li><h3>Download</h3><p>Get the APK from the <a href="https://github.com/TheHHR/BoomingFlow/releases/latest">latest release</a> on your phone. It needs a 64-bit ARM phone (arm64-v8a) with Android 8.0 or newer.</p></li>
+    <li><h3>Open it</h3><p>Android asks whether your browser may install apps. Allow it, then press Install. Later versions show up inside the app.</p></li>
+    <li><h3>Connect Spotify, if you like</h3><p>In Settings, Streaming, sign in to Spotify and YouTube. Skip this and everything on your phone still works.</p></li>
+  </ol>
+  <div class="questions">
+    <details><summary>Is it on Google Play?</summary><p>No. Releases are on GitHub only, built there from the public source code.</p></details>
+    <details><summary>What does it cost?</summary><p>Nothing. There are no ads and no paid version.</p></details>
+    <details><summary>Where does my data go?</summary><p>There is no BoomingFlow server. Your sign-ins stay on the phone. The app talks directly to the services it uses: Spotify and YouTube for streaming, lyrics and music databases for lyrics, pictures and details, and GitHub for updates. Online features can be switched off in the settings.</p></details>
+    <details><summary>Can I have it next to Booming Music?</summary><p>Yes. They are separate apps.</p></details>
+  </div>
+</section>
+
+</main>
+
+<footer class="field band">
+  <p class="last">Play something you already own.</p>
+  <p><a class="button" href="https://github.com/TheHHR/BoomingFlow/releases/latest">Download the APK</a></p>
+  <p>BoomingFlow is free software under the <a href="https://github.com/TheHHR/BoomingFlow/blob/master/LICENSE.txt">GNU GPL 3.0</a>. It is built on <a href="https://github.com/mardous/BoomingMusic">Booming Music</a> by Christians Martínez Alvarado.</p>
+  <p class="small">The artists, albums and covers on this page are made up. Spotify, YouTube and Android are trademarks of their owners.</p>
+</footer>
+
+<script src="page.js"></script>
+</body>
+</html>

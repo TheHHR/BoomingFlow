@@ -17,6 +17,7 @@
 
 package com.mardous.booming.data.mapper
 
+import com.mardous.booming.data.local.withoutFolderAsAlbum
 import com.mardous.booming.data.local.room.HistoryEntity
 import com.mardous.booming.data.local.room.PlayCountEntity
 import com.mardous.booming.data.local.room.PlaylistEntity
@@ -98,7 +99,7 @@ fun SongEntity.toSong(): Song {
         artistName = artistName,
         albumArtistName = albumArtist,
         genreName = genreName
-    )
+    ).withoutFolderAsAlbum()
 }
 
 fun SongEntity.updateMetadata(song: Song): SongEntity {
@@ -140,7 +141,7 @@ fun PlayCountEntity.toSong(): Song {
         artistName = artistName,
         albumArtistName = albumArtistName,
         genreName = genreName
-    )
+    ).withoutFolderAsAlbum()
 }
 
 fun HistoryEntity.toSong(): Song {
@@ -160,7 +161,7 @@ fun HistoryEntity.toSong(): Song {
         artistName = artistName,
         albumArtistName = albumArtistName,
         genreName = genreName
-    )
+    ).withoutFolderAsAlbum()
 }
 
 fun Song.toPlayCount(timePlayed: Long = -1, playCount: Int = 0, skipCount: Int = 0): PlayCountEntity {

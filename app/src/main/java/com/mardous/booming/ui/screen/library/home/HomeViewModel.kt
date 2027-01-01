@@ -23,6 +23,7 @@ import com.mardous.booming.core.MediaEventBus
 import com.mardous.booming.core.model.MediaEvent
 import com.mardous.booming.data.repository.Repository
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -36,6 +37,8 @@ class HomeViewModel(
 
     private val _uiState = MutableStateFlow<HomeUiState>(HomeUiState.Loading)
     val uiState = _uiState.asStateFlow()
+
+    private var loading: Job? = null
 
     init {
         loadSuggestions()
@@ -51,15 +54,15 @@ class HomeViewModel(
         }
     }
 
-    fun loadSuggestions() = viewModelScope.launch {
-        _uiState.value = HomeUiState.Loading
-        val suggestions = withContext(Dispatchers.IO) {
-            runCatching { repository.homeSuggestions() }.getOrDefault(emptyList())
-        }
-        if (suggestions.isEmpty()) {
-            _uiState.value = HomeUiState.Empty
-        } else {
-            _uiState.value = HomeUiState.Success(suggestions)
+    private fun loadSuggestions() {
+        loading?.cancel()
+        loading = viewModelScope.launch {
+            // What is shown stays until the new suggestions are there.
+            val suggestions = withContext(Dispatchers.IO) {
+                runCatching { repository.homeSuggestions() }.getOrDefault(emptyList())
+            }
+            _uiState.value =
+                if (suggestions.isEmpty()) HomeUiState.Empty else HomeUiState.Success(suggestions)
         }
     }
 }

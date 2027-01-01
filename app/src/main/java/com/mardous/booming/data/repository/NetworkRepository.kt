@@ -440,7 +440,7 @@ class NetworkRepositoryImpl(
                         trackMetadata = ListenBrainzTrackMetadata(
                             artistName = song.displayArtistName(),
                             trackName = song.title,
-                            releaseName = song.albumName,
+                            releaseName = song.albumName.ifBlank { null },
                             additionalInfo = additionalInfo
                         )
                     )
@@ -476,7 +476,7 @@ class NetworkRepositoryImpl(
                         trackMetadata = ListenBrainzTrackMetadata(
                             artistName = song.displayArtistName(),
                             trackName = song.title,
-                            releaseName = song.albumName,
+                            releaseName = song.albumName.ifBlank { null },
                             additionalInfo = additionalInfo
                         )
                     )

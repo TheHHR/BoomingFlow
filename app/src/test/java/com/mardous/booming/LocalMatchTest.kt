@@ -5,10 +5,13 @@ import com.mardous.booming.data.model.Song
 import com.mardous.booming.online.data.spotify.SpotifyAlbum
 import com.mardous.booming.online.data.spotify.SpotifyArtistPage
 import com.mardous.booming.online.data.spotify.SpotifySimpleAlbum
+import com.mardous.booming.online.data.spotify.SpotifySimpleArtist
 import com.mardous.booming.online.data.spotify.SpotifyTrack
 import com.mardous.booming.online.spotify.LocalMatch
+import com.mardous.booming.online.spotify.ResolvedTracks
 import com.mardous.booming.online.spotify.localSongId
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -50,6 +53,23 @@ class LocalMatchTest {
             assertNull(version, LocalMatch.merge(listOf(track("a", version)), listOf(song(1, "One"))).single().localSongId)
             assertNull(version, LocalMatch.merge(listOf(track("a", "One")), listOf(song(1, version))).single().localSongId)
         }
+    }
+
+    @Test
+    fun `in a playlist each artist has songs of their own`() {
+        val library = mapOf("Artist" to listOf(song(1, "Intro"), song(2, "Duet")), "Other" to listOf(song(3, "Intro"), song(2, "Duet")))
+        fun by(track: SpotifyTrack, vararg artists: String) = track.copy(artists = artists.map { SpotifySimpleArtist(name = it) })
+        val (tracks, songs) = LocalMatch.mergeLibrary(
+            listOf(by(track("a", "Intro"), "Other"), by(track("b", "Intro"), "Nobody"), by(track("c", "Duet"), "Artist", "Other"))
+        ) { library[it].orEmpty() }
+        assertEquals(listOf(3L, null, 2L), tracks.map { it.localSongId })
+        assertEquals(setOf(3L, 2L), songs.values.map { it.id }.toSet())
+    }
+
+    @Test
+    fun `songs without an album are none`() {
+        val none = album(-11, song(1, "a", album = ""))
+        assertEquals(emptyList<String>(), LocalMatch.releases("Artist", listOf(none), null).albums.map { it.name })
     }
 
     @Test
@@ -97,5 +117,23 @@ class LocalMatchTest {
         assertEquals(listOf("One", "Two", "Three", "Hidden track"), tracks.map { it.name })
         assertEquals(listOf(1L, 5L, null, 9L), tracks.map { it.localSongId })
         assertEquals(listOf(1L, 9L), LocalMatch.albumTracks(emptyList(), elsewhere, ofAlbum).map { it.localSongId })
+    }
+
+    @Test
+    fun anArtistIsOnlyOneOfTheSameName() {
+        assertTrue(LocalMatch.isSameName("Beyoncé", "beyonce"))
+        assertTrue(LocalMatch.isSameName("Guns N' Roses", "Guns N Roses"))
+        // Alike, and somebody else: their face must not be shown.
+        assertFalse(LocalMatch.isSameName("Kolo Vey", "Kolo Veyra"))
+        assertFalse(LocalMatch.isSameName("!!!", "..."))
+    }
+
+    @Test
+    fun aVideoIsRememberedWithTheNextBestOnes() {
+        val video = ResolvedTracks.Video("abc", 180_000, "https://i/a|b.jpg", listOf("def", "ghi"))
+        assertEquals(video, ResolvedTracks.Video.decode(video.encode()))
+        val alone = ResolvedTracks.Video("abc", 0, null, emptyList())
+        assertEquals(alone, ResolvedTracks.Video.decode(alone.encode()))
+        assertNull(ResolvedTracks.Video.decode("abc|180000"))
     }
 }

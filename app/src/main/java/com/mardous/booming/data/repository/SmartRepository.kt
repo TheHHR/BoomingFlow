@@ -74,26 +74,28 @@ class RealSmartRepository(
     private val playCountDao: PlayCountDao,
 ) : SmartRepository {
 
-    override suspend fun topAlbums(): List<Album> =
-        topAlbumsWithIgnored().filterNot { Preferences.isIgnoredAlbum(it) }
+    override suspend fun topAlbums(): List<Album> = albumsOf(playCountSongs())
 
-    private suspend fun topAlbumsWithIgnored() =
-        albumRepository.splitIntoAlbums(playCountSongs(), sorted = false)
-
-    override suspend fun topAlbumArtists(): List<Artist> =
-        artistRepository.splitIntoAlbumArtists(topAlbumsWithIgnored())
+    override suspend fun topAlbumArtists(): List<Artist> = albumArtistsOf(playCountSongs())
 
     override suspend fun recentSongs(): List<Song> =
         songRepository.songs(makeLastAddedCursor())
 
-    override suspend fun recentAlbums(): List<Album> =
-        recentAlbumsWithIgnored().filterNot { Preferences.isIgnoredAlbum(it) }
+    override suspend fun recentAlbums(): List<Album> = albumsOf(recentSongs())
 
-    private suspend fun recentAlbumsWithIgnored() =
-        albumRepository.splitIntoAlbums(recentSongs(), sorted = false)
+    override suspend fun recentAlbumArtists(): List<Artist> = albumArtistsOf(recentSongs())
 
-    override suspend fun recentAlbumArtists(): List<Artist> =
-        artistRepository.splitIntoAlbumArtists(recentAlbumsWithIgnored())
+    /** The albums of [songs] in their order, each with all of its songs and not only with these. */
+    private fun albumsOf(songs: List<Song>): List<Album> {
+        val whole = albumRepository.albums().associateBy { it.id }
+        return songs.map { it.albumId }.distinct().mapNotNull(whole::get)
+    }
+
+    /** As [albumsOf]. */
+    private fun albumArtistsOf(songs: List<Song>): List<Artist> {
+        val whole = artistRepository.albumArtists().associateBy { it.name.lowercase() }
+        return artistRepository.splitIntoAlbumArtists(songs).mapNotNull { whole[it.name.lowercase()] }
+    }
 
     override suspend fun notRecentlyPlayedSongs(): List<Song> {
         return buildList {

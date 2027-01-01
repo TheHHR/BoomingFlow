@@ -137,7 +137,7 @@ fun Song.showGoToMenu(fragment: Fragment): Boolean {
     val libraryViewModel = fragment.getActivityViewModel<LibraryViewModel>()
     GoToMenuDialog(
         artistNames = names,
-        showAlbumRow = true,
+        showAlbumRow = albumName.isNotBlank(),
         showGenreRow = true,
         onArtistSelected = { chosen ->
             navController.navigate(R.id.nav_artist_detail, artistDetailArgs(-1, chosen))

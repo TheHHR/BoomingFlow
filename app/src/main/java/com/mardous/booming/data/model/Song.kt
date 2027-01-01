@@ -102,7 +102,11 @@ open class Song(
         song.resolvedFromFile
     )
 
-    fun copy(resolvedFromFile: Boolean): Song {
+    fun copy(
+        resolvedFromFile: Boolean = this.resolvedFromFile,
+        albumId: Long = this.albumId,
+        albumName: String = this.albumName
+    ): Song {
         return Song(
             id = id,
             data = data,

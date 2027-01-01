@@ -34,6 +34,10 @@ data class Album(
     val name: String
         get() = safeGetFirstSong().albumName
 
+    /** Songs without an album are in one of this kind, which is not to be shown as an album. */
+    val hasName: Boolean
+        get() = name.isNotEmpty()
+
     val artistId: Long
         get() = safeGetFirstSong().artistId
 
@@ -73,8 +77,6 @@ data class Album(
     }
 
     companion object {
-        const val UNKNOWN_ALBUM_DISPLAY_NAME = "Unknown Album"
-
         val empty = Album(-1, "", "", -1, -1, arrayListOf())
     }
 }

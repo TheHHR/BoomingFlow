@@ -43,7 +43,8 @@ class RealAlbumRepository(private val songRepository: RealSongRepository) : Albu
             DEFAULT_SORT_ORDER
         )
         val songs = with(SongSortMode.AlbumSongs) {
-            songRepository.songs(cursor).sorted()
+            // Those of its folder that have no album may share its id in the system.
+            songRepository.songs(cursor).filter { it.albumId == albumId }.sorted()
         }
         return getAlbumFromSongs(albumId, songs)
     }
@@ -54,7 +55,7 @@ class RealAlbumRepository(private val songRepository: RealSongRepository) : Albu
             splitIntoAlbums(songRepository.library(DEFAULT_SORT_ORDER), sorted = false)
         }
         return with(AlbumSortMode.AllAlbums) { grouped.sorted() }.filter {
-            it.songCount >= minSongCount && !Preferences.isIgnoredAlbum(it)
+            it.hasName && it.songCount >= minSongCount && !Preferences.isIgnoredAlbum(it)
         }
     }
 

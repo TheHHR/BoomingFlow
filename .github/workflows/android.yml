@@ -8,6 +8,7 @@ on:
       - ".idea/"
       - "assets/"
       - "metadata/"
+      - "docs/**"
       - "*.md"
       - "LICENSE.txt"
   pull_request:
@@ -15,6 +16,7 @@ on:
       - ".idea/"
       - "assets/"
       - "metadata/"
+      - "docs/**"
       - "*.md"
       - "LICENSE.txt"
 

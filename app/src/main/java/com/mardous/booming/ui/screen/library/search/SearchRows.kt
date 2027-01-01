@@ -1,5 +1,6 @@
 package com.mardous.booming.ui.screen.library.search
 
+import com.mardous.booming.extensions.media.albumArtistName
 import androidx.annotation.StringRes
 import com.mardous.booming.R
 import com.mardous.booming.data.local.room.PlaylistWithSongs
@@ -108,7 +109,7 @@ data class SearchFound(
 
         private fun searchable(item: Any): SearchableText = when (item) {
             is Song -> SearchableText(item.title, item.artistName, item.albumName)
-            is Album -> SearchableText(item.name, item.albumArtistName ?: item.artistName)
+            is Album -> SearchableText(item.name, item.albumArtistName())
             is Artist -> SearchableText(item.name)
             is Genre -> SearchableText(item.name)
             is PlaylistWithSongs -> SearchableText(item.playlistEntity.playlistName)

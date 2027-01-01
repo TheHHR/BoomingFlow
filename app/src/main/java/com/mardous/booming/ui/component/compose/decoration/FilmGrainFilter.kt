@@ -107,9 +107,8 @@ fun FilmGrainLayer(
 ) {
     if (!enabled) return
 
-    val isAtLeastTiramisu = remember { Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU }
-    val runtimeShader = remember(isAtLeastTiramisu) {
-        if (isAtLeastTiramisu) {
+    val runtimeShader = remember {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             try {
                 RuntimeShader(AGSL_GRAIN_SHADER)
             } catch (_: Throwable) {

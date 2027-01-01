@@ -127,11 +127,11 @@ class ExpressivePlayerFragment : AbsPlayerFragment(R.layout.fragment_expressive_
             val displayCutout = insets.getInsets(Type.displayCutout())
             if (v === binding.root) {
                 // Portrait: the root must stay full-bleed so the Fluid/Blur
-                // backgrounds span under the status bar; the status-bar
-                // inset goes to the transparent toolbar instead.
-                v.updatePadding(top = 0, bottom = systemBars.bottom)
+                // backgrounds span under the system bars; their insets go to
+                // the transparent toolbar and to a guideline instead.
                 v.updatePadding(left = displayCutout.left, right = displayCutout.right)
                 binding.playerToolbar?.updatePadding(top = systemBars.top)
+                binding.bottomInset?.setGuidelineEnd(systemBars.bottom)
             } else {
                 v.updatePadding(top = systemBars.top, bottom = systemBars.bottom)
                 v.updatePadding(left = displayCutout.left, right = displayCutout.right)

@@ -17,6 +17,10 @@
 
 package com.mardous.booming.data.repository
 
+import com.mardous.booming.data.local.withoutFolderAsAlbum
+import com.mardous.booming.data.local.AlbumTags
+import com.mardous.booming.core.model.MediaEvent
+import com.mardous.booming.core.MediaEventBus
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.ConcurrentHashMap
 import com.mardous.booming.util.Remembered
@@ -42,7 +46,6 @@ import com.mardous.booming.core.sort.SongSortMode
 import com.mardous.booming.data.local.MediaQueryDispatcher
 import com.mardous.booming.data.local.room.InclExclDao
 import com.mardous.booming.data.local.room.InclExclEntity
-import com.mardous.booming.data.model.Album
 import com.mardous.booming.data.model.Artist
 import com.mardous.booming.data.model.Song
 import com.mardous.booming.data.model.UnindexedSong
@@ -75,12 +78,17 @@ interface SongRepository {
 @SuppressLint("InlinedApi")
 class RealSongRepository(
     private val context: Context,
-    private val inclExclDao: InclExclDao
+    private val inclExclDao: InclExclDao,
+    private val mediaEventBus: MediaEventBus
 ) : SongRepository {
 
     private val changes = AtomicInteger()
 
     init {
+        AlbumTags.onChanged = {
+            changes.incrementAndGet()
+            mediaEventBus.postEvent(MediaEvent.MediaContentChanged)
+        }
         context.contentResolver.registerContentObserver(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, true,
             object : ContentObserver(null) {
@@ -433,7 +441,7 @@ class RealSongRepository(
                     val artist = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST)
                         .orEmpty().ifEmpty { Artist.UNKNOWN }
                     val album = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM)
-                        .orEmpty().ifEmpty { Album.UNKNOWN_ALBUM_DISPLAY_NAME }
+                        .orEmpty()
                     val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
                         ?.toLongOrDefault(0) ?: 0L
 
@@ -460,7 +468,7 @@ class RealSongRepository(
         val dateAdded = cursor.getLong(cursor.getColumnIndexOrThrow(AudioColumns.DATE_ADDED))
         val dateModified = cursor.getLong(cursor.getColumnIndexOrThrow(AudioColumns.DATE_MODIFIED))
         val albumId = cursor.getLong(cursor.getColumnIndexOrThrow(AudioColumns.ALBUM_ID))
-        val albumName = cursor.getStringSafe(AudioColumns.ALBUM) ?: Album.UNKNOWN_ALBUM_DISPLAY_NAME
+        val albumName = cursor.getStringSafe(AudioColumns.ALBUM) ?: ""
         val artistId = cursor.getLong(cursor.getColumnIndexOrThrow(AudioColumns.ARTIST_ID))
         val artistName = cursor.getStringSafe(AudioColumns.ARTIST) ?: ""
         val albumArtistName = cursor.getStringSafe(AudioColumns.ALBUM_ARTIST)
@@ -484,7 +492,7 @@ class RealSongRepository(
             genreName = genreName,
             volumeName = volumeName,
             resolvedFromFile = resolvedFromFile
-        )
+        ).withoutFolderAsAlbum()
     }
 
     companion object {

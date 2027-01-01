@@ -702,7 +702,7 @@
     <string name="app_widget_card">Kart</string>
     <string name="app_widget_card_desc">Minimalist ve basitleştirilmiş tarz</string>
     <string name="select_playlists_title">Oynatma listelerini seç</string>
-    <string name="no_playlists_that_match_x">\"%#\" adında bir oynatma listeniz yok.</string>
+    <string name="no_playlists_that_match_x">\"%s\" adında bir oynatma listeniz yok.</string>
     <string name="songs_added_to_playlists">Oynatma listelerine şarkılar eklendi.</string>
     <string name="no_playlists_label">Oynatma listesi yok</string>
     <string name="channel_surround_7_1">7.1 Uzamsal</string>

@@ -78,6 +78,12 @@ class PlaylistsSectionsViewModel(application: Application) : AndroidViewModel(ap
     fun load() = viewModelScope.launch {
         if (loaded || !SpotifyPrefs.isConnected(context)) return@launch
         loaded = true
+        // While the session is restored, this is called again when it is.
+        SpotifyClient.getEffectiveToken()
+        if (!SpotifyClient.isAuthenticated()) {
+            loaded = false
+            return@launch
+        }
         coroutineScope {
             val liked = async {
                 SpotifyClient.likedSongs(limit = 50, offset = 0)
@@ -99,6 +105,7 @@ class PlaylistsSectionsViewModel(application: Application) : AndroidViewModel(ap
             val likedFailed = liked.await()
             val libraryFailed = library.await()
             if (likedFailed || libraryFailed) {
+                loaded = false
                 restoreCache()
             } else {
                 saveCache()

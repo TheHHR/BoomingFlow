@@ -140,7 +140,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
         val names = song.gotoArtistNames()
         GoToMenuDialog(
             artistNames = names,
-            showAlbumRow = true,
+            showAlbumRow = song.albumName.isNotBlank(),
             showGenreRow = true,
             onArtistSelected = { chosen ->
                 goToDestination(

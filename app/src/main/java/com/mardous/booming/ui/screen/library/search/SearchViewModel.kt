@@ -1,5 +1,6 @@
 package com.mardous.booming.ui.screen.library.search
 
+import com.mardous.booming.core.Connectivity
 import androidx.lifecycle.AndroidViewModel
 import android.app.Application
 import androidx.lifecycle.viewModelScope
@@ -108,11 +109,11 @@ class SearchViewModel(
             SearchQuery.FilterMode.entries.forEach { repository.search(SearchQuery(it, "a"), null) }
         }
         @OptIn(FlowPreview::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-        combine(searchQuery, searchFilter) { query, filter -> query to filter }
+        combine(searchQuery, searchFilter, Connectivity.online) { query, filter, isOnline -> Triple(query, filter, isOnline) }
             .debounce(60)
             .distinctUntilChanged()
             // mapLatest: a newer query cancels the older search instead of queueing behind it.
-            .mapLatest { (query, filter) ->
+            .mapLatest { (query, filter, _) ->
                 // A page still loading for the previous query must not append to this one.
                 loadMoreJob?.cancel()
                 loadingMoreSpotify = false
@@ -154,7 +155,7 @@ class SearchViewModel(
         }
         // What is on the phone is there at once; Spotify is only asked when the typing stops.
         val online = async {
-            if (filter != null) return@async null
+            if (filter != null || !Connectivity.isOnline) return@async null
             delay(300)
             spotify(text, mode)
         }

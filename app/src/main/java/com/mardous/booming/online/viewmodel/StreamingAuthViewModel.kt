@@ -1,5 +1,10 @@
 package com.mardous.booming.online.viewmodel
 
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.drop
+import com.mardous.booming.core.Connectivity
+import java.io.File
+import com.mardous.booming.online.spotify.SpotifyPlaylistCache
 import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
@@ -52,6 +57,14 @@ class StreamingAuthViewModel(application: Application) : AndroidViewModel(applic
 
         if (SpotifyPrefs.isConnected(context)) {
             restoreSession()
+        }
+        viewModelScope.launch {
+            // A session lasts an hour, and cannot be renewed without a network: then when there is one again.
+            Connectivity.online.drop(1).filter { it }.collect {
+                if (SpotifyPrefs.isConnected(context) &&
+                    (_authState.value != SpotifyAuthState.CONNECTED || !SpotifyClient.isAuthenticated())
+                ) restoreSession()
+            }
         }
     }
 
@@ -170,6 +183,9 @@ class StreamingAuthViewModel(application: Application) : AndroidViewModel(applic
 
     fun logout() {
         SpotifyPrefs.clearAll(context)
+        // The next account is not to begin with what this one had.
+        listOf("discover_cache/home.json", "playlist_cache/sections.json", "playlist_cache/${SpotifyPlaylistCache.LIKED_KEY}.json")
+            .forEach { File(context.filesDir, it).delete() }
         SpotifyClient.clearToken()
         _accountName.value = ""
         _accountAvatarUrl.value = null

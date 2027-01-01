@@ -1,5 +1,6 @@
 package com.mardous.booming.data.model.network
 
+import com.mardous.booming.core.Connectivity
 import android.content.Context
 import android.content.SharedPreferences
 import android.net.ConnectivityManager
@@ -40,13 +41,12 @@ sealed class NetworkFeature(
 
     sealed class Images(preferenceKey: String, isOnByDefault: Boolean) :
         NetworkFeature(preferenceKey, isOnByDefault) {
-        object Artists : Images(ALLOW_ONLINE_ARTIST_IMAGES_KEY, true) {
-            override val isEnabled: Boolean
-                get() = super.isEnabled && imageDownloadAllowed()
-        }
-        object Albums : Images(ALLOW_ONLINE_ALBUM_COVERS_KEY, true) {
-            override val isEnabled: Boolean
-                get() = super.isEnabled && imageDownloadAllowed()
+        object Artists : Images(ALLOW_ONLINE_ARTIST_IMAGES_KEY, true)
+        object Albums : Images(ALLOW_ONLINE_ALBUM_COVERS_KEY, true)
+
+        companion object {
+            /** What was loaded before is shown in any case: that costs nothing. */
+            val mayDownload: Boolean get() = Connectivity.isOnline && imageDownloadAllowed()
         }
     }
 
@@ -148,15 +148,6 @@ sealed class NetworkFeature(
          * Any connectivity counts as online; the Wi-Fi-only distinction
          * applies only to image downloads (see [isDataSaverEnabled]).
          */
-        fun isOnline(): Boolean {
-            val context = get<Context>()
-            val cm = context.getSystemService<ConnectivityManager>() ?: return false
-            val nc = cm.getNetworkCapabilities(cm.activeNetwork)
-            if (nc != null) {
-                return nc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-                        nc.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
-            }
-            return false
-        }
+        fun isOnline(): Boolean = Connectivity.isOnline
     }
 }

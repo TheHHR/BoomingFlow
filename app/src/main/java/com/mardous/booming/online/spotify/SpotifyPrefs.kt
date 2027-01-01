@@ -3,11 +3,6 @@ package com.mardous.booming.online.data.spotify
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.put
 
 /**
  * SharedPreferences helper for all Spotify-related persistence.
@@ -116,100 +111,50 @@ object SpotifyPrefs {
         remove(KEY_PLAYLISTS_CACHE)
     }
 
-    // ── Artist image URL persistence ─────────────────────────────────────
+    // ── Where pictures are ───────────────────────────────────────────────
     //
-    // Resolved Spotify artist-image URLs, keyed by the normalized artist
-    // name. Persisted so artist pictures survive restarts and work offline
-    // (the Coil disk cache then serves the image itself). The map is
-    // insertion-ordered and trimmed to [MAX_ARTIST_IMAGE_URLS] entries.
+    // The addresses of the artist pictures and album covers that were found on Spotify, so that they
+    // are not searched again, and are there without a network: the image loader keeps the pictures.
+    // Each is an entry of its own, as they are read for every row of a list.
 
-    private const val KEY_ARTIST_IMAGE_URLS = "spotify_artist_image_urls"
-    private const val MAX_ARTIST_IMAGE_URLS = 500
+    private const val PICTURES_NAME = "online_pictures"
+    private const val ARTIST = "artist:"
+    private const val COVER = "cover:"
+    private const val MAX_PICTURES = 5_000
 
-    fun getArtistImageUrl(context: Context, nameKey: String): String? {
-        val map = readArtistImageUrls(context)
-        return map[nameKey]?.takeIf { it.isNotBlank() }
-    }
+    /** What was kept before 1.1.143, each in one text. Some are those of other artists and albums, so they are searched again. */
+    private const val OLD_ARTIST_IMAGE_URLS = "spotify_artist_image_urls"
+    private const val OLD_ALBUM_COVER_URLS = "spotify_album_cover_urls"
 
-    fun setArtistImageUrl(context: Context, nameKey: String, url: String?) {
-        val map = readArtistImageUrls(context).toMutableMap()
-        if (url.isNullOrBlank()) {
-            map.remove(nameKey)
-        } else {
-            map[nameKey] = url
-        }
-        while (map.size > MAX_ARTIST_IMAGE_URLS) {
-            map.remove(map.keys.first())
-        }
-        val json = buildJsonObject {
-            for ((name, imageUrl) in map) put(name, imageUrl)
-        }
-        prefs(context).edit { putString(KEY_ARTIST_IMAGE_URLS, json.toString()) }
-    }
+    @Volatile
+    private var picturePrefs: SharedPreferences? = null
 
-    /**
-     * Drops the persisted cover-art URL for a name key. Called when an
-     * alias is removed so a stale picture from the merged entry can't
-     * outlive the unmerge (the next lookup re-searches fresh).
-     */
-    fun removeArtistImageUrl(context: Context, nameKey: String) {
-        val map = readArtistImageUrls(context)
-        if (!map.containsKey(nameKey)) return
-        val updated = map.toMutableMap()
-        updated.remove(nameKey)
-        val json = buildJsonObject {
-            for ((name, imageUrl) in updated) put(name, imageUrl)
-        }
-        prefs(context).edit { putString(KEY_ARTIST_IMAGE_URLS, json.toString()) }
-    }
-
-    private fun readArtistImageUrls(context: Context): Map<String, String> {
-        val stored = prefs(context).getString(KEY_ARTIST_IMAGE_URLS, null) ?: return emptyMap()
-        return runCatching {
-            Json.parseToJsonElement(stored).jsonObject.entries.associate { (name, value) ->
-                name to value.jsonPrimitive.content
+    private fun pictures(context: Context): SharedPreferences = picturePrefs ?: synchronized(this) {
+        picturePrefs ?: context.applicationContext.getSharedPreferences(PICTURES_NAME, Context.MODE_PRIVATE).also {
+            prefs(context).edit {
+                remove(OLD_ARTIST_IMAGE_URLS)
+                remove(OLD_ALBUM_COVER_URLS)
             }
-        }.getOrDefault(emptyMap())
-    }
-
-    // ── Album cover URL persistence ──────────────────────────────────────
-    //
-    // Resolved Spotify album-cover URLs, keyed by the normalized
-    // "artist|album" pair. Persisted so online covers survive restarts
-    // and work offline (the Coil disk cache then serves the image
-    // itself). The map is insertion-ordered and trimmed to
-    // [MAX_ALBUM_COVER_URLS] entries.
-
-    private const val KEY_ALBUM_COVER_URLS = "spotify_album_cover_urls"
-    private const val MAX_ALBUM_COVER_URLS = 1000
-
-    fun getAlbumCoverUrl(context: Context, key: String): String? {
-        val map = readAlbumCoverUrls(context)
-        return map[key]?.takeIf { it.isNotBlank() }
-    }
-
-    fun setAlbumCoverUrl(context: Context, key: String, url: String?) {
-        val map = readAlbumCoverUrls(context).toMutableMap()
-        if (url.isNullOrBlank()) {
-            map.remove(key)
-        } else {
-            map[key] = url
+            picturePrefs = it
         }
-        while (map.size > MAX_ALBUM_COVER_URLS) {
-            map.remove(map.keys.first())
-        }
-        val json = buildJsonObject {
-            for ((coverKey, imageUrl) in map) put(coverKey, imageUrl)
-        }
-        prefs(context).edit { putString(KEY_ALBUM_COVER_URLS, json.toString()) }
     }
 
-    private fun readAlbumCoverUrls(context: Context): Map<String, String> {
-        val stored = prefs(context).getString(KEY_ALBUM_COVER_URLS, null) ?: return emptyMap()
-        return runCatching {
-            Json.parseToJsonElement(stored).jsonObject.entries.associate { (key, value) ->
-                key to value.jsonPrimitive.content
-            }
-        }.getOrDefault(emptyMap())
+    private fun putPicture(context: Context, key: String, url: String) {
+        val pictures = pictures(context)
+        pictures.edit {
+            // Any half of them: what is missed is searched again.
+            if (pictures.all.size >= MAX_PICTURES) pictures.all.keys.take(MAX_PICTURES / 2).forEach(::remove)
+            putString(key, url)
+        }
     }
+
+    fun getArtistImageUrl(context: Context, nameKey: String): String? = pictures(context).getString(ARTIST + nameKey, null)
+
+    fun setArtistImageUrl(context: Context, nameKey: String, url: String) = putPicture(context, ARTIST + nameKey, url)
+
+    fun removeArtistImageUrl(context: Context, nameKey: String) = pictures(context).edit { remove(ARTIST + nameKey) }
+
+    fun getAlbumCoverUrl(context: Context, key: String): String? = pictures(context).getString(COVER + key, null)
+
+    fun setAlbumCoverUrl(context: Context, key: String, url: String) = putPicture(context, COVER + key, url)
 }

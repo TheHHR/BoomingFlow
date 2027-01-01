@@ -1,5 +1,15 @@
 package com.mardous.booming.ui.screen.discover
 
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Dispatchers
+import com.mardous.booming.online.spotify.LocalMatch
+import com.mardous.booming.data.repository.Repository
+import com.mardous.booming.data.model.Song
 import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
@@ -12,7 +22,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-class SpotifyPlaylistViewModel(application: Application) : AndroidViewModel(application) {
+/** The tracks of a playlist, where those that are on the phone are these songs. */
+class PlaylistTracks(val tracks: List<SpotifyTrack> = emptyList(), val songsById: Map<String, Song> = emptyMap())
+
+class SpotifyPlaylistViewModel(
+    application: Application,
+    private val repository: Repository
+) : AndroidViewModel(application) {
 
     private val _playlist = MutableStateFlow<SpotifyPlaylist?>(null)
     val playlist = _playlist.asStateFlow()
@@ -23,16 +39,30 @@ class SpotifyPlaylistViewModel(application: Application) : AndroidViewModel(appl
     private val _tracks = MutableStateFlow<List<SpotifyTrack>>(emptyList())
     val tracks = _tracks.asStateFlow()
 
+    private val library = MutableStateFlow(0)
+
+    /** What is to be seen and played. The [tracks] are as Spotify has them. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val shown = combine(_tracks, library) { tracks, _ -> tracks }.mapLatest { tracks ->
+        val (merged, songs) = LocalMatch.mergeLibrary(tracks, repository.songsByArtist())
+        PlaylistTracks(merged, songs)
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, PlaylistTracks())
+
     private val _loading = MutableStateFlow(true)
     val loading = _loading.asStateFlow()
 
     private var loaded = false
 
+    /** Songs came to the phone, or are gone from it. */
+    fun libraryChanged() {
+        library.value++
+    }
+
     fun load(playlistId: String?) {
         if (loaded) return
         loaded = true
         // IO: the on-disk cache (multi-MB JSON for big libraries) is read, decoded and written here.
-        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+        viewModelScope.launch(Dispatchers.IO) {
             if (playlistId == null) loadLikedSongs() else loadPlaylist(playlistId)
         }
     }

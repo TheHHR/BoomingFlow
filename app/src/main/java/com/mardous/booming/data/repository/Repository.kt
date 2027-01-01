@@ -107,6 +107,7 @@ interface Repository {
     fun artistById(artistId: Long): Artist
     fun albumArtistByName(name: String): Artist
     fun prepareArtists()
+    fun songsByArtist(): (String) -> List<Song>
     suspend fun songById(songId: Long): Song
     suspend fun songsByGenre(genreId: Long): List<Song>
     fun songByGenre(genreId: Long): Song
@@ -356,6 +357,8 @@ class RealRepository(
     override fun artistById(artistId: Long): Artist = artistRepository.artist(artistId)
 
     override fun prepareArtists() = artistRepository.prepare()
+
+    override fun songsByArtist() = artistRepository.songsByArtist()
 
     override fun albumArtistByName(name: String): Artist = artistRepository.albumArtist(name)
 

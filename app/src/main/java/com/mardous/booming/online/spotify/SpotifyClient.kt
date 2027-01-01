@@ -113,7 +113,7 @@ object SpotifyClient {
     private var tokenRefresher: (suspend () -> Boolean)? = null
     @Volatile private var anonymousToken: String? = null
     @Volatile private var anonymousTokenExpiryMs: Long = 0L
-    private val anonymousTokenMutex = Mutex()
+    private val tokenMutex = Mutex()
 
     fun setTokenRefresher(refresher: (suspend () -> Boolean)?) {
         tokenRefresher = refresher
@@ -133,11 +133,13 @@ object SpotifyClient {
      * Returns the active user token if authenticated, or automatically fetches/reuses an anonymous Spotify web token.
      */
     suspend fun getEffectiveToken(): String? {
-        val userToken = accessToken
-        if (!userToken.isNullOrBlank()) return userToken
+        accessToken?.takeIf { it.isNotBlank() }?.let { return it }
 
         // Requests that start together wait for one token.
-        return anonymousTokenMutex.withLock {
+        return tokenMutex.withLock {
+            accessToken?.takeIf { it.isNotBlank() }?.let { return it }
+            // Who is signed in must not be answered as a guest, only because the session has to be renewed.
+            if (tokenRefresher?.invoke() == true) accessToken?.let { return it }
             anonymousToken?.takeIf { System.currentTimeMillis() < anonymousTokenExpiryMs } ?: fetchAnonymousToken()
         }
     }

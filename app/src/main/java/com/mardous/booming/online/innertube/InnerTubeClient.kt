@@ -779,6 +779,10 @@ object InnerTubeClient {
                 } else {
                     response.body.charStream().use { reader ->
                         JsonParser.parseReader(reader).asJsonObject
+                    }.also {
+                        val playability = it.getAsJsonObject("playabilityStatus")
+                        val status = playability?.get("status")?.asString
+                        if (status != "OK") Log.w(TAG, "Player $clientName: $status, ${playability?.get("reason")}")
                     }
                 }
             }

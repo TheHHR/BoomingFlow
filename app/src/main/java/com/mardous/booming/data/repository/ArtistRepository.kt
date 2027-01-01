@@ -43,6 +43,9 @@ interface ArtistRepository {
     fun albumArtists(): List<Artist>
     fun albumArtist(artistName: String): Artist
 
+    /** The songs of each artist by name, as the library is now: for asking about many. */
+    fun songsByArtist(): (String) -> List<Song>
+
     /** Does what takes long before an artist is opened. */
     fun prepare()
 }
@@ -87,6 +90,11 @@ class RealArtistRepository(
             names.mapTo(HashSet()) { it.lowercase() }.forEach { index.getOrPut(it) { mutableListOf() }.add(song) }
         }
         return index
+    }
+
+    override fun songsByArtist(): (String) -> List<Song> {
+        val index = songsByName.get(splitState(), ::indexSongs)
+        return { name -> index[name.resolveArtistAlias().lowercase()].orEmpty() }
     }
 
     override fun prepare() {

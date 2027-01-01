@@ -1133,4 +1133,8 @@
     <string name="local_songs_title">Local songs</string>
     <string name="show_all_songs">Show all songs</string>
     <string name="open_lyrics_editor">Open the lyrics editor</string>
+    <string name="sign_in_not_secure">This connection is not secure, so the sign-in was stopped. Try another network.</string>
+    <string name="no_connection">No internet connection</string>
+    <string name="not_on_phone_offline">\"%1$s\" is not on this phone, and there is no internet connection</string>
+    <string name="queue_needs_connection">No internet connection: nothing else in the queue is on this phone</string>
 </resources>

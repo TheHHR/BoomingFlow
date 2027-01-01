@@ -17,6 +17,7 @@
 
 package com.mardous.booming.ui.adapters
 
+import android.annotation.SuppressLint
 import com.mardous.booming.ui.screen.discover.roundShape
 import com.google.android.material.imageview.ShapeableImageView
 import android.view.LayoutInflater
@@ -111,6 +112,8 @@ class SearchAdapter(
             else -> false
         }
 
+        // Each of them has an equals of its own.
+        @SuppressLint("DiffUtilEquals")
         override fun areContentsTheSame(oldItem: Any, newItem: Any): Boolean = oldItem == newItem
     }
 

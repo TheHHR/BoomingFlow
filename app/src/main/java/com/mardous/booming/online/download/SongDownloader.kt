@@ -1,5 +1,9 @@
 package com.mardous.booming.online.download
 
+import com.mardous.booming.online.spotify.localSongId
+import com.mardous.booming.online.spotify.LocalMatch
+import com.mardous.booming.online.playback.isOnline
+import com.mardous.booming.core.Connectivity
 import com.mardous.booming.online.playback.streamClient
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -258,6 +262,12 @@ class SongDownloader(
                     endTask()
                     return@launch
                 }
+                if (!resolved.song.isOnline) {
+                    // It is on the phone already, and not one of ours: it must not be deleted as a download.
+                    enqueuedTrackIds.remove(trackKey)
+                    endTask()
+                    return@launch
+                }
                 val videoId = resolved.song.data.removePrefix("yt:")
                 // Already downloaded: re-verify the file and refresh its
                 // tags/artwork with the current metadata instead of skipping.
@@ -318,7 +328,7 @@ class SongDownloader(
     /**
      * Looks for an existing audio file in the device's music collection whose
      * title and artist match the given track (duration within a few seconds).
-     * Falls back to a title + duration match when the artist tag differs.
+     * Falls back to a title + duration match when the file names no artist.
      */
     private fun findExistingLocalFile(title: String, artist: String, durationMs: Int): Uri? {
         val byTitleAndArtist = queryLocalFile(
@@ -330,7 +340,9 @@ class SongDownloader(
         if (byTitleAndArtist != null) return byTitleAndArtist
         if (durationMs <= 0) return null
         return queryLocalFile(
-            selection = "${MediaStore.Audio.Media.TITLE} = ? COLLATE NOCASE",
+            // Another artist may have a song of that name and length as well.
+            selection = "${MediaStore.Audio.Media.TITLE} = ? COLLATE NOCASE AND " +
+                "${MediaStore.Audio.Media.ARTIST} = '<unknown>'",
             selectionArgs = arrayOf(title.trim()),
             durationMs = durationMs
         )
@@ -462,10 +474,13 @@ class SongDownloader(
      * files, so re-running it on every playlist load is cheap.
      */
     fun enqueueMissing(tracks: List<SpotifyTrack>, format: DownloadFormat = derivedDownloadFormat()) {
-        if (tracks.isEmpty()) return
-        val missing = tracks.filterNot { it.id.isNotBlank() && isSpotifyTrackDownloaded(it.id) }
-        if (missing.isEmpty()) return
-        enqueue(missing, format)
+        // Every one of them would fail. It is asked again when the playlist is opened.
+        if (tracks.isEmpty() || !Connectivity.isOnline) return
+        scope.launch {
+            val (known, _) = LocalMatch.mergeLibrary(tracks, repository.songsByArtist())
+            val missing = known.filterNot { it.localSongId != null || (it.id.isNotBlank() && isSpotifyTrackDownloaded(it.id)) }
+            if (missing.isNotEmpty()) enqueue(missing, format)
+        }
     }
 
     fun deleteDownloaded(videoId: String) {
@@ -490,7 +505,10 @@ class SongDownloader(
     private fun deleteUri(uri: String) {
         try {
             val parsed = Uri.parse(uri)
-            if (parsed.scheme == "content") {
+            if (!isOurFile(parsed)) {
+                // A song the user already had: it only stops counting as a download.
+                Log.i(TAG, "Kept $uri, it was not downloaded by this app")
+            } else if (parsed.scheme == "content") {
                 context.contentResolver.delete(parsed, null, null)
             } else {
                 parsed.path?.let { java.io.File(it).delete() }
@@ -499,6 +517,16 @@ class SongDownloader(
             Log.w(TAG, "Failed to delete download $uri", e)
         }
         DownloadRegistry.removeByUri(context, uri)
+    }
+
+    /** Whether [uri] is in the folder downloads go to. Songs found elsewhere are adopted, not ours. */
+    @Suppress("DEPRECATION")
+    private fun isOurFile(uri: Uri): Boolean {
+        val path = if (uri.scheme == "content") {
+            context.contentResolver.query(uri, arrayOf(MediaStore.Audio.Media.DATA), null, null, null)
+                ?.use { if (it.moveToFirst()) it.getString(0) else null }
+        } else uri.path
+        return path?.contains("/$RELATIVE_PATH/") == true
     }
 
     private suspend fun processTask(task: DownloadTask) = withContext(Dispatchers.IO) {

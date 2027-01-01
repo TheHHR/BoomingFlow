@@ -488,6 +488,8 @@ class PlaylistListFragment : AbsListOrGridFragment<RecyclerView.Adapter<*>>(),
         // save at drag end keeps the DB current instead.
         if (playlistAdapter?.isDragging == true) return
         libraryViewModel.forceReload(ReloadType.Playlists)
+        libraryViewModel.forceReload(ReloadType.Albums)
+        libraryViewModel.forceReload(ReloadType.Artists)
         if (filter == LibraryFilter.Folders) folders.reload()
     }
 

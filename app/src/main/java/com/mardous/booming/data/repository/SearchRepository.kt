@@ -17,6 +17,7 @@
 
 package com.mardous.booming.data.repository
 
+import com.mardous.booming.extensions.media.albumArtistName
 import android.content.Context
 import com.mardous.booming.R
 import com.mardous.booming.data.SearchFilter
@@ -112,7 +113,7 @@ class RealSearchRepository(
 
     private fun getAlbums(query: String): List<Album> =
         SearchMatcher.filterRanked(albumRepository.albums(), query) { album ->
-            SearchableText(album.name, album.albumArtistName)
+            SearchableText(album.name, album.albumArtistName())
         }
 
     /**

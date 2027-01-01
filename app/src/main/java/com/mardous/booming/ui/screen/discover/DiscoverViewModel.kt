@@ -1,5 +1,8 @@
 package com.mardous.booming.ui.screen.discover
 
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.drop
+import com.mardous.booming.core.Connectivity
 import android.util.Log
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -37,6 +40,9 @@ class DiscoverViewModel(application: Application) : AndroidViewModel(application
     private var loaded = false
     private var loading: Job? = null
 
+    /** The page could not be loaded, and is to be when there is a network again. */
+    private var isOutdated = false
+
     private val json = Json {
         encodeDefaults = true
         ignoreUnknownKeys = true
@@ -45,6 +51,9 @@ class DiscoverViewModel(application: Application) : AndroidViewModel(application
     init {
         if (SpotifyPrefs.isConnected(context)) restoreCache()
         load()
+        viewModelScope.launch {
+            Connectivity.online.drop(1).filter { it }.collect { if (isOutdated) load(force = true) }
+        }
     }
 
     /**
@@ -62,12 +71,17 @@ class DiscoverViewModel(application: Application) : AndroidViewModel(application
             val shown = _uiState.value as? DiscoverUiState.Success
             // The page of an account that is gone must not stay, nor the public one after signing in.
             if (shown?.personal != personal) _uiState.value = DiscoverUiState.Loading
-            // User token not installed yet (session restore in progress): asked now, Spotify
-            // would answer with the public page. Being connected loads again.
-            if (personal && !SpotifyClient.isAuthenticated()) return@launch
+            // Asked before the session is restored, Spotify would answer with the public page.
+            if (personal) SpotifyClient.getEffectiveToken()
+            if (personal && !SpotifyClient.isAuthenticated()) {
+                isOutdated = true
+                if (_uiState.value !is DiscoverUiState.Success) _uiState.value = DiscoverUiState.Error(null)
+                return@launch
+            }
 
             SpotifyClient.home()
                 .onSuccess { feed ->
+                    isOutdated = false
                     if (feed.sections.isEmpty()) {
                         _uiState.value = DiscoverUiState.Empty
                     } else {
@@ -78,6 +92,7 @@ class DiscoverViewModel(application: Application) : AndroidViewModel(application
                 .onFailure { error ->
                     if (error is CancellationException) throw error
                     Log.w("DiscoverViewModel", "The page cannot be loaded", error)
+                    isOutdated = true
                     // A refresh failure must not blank out the cached shelves.
                     if (_uiState.value !is DiscoverUiState.Success) {
                         _uiState.value = DiscoverUiState.Error(error.message)

@@ -17,6 +17,9 @@ import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.liveData
 import androidx.lifecycle.viewModelScope
+import com.mardous.booming.ui.theme.GoogleSansFlex
+import com.mardous.booming.util.USE_CUSTOM_FONT
+import com.mardous.booming.util.Preferences
 import com.mardous.booming.core.model.lyrics.LyricsViewSettings
 import com.mardous.booming.core.model.lyrics.LyricsViewSettings.Key
 import com.mardous.booming.data.model.Song
@@ -729,19 +732,20 @@ class LyricsViewModel(
         val resumeOnSeek = preferences.getBoolean(Key.RESUME_ON_SEEK, false)
         val blurEffect = preferences.getBoolean(Key.BLUR_EFFECT, false)
         val shadowEffect = preferences.getBoolean(Key.SHADOW_EFFECT, false)
+        val appFont = if (Preferences.isCustomFont) GoogleSansFlex else FontFamily.Default
         val fontFamily: FontFamily = if (preferences.getBoolean(Key.USE_CUSTOM_FONT, false)) {
             try {
                 preferences.getString(Key.SELECTED_CUSTOM_FONT, null)
                     ?.let { FontFamily(Typeface.createFromFile(it)) }
-                    ?: FontFamily.Default
+                    ?: appFont
             } catch (_: Exception) {
                 preferences.edit {
                     remove(Key.SELECTED_CUSTOM_FONT)
                 }
-                FontFamily.Default
+                appFont
             }
         } else {
-            FontFamily.Default
+            appFont
         }
         val lineSpacing = preferences.getInt(Key.LINE_SPACING, 25)
         val syncedFontSize = preferences.getInt(Key.SYNCED_FONT_SIZE, 40)
@@ -783,6 +787,7 @@ class LyricsViewModel(
             Key.ENABLE_KARAOKE_STYLE,
             Key.CENTER_CURRENT_LINE,
             Key.CENTER_HORIZONTALLY,
+            USE_CUSTOM_FONT,
             Key.USE_CUSTOM_FONT,
             Key.SELECTED_CUSTOM_FONT,
             Key.LINE_SPACING,

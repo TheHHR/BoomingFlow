@@ -17,6 +17,7 @@
 
 package com.mardous.booming
 
+import com.mardous.booming.core.Connectivity
 import android.app.Activity
 import android.app.Application
 import android.content.Context
@@ -92,6 +93,7 @@ class App : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
         if (BuildConfig.DEBUG) enableStrictMode()
+        Connectivity.start(this)
 
         com.mardous.booming.online.data.innertube.NewPipeStreamExtractor.init(this)
         com.mardous.booming.online.ui.OnlineToast.init(this)

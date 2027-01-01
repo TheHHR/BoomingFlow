@@ -217,7 +217,7 @@ private val dataModule = module {
     } bind Repository::class
 
     single {
-        RealSongRepository(context = get(), inclExclDao = get())
+        RealSongRepository(context = get(), inclExclDao = get(), mediaEventBus = get())
     } bind SongRepository::class
 
     single {
@@ -387,7 +387,7 @@ private val viewModule = module {
     }
 
     viewModel {
-        com.mardous.booming.ui.screen.discover.SpotifyPlaylistViewModel(application = androidApplication())
+        com.mardous.booming.ui.screen.discover.SpotifyPlaylistViewModel(application = androidApplication(), repository = get())
     }
 
     viewModel {

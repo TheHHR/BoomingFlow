@@ -17,6 +17,7 @@
 
 package com.mardous.booming.ui.screen.library.search
 
+import com.mardous.booming.ui.screen.discover.showNotFound
 import com.mardous.booming.extensions.navigation.spotifyAlbumArgs
 import com.mardous.booming.online.spotify.toSong
 import com.mardous.booming.extensions.navigation.asCoverExtras
@@ -469,7 +470,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
                 track.resolveForPlayback()
             }
             if (item == null) {
-                showToast(getString(R.string.no_youtube_match_found, track.name))
+                showNotFound(track)
                 return@launch
             }
             playerViewModel.playSpotifyList(
@@ -485,7 +486,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
                 track.resolveForPlayback()
             }
             if (item == null) {
-                showToast(getString(R.string.no_youtube_match_found, track.name))
+                showNotFound(track)
             } else {
                 playerViewModel.playOnlineQueueNext(listOf(item))
                 showToast(R.string.queue_added_next)
@@ -499,7 +500,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
                 track.resolveForPlayback()
             }
             if (item == null) {
-                showToast(getString(R.string.no_youtube_match_found, track.name))
+                showNotFound(track)
             } else {
                 playerViewModel.addOnlineQueue(listOf(item))
                 showToast(R.string.queue_added)

@@ -1,5 +1,8 @@
 package com.mardous.booming.playback
 
+import com.mardous.booming.online.spotify.forgetResolved
+import com.mardous.booming.online.playback.playsOffline
+import com.mardous.booming.core.Connectivity
 import com.mardous.booming.online.playback.StreamErrorPolicy
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
@@ -892,6 +895,10 @@ class PlaybackService :
     override fun onPlayerError(error: PlaybackException) {
         val currentUri = player.currentMediaItem?.contentUri
         val videoId = currentUri?.takeIf { isOnlineContentUri(it) }?.host
+        if (videoId != null && !Connectivity.isOnline) {
+            skipToWhatIsHere()
+            return
+        }
         if (videoId != null) {
             val attempts = streamRetryAttempts.getOrDefault(videoId, 0)
             if (attempts < 2) {
@@ -914,6 +921,7 @@ class PlaybackService :
                 return
             }
         }
+        videoId?.let { serviceScope.launch(IO) { forgetResolved(it) } }
         val nextMediaIndex = player.nextMediaItemIndex
         if (nextMediaIndex != C.INDEX_UNSET &&
             errorRecoveryRetryCount < MAX_RETRY_COUNT_AFTER_ERROR) {
@@ -922,6 +930,26 @@ class PlaybackService :
             player.prepare()
         }
         showToast(getString(R.string.playback_error_code, error.errorCodeName))
+    }
+
+    /** Without a network: goes on with the next song of the queue that is on the phone. */
+    private fun skipToWhatIsHere() {
+        val timeline = player.currentTimeline
+        val current = player.currentMediaItem?.mediaId
+        val coming = generateSequence(player.currentMediaItemIndex) { index ->
+            timeline.getNextWindowIndex(index, Player.REPEAT_MODE_OFF, player.shuffleModeEnabled).takeIf { it != C.INDEX_UNSET }
+        }.drop(1).take(timeline.windowCount).map { it to player.getMediaItemAt(it).contentUri }.toList()
+        serviceScope.launch {
+            val next = withContext(IO) { coming.firstOrNull { (_, uri) -> playsOffline(this@PlaybackService, uri) } }
+            // Another song may have been chosen meanwhile.
+            if (player.currentMediaItem?.mediaId != current) return@launch
+            if (next != null && next.first < player.mediaItemCount) {
+                player.seekToDefaultPosition(next.first)
+                player.prepare()
+            } else {
+                showToast(R.string.queue_needs_connection)
+            }
+        }
     }
 
     override fun onEvents(player: Player, events: Player.Events) {

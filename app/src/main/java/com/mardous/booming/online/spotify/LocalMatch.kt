@@ -1,5 +1,6 @@
 package com.mardous.booming.online.spotify
 
+import java.util.concurrent.ConcurrentHashMap
 import com.mardous.booming.data.model.Album
 import com.mardous.booming.data.model.Song
 import com.mardous.booming.online.data.sourcepool.TrackMatching
@@ -43,7 +44,12 @@ object LocalMatch {
     private const val MAX_DURATION_DIFFERENCE_MS = 8_000L
 
     /** What is left of a name without "Deluxe", "Remastered 2011" and the like; some are nothing else. */
-    private fun key(name: String): String = TrackMatching.normalizeTitle(name).ifEmpty { TrackMatching.normalize(name) }
+    private fun key(name: String): String = keys.getOrPut(name) {
+        TrackMatching.normalizeTitle(name).ifEmpty { TrackMatching.normalize(name) }
+    }
+
+    /** They take long to make, and lists come again and again. */
+    private val keys = ConcurrentHashMap<String, String>()
 
     fun isSameName(a: String, b: String): Boolean =
         TrackMatching.normalize(a).let { it.isNotEmpty() && it == TrackMatching.normalize(b) }
@@ -51,24 +57,49 @@ object LocalMatch {
     fun isSameAlbum(a: String, b: String): Boolean = isSameName(a, b) ||
         (key(a).let { it.isNotEmpty() && it == key(b) } && !TrackMatching.hasVersionMismatch(a, b))
 
+    fun isSameSong(a: String, b: String): Boolean = isSameAlbum(a, b)
+
     /** [tracks], with each that is one of [songs] as that song. The songs are those of the same artist. */
     fun merge(tracks: List<SpotifyTrack>, songs: List<Song>): List<SpotifyTrack> {
         val left = songs.groupByTo(HashMap()) { key(it.title) }
         return tracks.map { track ->
             val same = left[key(track.name).ifEmpty { return@map track }] ?: return@map track
-            val album = track.album?.name.orEmpty()
-            val song = same.filter {
-                // The key of "Song (Acoustic Version)" is that of the song.
-                !TrackMatching.hasVersionMismatch(track.name, it.title)
-            }.filter {
-                track.durationMs <= 0 || it.duration <= 0 || abs(track.durationMs - it.duration) <= MAX_DURATION_DIFFERENCE_MS
-            }.minWithOrNull(
-                compareBy({ !isSameName(it.title, track.name) }, { !isSameAlbum(it.albumName, album) }, { abs(track.durationMs - it.duration) })
-            ) ?: return@map track
+            val song = best(track, same) ?: return@map track
             same.remove(song)
             track.copy(id = LOCAL_ID_PREFIX + song.id)
         }
     }
+
+    /**
+     * As [merge], for tracks of any artists: [songsOf] gives the songs of one. The songs that were found come
+     * along, by the id that their track has now.
+     */
+    fun mergeLibrary(tracks: List<SpotifyTrack>, songsOf: (String) -> List<Song>): Pair<List<SpotifyTrack>, Map<String, Song>> {
+        val byArtist = HashMap<String, Map<String, List<Song>>>()
+        val found = HashMap<String, Song>()
+        val merged = tracks.map { track ->
+            val same = track.artists.flatMap { artist ->
+                val songs = byArtist.getOrPut(artist.name) { songsOf(artist.name).groupBy { key(it.title) } }
+                if (songs.isEmpty()) emptyList() else songs[key(track.name)].orEmpty()
+            }
+            val song = best(track, same.filter { LOCAL_ID_PREFIX + it.id !in found }) ?: return@map track
+            track.copy(id = LOCAL_ID_PREFIX + song.id).also { found[it.id] = song }
+        }
+        return merged to found
+    }
+
+    /** The one of [songs], which have the key of its name, that is this [track]. */
+    private fun best(track: SpotifyTrack, songs: List<Song>): Song? = songs.filter {
+        // The key of "Song (Acoustic Version)" is that of the song.
+        !TrackMatching.hasVersionMismatch(track.name, it.title) &&
+            (track.durationMs <= 0 || it.duration <= 0 || abs(track.durationMs - it.duration) <= MAX_DURATION_DIFFERENCE_MS)
+    }.minWithOrNull(
+        compareBy(
+            { !isSameName(it.title, track.name) },
+            { !isSameAlbum(it.albumName, track.album?.name.orEmpty()) },
+            { abs(track.durationMs - it.duration) }
+        )
+    )
 
     /**
      * All releases of [artist] with those on the phone first. What the phone has and Spotify does not is
@@ -76,7 +107,7 @@ object LocalMatch {
      */
     fun releases(artist: String, local: List<Album>, page: SpotifyArtistPage?): ArtistReleases {
         // One album may be there more than once, as its files are in different folders.
-        val left = local.groupBy { TrackMatching.normalize(it.name) }
+        val left = local.filter { it.hasName }.groupBy { TrackMatching.normalize(it.name) }
             .map { (_, parts) -> parts.first().copy(songs = parts.flatMap { it.songs }) }
             .toMutableList()
         val groups = listOf(page?.albums, page?.singles, page?.compilations, page?.appearsOn).map { it.orEmpty() }

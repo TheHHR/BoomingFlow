@@ -34,6 +34,13 @@ object YouTubeMusic {
     private val activeStreamRequests = ConcurrentHashMap<String, Deferred<Result<String>>>()
     /** Videos of the same song, for when YouTube does not play the best one in this country. */
     private val otherVideos = ConcurrentHashMap<String, List<String>>()
+
+    fun otherVideosOf(videoId: String): List<String> = otherVideos[videoId].orEmpty()
+
+    /** For a video that was found before the app was opened, so that no search brings them. */
+    fun setOtherVideos(videoId: String, others: List<String>) {
+        if (others.isNotEmpty()) otherVideos.putIfAbsent(videoId, others)
+    }
     /** In a row. After a few, YouTube Music has no songs in this country, and is not asked until the next start. */
     @Volatile
     private var searchesWithoutSongs = 0

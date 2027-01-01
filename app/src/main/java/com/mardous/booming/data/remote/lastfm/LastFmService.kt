@@ -91,10 +91,9 @@ class LastFmService(private val client: HttpClient) {
         val response = client.lastfmPost("track.scrobble", mutableMapOf(
             "artist" to artist,
             "track" to track,
-            "album" to album,
             "timestamp" to timestamp.toString(),
             "sk" to sk
-        ))
+        ).apply { if (album.isNotBlank()) put("album", album) })
         if (response.contains("\"error\"")) {
             return json.decodeFromString<LastFmError>(response)
         }

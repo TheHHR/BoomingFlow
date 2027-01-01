@@ -33,6 +33,13 @@
         app:layout_constraintTop_toTopOf="parent"
         tools:src="@tools:sample/backgrounds/scenic"/>
 
+    <androidx.constraintlayout.widget.Guideline
+        android:id="@+id/bottomInset"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        app:layout_constraintGuide_end="0dp" />
+
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/playerToolbar"
         android:layout_width="match_parent"
@@ -72,6 +79,7 @@
             android:layout_marginEnd="16dp"
             android:freezesText="true"
             android:singleLine="true"
+            android:textAlignment="viewStart"
             android:ellipsize="end"
             android:textAppearance="?textAppearanceTitleLarge"
             android:textStyle="bold"
@@ -87,6 +95,7 @@
             android:layout_marginTop="2dp"
             android:freezesText="true"
             android:singleLine="true"
+            android:textAlignment="viewStart"
             android:ellipsize="end"
             android:textAppearance="?textAppearanceBodyLarge"
             android:textColor="?colorOnSurfaceVariant"
@@ -102,6 +111,7 @@
             android:layout_marginTop="2dp"
             android:freezesText="true"
             android:singleLine="true"
+            android:textAlignment="viewStart"
             android:ellipsize="end"
             android:textAppearance="?textAppearanceBodySmall"
             android:textColor="?colorOnSurfaceVariant"
@@ -165,7 +175,7 @@
         app:innerCornerSize="8dp"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintBottom_toBottomOf="parent">
+        app:layout_constraintBottom_toTopOf="@id/bottomInset">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/repeatButton"
@@ -240,7 +250,7 @@
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintBottom_toTopOf="@id/bottomInset"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />

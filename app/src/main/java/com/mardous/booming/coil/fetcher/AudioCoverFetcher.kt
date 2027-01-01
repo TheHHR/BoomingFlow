@@ -1,8 +1,9 @@
 package com.mardous.booming.coil.fetcher
 
+import com.mardous.booming.online.spotify.LocalMatch
+import com.mardous.booming.extensions.media.splitArtistName
 import android.content.SharedPreferences
 import android.util.Log
-import android.util.LruCache
 import coil3.ImageLoader
 import coil3.decode.DataSource
 import coil3.decode.ImageSource
@@ -11,7 +12,6 @@ import coil3.fetch.Fetcher
 import coil3.fetch.SourceFetchResult
 import coil3.request.Options
 import com.kyant.taglib.TagLib
-import com.mardous.booming.BuildConfig
 import com.mardous.booming.coil.model.AudioCover
 import com.mardous.booming.coil.util.AudioCoverUtils
 import com.mardous.booming.data.model.network.NetworkFeature
@@ -71,12 +71,7 @@ class AudioCoverFetcher(
             !cover.artistName.isArtistNameUnknown() &&
             NetworkFeature.Images.Albums.isEnabled) {
             val imageUrl = fetchSpotifyCoverUrl()
-            if (imageUrl != null) {
-                val data = loader.components.map(imageUrl, options)
-                val output = loader.components.newFetcher(data, options, loader)
-                val (fetcher) = checkNotNull(output) { "no supported fetcher for $imageUrl" }
-                return fetcher.fetch()
-            }
+            if (imageUrl != null) return loader.fetchOnline(imageUrl, options)
         }
 
         if (stream == null) return null
@@ -92,50 +87,33 @@ class AudioCoverFetcher(
     }
 
     /**
-     * Resolves the Spotify cover URL for this item: the session cache
-     * first, then the persisted URL map (survives restarts, works
-     * offline - the image itself then comes from the Coil disk cache),
-     * and finally a fresh search. Successful lookups are persisted.
-     *
-     * The search query mirrors the tag editor's proven format
-     * (title/album name first, artist last); candidates are iterated
-     * and the first that actually has art wins. Track search is the
-     * fallback for songs whose album tag is unreliable.
+     * The cover that Spotify has for this, if it has this very album or song: that of another one is worse
+     * than none. Found ones are remembered, and the picture itself is kept by the image loader, so that
+     * both are there without a network.
      */
     private suspend fun fetchSpotifyCoverUrl(): String? {
-        val cacheKey = "${cover.artistName.trim().lowercase()}|${cover.albumName.trim().lowercase()}"
-        spotifyCoverCache.get(cacheKey)?.let { return it }
-        val context = options.context
-        SpotifyPrefs.getAlbumCoverUrl(context, cacheKey)?.let { persisted ->
-            spotifyCoverCache.put(cacheKey, persisted)
-            return persisted
+        val artist = cover.artistName.trim()
+        val artists = (listOf(artist) + artist.splitArtistName()).distinct()
+        fun isArtist(names: List<String>) = names.any { name -> artists.any { LocalMatch.isSameName(it, name) } }
+
+        val album = cover.albumName.trim()
+        val ofAlbum = if (album.isEmpty()) null else findCover("$artist|$album") {
+            SpotifyClient.searchAlbums("$album $artist", limit = 5)
+                .firstOrNull { LocalMatch.isSameAlbum(it.name, album) && isArtist(it.artistName.split(", ")) }?.imageUrl
         }
-        val query = if (cover.isAlbum) {
-            "${cover.albumName} ${cover.artistName}"
-        } else {
-            "${cover.title} ${cover.artistName}"
+        val title = cover.title.trim()
+        return ofAlbum ?: findCover("$artist||$title") {
+            SpotifyClient.searchTracks("$title $artist", limit = 5)
+                .firstOrNull { LocalMatch.isSameSong(it.name, title) && isArtist(it.artists.map { by -> by.name }) }
+                ?.thumbnailUrl()
         }
-        val url = runCatching {
-            if (cover.isAlbum) {
-                SpotifyClient.searchAlbums(query, limit = 5)
-                    .firstNotNullOfOrNull { it.imageUrl }
-                    ?: SpotifyClient.searchTracks("${cover.title} ${cover.artistName}", limit = 5)
-                        .firstNotNullOfOrNull { it.thumbnailUrl() }
-            } else {
-                SpotifyClient.searchTracks(query, limit = 5)
-                    .firstNotNullOfOrNull { it.thumbnailUrl() }
-            }
-        }.onFailure { e ->
-            Log.w("AudioCoverFetcher", "Spotify cover lookup failed for '$query'", e)
-        }.getOrNull()
-        if (BuildConfig.DEBUG) {
-            Log.d("AudioCoverFetcher", "Online cover lookup '$query' -> $url")
-        }
-        if (url != null) {
-            spotifyCoverCache.put(cacheKey, url)
-            SpotifyPrefs.setAlbumCoverUrl(context, cacheKey, url)
-        }
-        return url
+    }
+
+    private suspend fun findCover(name: String, search: suspend () -> String?): String? {
+        val key = name.lowercase()
+        SpotifyPrefs.getAlbumCoverUrl(options.context, key)?.let { return it }
+        if (!NetworkFeature.Images.mayDownload) return null
+        return covers.get(key) { search()?.also { SpotifyPrefs.setAlbumCoverUrl(options.context, key, it) } }
     }
 
     class Factory(
@@ -154,11 +132,7 @@ class AudioCoverFetcher(
         }
     }
 
-    companion object {
-        /**
-         * Session-scoped memo of resolved Spotify cover URLs, kept in the
-         * companion so it survives fetcher instance recreation.
-         */
-        private val spotifyCoverCache = LruCache<String, String>(200)
+    private companion object {
+        val covers = FoundPictures()
     }
 }

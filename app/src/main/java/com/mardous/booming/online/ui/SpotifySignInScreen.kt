@@ -431,7 +431,9 @@ fun SpotifySignInScreen(
                                         handler: android.webkit.SslErrorHandler?,
                                         error: android.net.http.SslError?
                                     ) {
-                                        handler?.proceed()
+                                        // Somebody else may be answering, who would get the password.
+                                        handler?.cancel()
+                                        localErrorMsg = context.getString(R.string.sign_in_not_secure)
                                     }
 
                                     override fun onReceivedError(

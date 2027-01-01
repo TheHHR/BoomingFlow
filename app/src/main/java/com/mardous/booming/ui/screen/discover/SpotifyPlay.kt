@@ -1,5 +1,6 @@
 package com.mardous.booming.ui.screen.discover
 
+import com.mardous.booming.core.Connectivity
 import org.koin.android.ext.android.get
 import com.mardous.booming.ui.dialogs.playlists.AddToPlaylistDialog
 import com.mardous.booming.ui.component.menu.onSongsMenu
@@ -60,7 +61,7 @@ fun AbsMainActivityFragment.playSpotifyTracks(
         if (item == null && orLocal.isNotEmpty()) {
             playSpotifyTracks(orLocal, 0, queueName)
         } else if (item == null) {
-            showToast(getString(R.string.no_youtube_match_found, track.name))
+            showNotFound(track)
         } else {
             playerViewModel.playSpotifyList(item, tracks.take(index), tracks.drop(index + 1), queueName)
         }
@@ -72,7 +73,7 @@ fun AbsMainActivityFragment.queueSpotifyTrack(track: SpotifyTrack, next: Boolean
     viewLifecycleOwner.lifecycleScope.launch {
         val item = withContext(Dispatchers.IO) { track.resolveForPlayback() }
         if (item == null) {
-            showToast(getString(R.string.no_youtube_match_found, track.name))
+            showNotFound(track)
         } else if (next) {
             playerViewModel.playOnlineQueueNext(listOf(item))
             showToast(R.string.queue_added_next)
@@ -168,3 +169,8 @@ private fun AbsMainActivityFragment.onTracksMenu(menuItem: MenuItem, selection: 
         else -> if (local.isEmpty()) showToast(R.string.remote_action_unavailable) else local.onSongsMenu(this, menuItem)
     }
 }
+
+/** Says why [track] does not play. */
+fun Fragment.showNotFound(track: SpotifyTrack) = showToast(
+    getString(if (Connectivity.isOnline) R.string.no_youtube_match_found else R.string.not_on_phone_offline, track.name)
+)

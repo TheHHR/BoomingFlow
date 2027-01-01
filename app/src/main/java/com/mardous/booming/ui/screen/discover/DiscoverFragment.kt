@@ -1,5 +1,6 @@
 package com.mardous.booming.ui.screen.discover
 
+import com.mardous.booming.core.Connectivity
 import com.mardous.booming.extensions.topLevelTransition
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -110,7 +111,13 @@ class DiscoverFragment : AbsMainActivityFragment(R.layout.fragment_discover), IS
         val nothing = state == DiscoverUiState.Empty || page?.feed?.sections?.isEmpty() == true
         binding.progress.isVisible = state == DiscoverUiState.Loading
         binding.errorContainer.isVisible = nothing || state is DiscoverUiState.Error
-        binding.errorText.setText(if (nothing) R.string.discover_empty_home else R.string.discover_error)
+        binding.errorText.setText(
+            when {
+                nothing -> R.string.discover_empty_home
+                !Connectivity.isOnline -> R.string.no_connection
+                else -> R.string.discover_error
+            }
+        )
 
         // Coming back to the screen brings the same page again. A new adapter would lose the place.
         val list = binding.recyclerView.adapter as? ConcatAdapter

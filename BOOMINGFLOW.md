@@ -160,6 +160,19 @@ Key mechanics (all in `app/src/main/java/com/mardous/booming/`):
 - `values-v31` must not override `Base.Theme.Booming*`: without the colors, Android 12+ falls back to the purple of Material.
 - `LockScreenPlayer` opens the player over the lock screen with a full screen intent. Some phones (Xiaomi, Oppo, Vivo) have a setting of their own that can forbid it.
 
+### Without a connection, without tags (1.1.143)
+- Android writes the name of the folder into the album of a file that has no album tag, and MediaStore does not say so. `AlbumTags` reads the tag of every song whose album is called like its folder (in the background, once per file, kept in `files/album_tags`). A song without the tag has an empty `albumName` and a negative `albumId`, is in no album and has no "Go to album".
+- `Connectivity.online` is the one place that knows whether there is a connection. Spotify is not asked without it, and Discover, search and the playlists load by themselves when it returns.
+- `NetworkFeature.Images.mayDownload` is about downloading pictures only. What was downloaded once is always shown, offline too (`OnlineImage`, `SpotifyPrefs.online_pictures`).
+- A picture from Spotify is taken only if the artist has the very same name (`LocalMatch.isSameName`), a cover only for the same album or song and artist. Otherwise the picture of the file is shown.
+- `ResolvedTracks` remembers which video a Spotify track was, so it plays from `cache/streams` offline. Before that, `songOnPhone` looks for the song in the library.
+- Offline the player skips songs that cannot be played (`PlaybackService.skipToWhatIsHere`).
+- The root of the player has no padding for the navigation bar, its background has to run behind it: `bottomInset` is a guideline that moves the buttons up.
+- Only files in `Music/BoomingFlow` are deleted as downloads. Songs the user already had are adopted (`findExistingLocalFile`), and deleting such a download only forgets it.
+
+### The website
+- `docs/` on `master` is https://thehhr.github.io/BoomingFlow/ (plain HTML, CSS and a small script, no build and no other servers). The colours of each record are in `docs/page.js`, the screenshots in `docs/img/screens` were made with a library of invented artists.
+
 ## Known limitations (v1)
 
 - The "Recently played" section of the Spotify home page (`HomeRecentlyPlayedSectionData`) holds a filler that is the same for every account. `SpotifyClient.recentlyPlayed` asks for the real list; if that fails, the section is left out.

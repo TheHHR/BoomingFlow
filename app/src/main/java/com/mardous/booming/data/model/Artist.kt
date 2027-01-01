@@ -43,7 +43,7 @@ data class Artist(
             ?: if (isAlbumArtist) getAlbumArtistName() ?: "-" else getArtistName()
 
     val albumCount: Int
-        get() = albums.size
+        get() = albums.count { it.hasName }
 
     val songCount: Int
         get() = songs.size
@@ -52,7 +52,7 @@ data class Artist(
         get() = albums.sumOf { it.duration }
 
     val sortedAlbums: List<Album>
-        get() = albums
+        get() = albums.filter { it.hasName }
 
     val sortedSongs: List<Song>
         get() = with(SongSortMode.ArtistSongs) { songs.sorted() }

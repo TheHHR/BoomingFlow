@@ -1,5 +1,7 @@
 package com.mardous.booming.ui.screen.discover
 
+import com.mardous.booming.online.spotify.localSongId
+import com.mardous.booming.core.Connectivity
 import com.mardous.booming.coil.coverPlaceholder
 import coil3.Image
 import com.mardous.booming.extensions.navigation.COVER_TRANSITION
@@ -101,32 +103,11 @@ class SpotifyPlaylistFragment : AbsMainActivityFragment(R.layout.fragment_playli
             binding.recyclerView.updatePadding(bottom = it.getWithSpace())
         }
 
-        trackAdapter = SpotifyTrackAdapter(
-            requireActivity(),
-            onTrackClick = { index -> playTrackAt(index) },
-            onPlayNext = { index ->
-                viewModel.tracks.value.getOrNull(index)?.let { track ->
-                    resolveAndPlayNext(track)
-                }
-            },
-            onAddToQueue = { index ->
-                viewModel.tracks.value.getOrNull(index)?.let { track ->
-                    resolveAndEnqueue(track)
-                }
-            },
-            onDownload = { index ->
-                viewModel.tracks.value.getOrNull(index)?.let { track ->
-                    startDownload(listOf(track))
-                }
-            },
-            onMultipleItemsAction = { menuItem, songs ->
-                handleOnlineSongsMenu(menuItem, songs)
-            }
-        )
+        trackAdapter = trackAdapter({ shownTracks }) { playSpotifyTracks(shownTracks, it, playlistName) }
         binding.recyclerView.adapter = trackAdapter
 
-        binding.header.playAction.setOnClickListener { playAll(shuffle = false) }
-        binding.header.shuffleAction.setOnClickListener { playAll(shuffle = true) }
+        binding.header.playAction.setOnClickListener { playAllTracks(shownTracks, playlistName) }
+        binding.header.shuffleAction.setOnClickListener { playAllTracks(shownTracks.shuffled(), playlistName) }
         collectPlayerAccent { accent ->
             val effective = effectiveAccent(accent)
             binding.header.applyHeaderAccent(effective, isOfCover = headerAccent != null)
@@ -199,9 +180,13 @@ class SpotifyPlaylistFragment : AbsMainActivityFragment(R.layout.fragment_playli
                 }
             }
             launch {
-                viewModel.tracks.collect { tracks ->
+                viewModel.shown.collect {
                     refreshDownloadedBadges()
                     applyTracks()
+                }
+            }
+            launch {
+                viewModel.tracks.collect { tracks ->
                     maybeAutoDownload(tracks)
                     if (viewModel.isLiked.value) {
                         binding.header.subtitle.text =
@@ -251,85 +236,7 @@ class SpotifyPlaylistFragment : AbsMainActivityFragment(R.layout.fragment_playli
         }
     }
 
-    private fun playTrackAt(index: Int) {
-        val tracks = viewModel.tracks.value
-        val track = tracks.getOrNull(index) ?: return
-        viewLifecycleOwner.lifecycleScope.launch {
-            val item = withContext(Dispatchers.IO) { track.resolveForPlayback() }
-            if (item == null) {
-                showToast(getString(R.string.no_youtube_match_found, track.name))
-                return@launch
-            }
-            playerViewModel.playSpotifyList(item, tracks.take(index), tracks.drop(index + 1), playlistName)
-        }
-    }
-
-    private fun resolveAndPlayNext(track: SpotifyTrack) {
-        viewLifecycleOwner.lifecycleScope.launch {
-            val item = withContext(Dispatchers.IO) { track.resolveForPlayback() }
-            if (item == null) {
-                showToast(getString(R.string.no_youtube_match_found, track.name))
-            } else {
-                playerViewModel.playOnlineQueueNext(listOf(item))
-                showToast(R.string.queue_added_next)
-            }
-        }
-    }
-
-    private fun resolveAndEnqueue(track: SpotifyTrack) {
-        viewLifecycleOwner.lifecycleScope.launch {
-            val item = withContext(Dispatchers.IO) { track.resolveForPlayback() }
-            if (item == null) {
-                showToast(getString(R.string.no_youtube_match_found, track.name))
-            } else {
-                playerViewModel.addOnlineQueue(listOf(item))
-                showToast(R.string.queue_added)
-            }
-        }
-    }
-
-    private fun handleOnlineSongsMenu(menuItem: MenuItem, songs: List<com.mardous.booming.data.model.Song>) {
-        val tracks = songs.mapNotNull { song ->
-            viewModel.tracks.value.firstOrNull { it.id == song.data.removePrefix("yt:") }
-        }
-        when (menuItem.itemId) {
-            R.id.action_play_next, R.id.action_add_to_playing_queue -> {
-                viewLifecycleOwner.lifecycleScope.launch {
-                    val items = withContext(Dispatchers.IO) { tracks.mapNotNull { it.resolveForPlayback() } }
-                    if (items.isNotEmpty()) {
-                        if (menuItem.itemId == R.id.action_play_next) {
-                            playerViewModel.playOnlineQueueNext(items)
-                            showToast(R.string.queue_added_next)
-                        } else {
-                            playerViewModel.addOnlineQueue(items)
-                            showToast(R.string.queue_added)
-                        }
-                    }
-                }
-            }
-
-            R.id.action_add_to_playlist -> {
-                com.mardous.booming.ui.dialogs.playlists.AddToPlaylistDialog.create(songs)
-                    .show(childFragmentManager, "ADD_TO_PLAYLIST")
-            }
-
-            else -> showToast(R.string.remote_action_unavailable)
-        }
-    }
-
-    private fun playAll(shuffle: Boolean) {
-        val tracks = viewModel.tracks.value
-        if (tracks.isEmpty()) return
-        val ordered = if (shuffle) tracks.shuffled() else tracks
-        viewLifecycleOwner.lifecycleScope.launch {
-            val first = withContext(Dispatchers.IO) { ordered.first().resolveForPlayback() }
-            if (first == null) {
-                showToast(getString(R.string.no_youtube_match_found, ordered.first().name))
-                return@launch
-            }
-            playerViewModel.playSpotifyList(first, emptyList(), ordered.drop(1), playlistName)
-        }
-    }
+    private val shownTracks: List<SpotifyTrack> get() = viewModel.shown.value.tracks
 
     val downloadableTracks: List<SpotifyTrack>
         get() = viewModel.tracks.value
@@ -358,20 +265,27 @@ class SpotifyPlaylistFragment : AbsMainActivityFragment(R.layout.fragment_playli
     private fun refreshDownloadedBadges() {
         val downloadedIds = songDownloader.downloadedSpotifyTrackIds()
         trackAdapter.downloadedTrackIds = downloadedIds
-        val tracks = viewModel.tracks.value
-        val allDownloaded = tracks.isNotEmpty() && tracks.all { downloadedIds.contains(it.id) }
+        val allDownloaded = shownTracks.isNotEmpty() && shownTracks.all { it.localSongId != null || it.id in downloadedIds }
         downloadMenuItem?.setIcon(
             if (allDownloaded) R.drawable.ic_check_24dp else R.drawable.ic_download_24dp
         )
     }
 
     private fun applyTracks() {
-        val tracks = viewModel.tracks.value
-        trackAdapter.dataSet = tracks
-        val loading = viewModel.loading.value
-        binding.progressIndicator.isVisible = loading
-        binding.recyclerView.isVisible = !loading && tracks.isNotEmpty()
-        binding.empty.isVisible = !loading && tracks.isEmpty()
+        val shown = viewModel.shown.value
+        trackAdapter.localSongs = shown.songsById
+        trackAdapter.dataSet = shown.tracks
+        // Each page of a long playlist is shown as it comes.
+        val isWaiting = viewModel.loading.value || viewModel.tracks.value.isNotEmpty()
+        binding.recyclerView.isVisible = shown.tracks.isNotEmpty()
+        binding.progressIndicator.isVisible = shown.tracks.isEmpty() && isWaiting
+        binding.empty.isVisible = shown.tracks.isEmpty() && !isWaiting
+        binding.empty.setText(if (Connectivity.isOnline) R.string.empty_label else R.string.no_connection)
+    }
+
+    override fun onMediaContentChanged() {
+        super.onMediaContentChanged()
+        viewModel.libraryChanged()
     }
 
     private fun eventTitle(videoId: String): String =
