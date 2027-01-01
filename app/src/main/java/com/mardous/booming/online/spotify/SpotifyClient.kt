@@ -13,10 +13,13 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.TextContent
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -44,6 +47,10 @@ import java.util.concurrent.TimeUnit
 object SpotifyClient {
 
     @Volatile var accessToken: String? = null
+
+    private const val RECENTLY_PLAYED_URL = "https://spclient.wg.spotify.com/recently-played/v3"
+    private const val RECENTLY_PLAYED_SECTION = "HomeRecentlyPlayedSectionData"
+    private const val RECENTLY_PLAYED = 20
 
     private const val GQL_URL = "https://api-partner.spotify.com/pathfinder/v2/query"
 
@@ -575,15 +582,57 @@ object SpotifyClient {
             // A page that is refused comes as a "GenericError", which has no sections.
             ?.takeIf { it.obj("sectionContainer") != null }
 
-        val homeData = ask("INTEGRATION_WEB_PLAYER") ?: ask("INTEGRATION_DESKTOP")
-            ?: throw SpotifyException(500, "Spotify has no Home page")
-        val sections = homeData.obj("sectionContainer")?.obj("sections")?.arr("items")
-            ?.mapNotNull { parseHomeSection(it.jsonObject) }
-            .orEmpty()
-        SpotifyHomeFeed(
-            greeting = homeData.obj("greeting")?.str("transformedLabel"),
-            sections = sections,
-        )
+        coroutineScope {
+            // Asked along with the page, which does not wait for it for long.
+            val recent = async {
+                if (isAuthenticated()) withTimeoutOrNull(8_000) { recentlyPlayed() }.orEmpty() else emptyList()
+            }
+            val homeData = ask("INTEGRATION_WEB_PLAYER") ?: ask("INTEGRATION_DESKTOP")
+                ?: throw SpotifyException(500, "Spotify has no Home page")
+            SpotifyHomeFeed(
+                greeting = homeData.obj("greeting")?.str("transformedLabel"),
+                sections = homeData.obj("sectionContainer")?.obj("sections")?.arr("items").orEmpty().mapNotNull {
+                    val section = parseHomeSection(it.jsonObject)
+                    // What the page has in this one is the same for everybody, and the player of Spotify does
+                    // not show it either: what was played is to be asked for.
+                    if (it.jsonObject.obj("data")?.str("__typename") != RECENTLY_PLAYED_SECTION) section
+                    else section?.copy(items = recent.await(), totalCount = recent.await().size)?.takeIf { it.items.isNotEmpty() }
+                },
+            )
+        }
+    }
+
+    /** What the listener played last, the newest first. Nothing if it cannot be had. */
+    private suspend fun recentlyPlayed(): List<SpotifyHomeItem> = try {
+        val user = java.net.URLEncoder.encode(java.net.URLDecoder.decode(me().getOrThrow().id, "UTF-8"), "UTF-8")
+        val played: JsonObject = authenticatedGet("$RECENTLY_PLAYED_URL/user/$user/recently-played") {
+            header("app-platform", "WebPlayer")
+            parameter("format", "json")
+            parameter("offset", 0)
+            parameter("limit", 50)
+            parameter("filter", "default,collection-new-episodes")
+        }
+        val uris = played.arr("playContexts").orEmpty().mapNotNull { it.jsonObject.str("uri") }.distinct()
+        val asked = uris.filterNot(::isLikedSongs)
+        val found = if (asked.isEmpty()) null else graphqlPost(
+            operationName = "fetchEntitiesForRecentlyPlayed",
+            variables = buildJsonObject { putJsonArray("uris") { asked.forEach { add(it) } } },
+        ).obj("data")?.arr("lookup")
+        recentItems(uris, found.orEmpty().map { it.jsonObject })
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        android.util.Log.w("SpotifyClient", "What was played last cannot be loaded", e)
+        emptyList()
+    }
+
+    /** The [uris] in their order, as what was [found] for them. Podcasts are left out. */
+    internal fun recentItems(uris: List<String>, found: List<JsonObject>): List<SpotifyHomeItem> {
+        val byUri = found.associateBy { it.str("_uri") }
+        return uris.mapNotNull { uri ->
+            if (isLikedSongs(uri)) likedSongs(uri, null)
+            else byUri[uri]?.let { wrapper -> parseHomeItem(buildJsonObject { put("content", wrapper) }) }
+        }.distinctBy { it.uri }.take(RECENTLY_PLAYED)
     }
 
     private fun parseHomeSection(sectionObj: JsonObject): SpotifyHomeSection? {

@@ -162,6 +162,7 @@ Key mechanics (all in `app/src/main/java/com/mardous/booming/`):
 
 ## Known limitations (v1)
 
+- The "Recently played" section of the Spotify home page (`HomeRecentlyPlayedSectionData`) holds a filler that is the same for every account. `SpotifyClient.recentlyPlayed` asks for the real list; if that fails, the section is left out.
 - Songs can only be moved to folders that Android allows for audio (Music, Podcasts, Audiobooks, Ringtones, Alarms, Notifications, Recordings, Download, Documents), and not to another storage (`SongMover`).
 - Queues with a name are kept, streamed songs included (`RecentQueues`, `files/recent_queues.json`, at most 20). A Spotify list is looked up on YouTube 20 songs at a time as the queue gets near them (`PlayerViewModel.fillQueue`); the songs that were not reached are saved with the queue, and looked up when it goes on.
 - ~~In-app cover for online tracks falls back to Deezer/placeholder~~ **Fixed in 1.0.5** — `AudioCoverFetcher` now delegates http(s) cover URIs (the YT thumbnail stored on `UnindexedSong.uri`) to Coil's network fetcher; downloaded tracks read embedded art via TagLib.

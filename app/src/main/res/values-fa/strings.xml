@@ -919,4 +919,5 @@
     <string name="downloaded_label">دانلود شده</string>
     <string name="local_songs_title">آهنگ‌های دستگاه</string>
     <string name="show_all_songs">نمایش همه‌ی آهنگ‌ها</string>
+    <string name="open_lyrics_editor">باز کردن ویرایشگر متن آهنگ</string>
 </resources>

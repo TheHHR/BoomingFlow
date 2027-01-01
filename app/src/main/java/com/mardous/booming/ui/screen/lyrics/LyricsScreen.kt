@@ -1,5 +1,21 @@
 package com.mardous.booming.ui.screen.lyrics
 
+import kotlinx.coroutines.delay
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.HorizontalFloatingToolbar
+import androidx.compose.material3.FloatingToolbarDefaults
+import androidx.compose.material3.FilledIconToggleButton
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import android.os.SystemClock
 import android.view.View
 import androidx.compose.animation.animateColorAsState
@@ -155,12 +171,12 @@ fun CoverLyricsScreen(
                 settings = lyricsViewSettings,
                 isExpanded = isExpanded,
                 contentPadding = if (isExpanded) {
-                    PaddingValues(vertical = 96.dp, horizontal = 16.dp)
+                    PaddingValues(start = 16.dp, top = 96.dp, end = 16.dp, bottom = 128.dp)
                 } else {
                     PaddingValues(vertical = 72.dp, horizontal = 12.dp)
                 },
                 fadingEdges = if (isExpanded) {
-                    FadingEdges(top = 56.dp, bottom = 96.dp)
+                    FadingEdges(top = 56.dp, bottom = 128.dp)
                 } else {
                     FadingEdges(top = 72.dp, bottom = 64.dp)
                 },
@@ -182,27 +198,19 @@ fun CoverLyricsScreen(
             )
 
             if (isExpanded) {
-                Row(
+                LyricsToolbar(
+                    containerColor = actionContainer,
+                    isPlaying = isPlaying,
+                    onEditClick = { showProviderDialog = true },
+                    onEditLongClick = onEditClick,
+                    onPreviousClick = playerViewModel::seekToPrevious,
+                    onPlayPauseClick = playerViewModel::togglePlayPause,
+                    onNextClick = playerViewModel::seekToNext,
+                    onCollapseClick = onCollapseClick,
                     modifier = Modifier
-                        .wrapContentSize()
-                        .align(Alignment.BottomEnd)
-                        .padding(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    LyricsActionButton(
-                        containerColor = actionContainer,
-                        iconRes = R.drawable.ic_edit_note_24dp,
-                        contentDescription = stringResource(R.string.switch_lyrics_provider_title),
-                        onClick = { showProviderDialog = true },
-                        onLongClick = onEditClick
-                    )
-                    LyricsActionButton(
-                        containerColor = actionContainer,
-                        iconRes = R.drawable.ic_close_fullscreen_24dp,
-                        contentDescription = stringResource(R.string.action_collapse_lyrics),
-                        onClick = onCollapseClick
-                    )
-                }
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = FloatingToolbarDefaults.ScreenOffset)
+                )
             } else {
                 LyricsActionButton(
                     containerColor = actionContainer,
@@ -262,6 +270,120 @@ fun CoverLyricsScreen(
                 showProviderDialog = false
             }
         )
+    }
+}
+
+/** What can be done while the lyrics fill the screen, in the floating toolbar of Material 3 Expressive. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun LyricsToolbar(
+    containerColor: Color,
+    isPlaying: Boolean,
+    onEditClick: () -> Unit,
+    onEditLongClick: () -> Unit,
+    onPreviousClick: () -> Unit,
+    onPlayPauseClick: () -> Unit,
+    onNextClick: () -> Unit,
+    onCollapseClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    HorizontalFloatingToolbar(
+        expanded = true,
+        colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
+            toolbarContainerColor = containerColor,
+            toolbarContentColor = containerColor.onThis()
+        ),
+        modifier = modifier
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            ToolbarButton(
+                iconRes = R.drawable.ic_edit_note_24dp,
+                contentDescription = stringResource(R.string.switch_lyrics_provider_title),
+                onClick = onEditClick,
+                onLongClick = onEditLongClick,
+                onLongClickLabel = stringResource(R.string.open_lyrics_editor)
+            )
+            // Time goes from left to right in every language.
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    ToolbarButton(
+                        iconRes = R.drawable.ic_previous_m3_24dp,
+                        contentDescription = stringResource(R.string.action_previous),
+                        onClick = onPreviousClick
+                    )
+                    // Wider, and in the main color: it is what the others stand around.
+                    FilledIconToggleButton(
+                        checked = isPlaying,
+                        onCheckedChange = { onPlayPauseClick() },
+                        shapes = IconButtonDefaults.toggleableShapes(),
+                        colors = IconButtonDefaults.filledIconToggleButtonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            checkedContainerColor = MaterialTheme.colorScheme.primary,
+                            checkedContentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
+                        modifier = Modifier.size(width = 64.dp, height = 48.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(if (isPlaying) R.drawable.ic_pause_m3_24dp else R.drawable.ic_play_m3_24dp),
+                            contentDescription = stringResource(R.string.action_play_pause)
+                        )
+                    }
+                    ToolbarButton(
+                        iconRes = R.drawable.ic_next_m3_24dp,
+                        contentDescription = stringResource(R.string.action_next),
+                        onClick = onNextClick
+                    )
+                }
+            }
+            ToolbarButton(
+                iconRes = R.drawable.ic_close_fullscreen_24dp,
+                contentDescription = stringResource(R.string.action_collapse_lyrics),
+                onClick = onCollapseClick
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun ToolbarButton(
+    iconRes: Int,
+    contentDescription: String,
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null
+) {
+    val interactions = remember { MutableInteractionSource() }
+    val currentLongClick by rememberUpdatedState(onLongClick)
+    val longPressMillis = LocalViewConfiguration.current.longPressTimeoutMillis
+    val haptics = LocalHapticFeedback.current
+    var wasLongPress by remember { mutableStateOf(false) }
+    // The button of Material changes its shape when it is pressed, but knows no long press.
+    LaunchedEffect(interactions) {
+        interactions.interactions.collectLatest { interaction ->
+            if (interaction !is PressInteraction.Press) return@collectLatest
+            wasLongPress = false
+            val action = currentLongClick ?: return@collectLatest
+            delay(longPressMillis)
+            wasLongPress = true
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            action()
+        }
+    }
+    IconButton(
+        onClick = { if (!wasLongPress) onClick() },
+        shapes = IconButtonDefaults.shapes(),
+        colors = IconButtonDefaults.iconButtonColors(contentColor = LocalContentColor.current),
+        interactionSource = interactions,
+        modifier = Modifier
+            .size(48.dp)
+            .then(
+                if (onLongClick == null) Modifier
+                else Modifier.semantics { onLongClick(onLongClickLabel) { onLongClick(); true } }
+            )
+    ) {
+        Icon(painter = painterResource(iconRes), contentDescription = contentDescription)
     }
 }
 

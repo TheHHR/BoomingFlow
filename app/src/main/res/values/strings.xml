@@ -1132,4 +1132,5 @@
     <string name="downloaded_label">Downloaded</string>
     <string name="local_songs_title">Local songs</string>
     <string name="show_all_songs">Show all songs</string>
+    <string name="open_lyrics_editor">Open the lyrics editor</string>
 </resources>
