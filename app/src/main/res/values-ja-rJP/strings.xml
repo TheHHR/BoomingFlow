@@ -676,7 +676,7 @@
     <string name="update_available_title">アップデートがあります</string>
     <string name="more_info_action">もっと詳しく。</string>
     <string name="download_action">ダウンロード</string>
-    <string name="downloading_update">Booming Musicのアップデートをダウンロードしています。</string>
+    <string name="downloading_update">BoomingFlowのアップデートをダウンロードしています。</string>
     <string name="uncaught_error_title">おっと！起きるはずのないことが起きています！</string>
     <string name="uncaught_error_message">何か問題が発生し、アプリがクラッシュしたようです。 私達のTelegramグループまたはEメールでエラーレポートをお送りいただけると助かります。</string>
     <string name="uncaught_error_report">エラーレポート</string>

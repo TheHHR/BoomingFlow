@@ -699,7 +699,7 @@
     <string name="update_available_title">Dostępna aktualizacja</string>
     <string name="more_info_action">Więcej informacji.</string>
     <string name="download_action">Pobierz</string>
-    <string name="downloading_update">Pobieranie aktualizacji Booming Music.</string>
+    <string name="downloading_update">Pobieranie aktualizacji BoomingFlow.</string>
     <string name="uncaught_error_title">Ups! Nie mieliśmy tego w planach!</string>
     <string name="uncaught_error_message">Wygląda na to, że coś poszło nie tak i aplikacja uległa awarii. Pomocne byłoby, gdybyś mógł przesłać nam raport błędu na naszą grupę na Telegramie lub e-mailem.</string>
     <string name="uncaught_error_report">Raport błędu</string>

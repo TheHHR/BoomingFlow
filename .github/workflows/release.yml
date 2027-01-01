@@ -48,8 +48,13 @@ jobs:
           rm temp.properties
           ./gradlew assembleGithubRelease --no-daemon
 
+      # The message of the commit is what the app shows about the update.
+      - name: Write release notes
+        run: git log -1 --format=%b | grep -v '^Co-Authored-By:' > "$RUNNER_TEMP/notes.md" || true
+
       - name: Upload APK to GitHub Release
         uses: softprops/action-gh-release@v3
         with:
+          body_path: ${{ runner.temp }}/notes.md
           generate_release_notes: true
           files: app/build/outputs/apk/github/release/BoomingFlow-*.apk

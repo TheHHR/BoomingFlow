@@ -718,7 +718,13 @@
     <string name="update_available_title">به روز رسانی موجود است</string>
     <string name="more_info_action">اطلاعات بیشتر.</string>
     <string name="download_action">دانلود</string>
-    <string name="downloading_update">در حال دانلود به‌روزرسانی Booming Music.</string>
+    <string name="downloading_update">در حال دانلود به‌روزرسانی BoomingFlow.</string>
+    <string name="install_action">نصب</string>
+    <string name="downloading_x_percent">%d%%</string>
+    <string name="update_download_failed">به‌روزرسانی دانلود نشد.</string>
+    <string name="allow_installing_updates">اجازه دهید BoomingFlow به‌روزرسانی‌هایش را نصب کند، سپس برگردید.</string>
+    <string name="update_other_key">اندروید نمی‌تواند این نسخه از BoomingFlow را به‌روز کند، چون با کلید دیگری غیر از نسخه‌های GitHub امضا شده است. در تنظیمات پشتیبان بگیرید، برنامه را حذف کنید و نسخه جدید را از GitHub نصب کنید.</string>
+    <string name="update_install_failed">نصب‌کننده باز نشد.</string>
     <string name="uncaught_error_title">اوه! قرار نبود این اتفاق بیفتد!</string>
     <string name="uncaught_error_message">به نظر می رسد مشکلی رخ داده و باعث از کار افتادن برنامه شده است. اگر بتوانید گزارش خطا را به گروه تلگرام یا از طریق ایمیل برای ما ارسال کنید مفید خواهد بود.</string>
     <string name="uncaught_error_report">گزارش خطا</string>

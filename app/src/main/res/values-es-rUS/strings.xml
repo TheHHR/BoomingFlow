@@ -687,7 +687,7 @@
     <string name="update_available_title">Actualización disponible</string>
     <string name="more_info_action">Más info.</string>
     <string name="download_action">Descargar</string>
-    <string name="downloading_update">Descargando actualización de Booming Music.</string>
+    <string name="downloading_update">Descargando actualización de BoomingFlow.</string>
     <string name="uncaught_error_title">¡Ups, eso no debió suceder!</string>
     <string name="uncaught_error_message">Parece que algó falló y provocó que la app se cerrara. Sería de gran ayuda si nos envías el reporte de error a nuestro grupo en Telegram o a través de correo electrónico.</string>
     <string name="uncaught_error_report">Reporte de error</string>

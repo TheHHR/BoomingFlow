@@ -677,7 +677,7 @@
     <string name="update_available_title">Uppdatering tillgänglig</string>
     <string name="more_info_action">Mer information.</string>
     <string name="download_action">Hämta</string>
-    <string name="downloading_update">Laddar ner Booming Music uppdatering.</string>
+    <string name="downloading_update">Laddar ner BoomingFlow uppdatering.</string>
     <string name="uncaught_error_title">Hoppsan! Det var inte tänkt att hända!</string>
     <string name="uncaught_error_message">Det verkar som om något gick fel och fick appen att krascha. Det skulle vara bra om du kunde skicka felrapporten till vår Telegram grupp eller via e-post.</string>
     <string name="uncaught_error_report">Felrapport</string>

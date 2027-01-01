@@ -684,7 +684,7 @@
     <string name="update_available_title">Güncelleme mevcut</string>
     <string name="more_info_action">Daha fazla bilgi.</string>
     <string name="download_action">İndir</string>
-    <string name="downloading_update">Booming Music güncellemesi indiriliyor.</string>
+    <string name="downloading_update">BoomingFlow güncellemesi indiriliyor.</string>
     <string name="uncaught_error_title">Hoppala! Böyle olmaması lazımdı!</string>
     <string name="uncaught_error_message">Bir şeyler yanlış gitti ve uygulama çöktü. Hata raporunu bize Telegram grubumuza veya e-posta ile gönderirseniz çok yardımcı olur.</string>
     <string name="uncaught_error_report">Hata raporu</string>

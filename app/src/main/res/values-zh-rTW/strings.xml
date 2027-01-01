@@ -675,7 +675,7 @@
     <string name="update_available_title">有可用更新</string>
     <string name="more_info_action">更多資訊。</string>
     <string name="download_action">下載</string>
-    <string name="downloading_update">正在下載 Booming Music 更新。</string>
+    <string name="downloading_update">正在下載 BoomingFlow 更新。</string>
     <string name="uncaught_error_title">哎呀！出現了意料之外的事！</string>
     <string name="uncaught_error_message">似乎出了些問題並導致應用程式當機。如果你能將錯誤報告傳送到我們的 Telegram 群組或透過電子郵件寄給我們，會很有幫助。</string>
     <string name="uncaught_error_report">錯誤報告</string>

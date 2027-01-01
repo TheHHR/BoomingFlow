@@ -675,7 +675,7 @@
     <string name="update_available_title">Pembaruan tersedia</string>
     <string name="more_info_action">Info selengkapnya.</string>
     <string name="download_action">Unduh</string>
-    <string name="downloading_update">Mengunduh pembaruan Booming Music.</string>
+    <string name="downloading_update">Mengunduh pembaruan BoomingFlow.</string>
     <string name="uncaught_error_title">Ups! Ini seharusnya tidak terjadi!</string>
     <string name="uncaught_error_message">Sepertinya ada yang salah dan menyebabkan aplikasi crash. Akan sangat membantu jika Anda dapat mengirimkan laporan kesalahan ke grup Telegram kami atau melalui email.</string>
     <string name="uncaught_error_report">Laporan kesalahan</string>

@@ -687,7 +687,7 @@
     <string name="update_available_title">Mise à jour disponible</string>
     <string name="more_info_action">Plus d\'infos.</string>
     <string name="download_action">Télécharger</string>
-    <string name="downloading_update">Téléchargement de la mise à jour de Booming Music.</string>
+    <string name="downloading_update">Téléchargement de la mise à jour de BoomingFlow.</string>
     <string name="uncaught_error_title">Oups ! Ce n\'était pas censé arriver !</string>
     <string name="uncaught_error_message">Il semble qu\'un problème soit survenu et ait provoqué le plantage de l\'application. Il nous serait utile que vous nous envoyiez un rapport d\'erreur sur notre groupe Telegram ou par e-mail.</string>
     <string name="uncaught_error_report">Rapport d\'erreur</string>

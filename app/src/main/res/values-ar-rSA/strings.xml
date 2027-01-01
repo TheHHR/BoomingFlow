@@ -716,7 +716,7 @@
     <string name="update_available_title">يتوفر تحديث</string>
     <string name="more_info_action">مزيد من المعلومات.</string>
     <string name="download_action">تنزيل</string>
-    <string name="downloading_update">جارٍ تنزيل تحديث Booming Music.</string>
+    <string name="downloading_update">جارٍ تنزيل تحديث BoomingFlow.</string>
     <string name="uncaught_error_title">عذرًا! لم يكن ينبغي أن يحدث هذا!</string>
     <string name="uncaught_error_message">يبدو أن خطأ ما حدث تسبَّب في تعطّل التطبيق. سيكون من المفيد لو أرسلت لنا تقرير الخطأ عبر مجموعتنا على تيليجرام أو بالبريد الإلكتروني.</string>
     <string name="uncaught_error_report">تقرير الخطأ</string>

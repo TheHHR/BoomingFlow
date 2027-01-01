@@ -681,7 +681,7 @@
     <string name="update_available_title">Update verfügbar</string>
     <string name="more_info_action">Weitere Informationen.</string>
     <string name="download_action">Download</string>
-    <string name="downloading_update">Lädt das Update für Booming Music herunter.</string>
+    <string name="downloading_update">Lädt das Update für BoomingFlow herunter.</string>
     <string name="uncaught_error_title">Hoppla! Das sollte eigentlich nicht passieren!</string>
     <string name="uncaught_error_message">Es scheint, dass etwas schiefgelaufen ist und die App abgestürzt ist. Es wäre hilfreich, wenn du uns den Fehlerbericht in unsere Telegram-Gruppe oder per E-Mail senden könntest.</string>
     <string name="uncaught_error_report">Fehlerbericht</string>

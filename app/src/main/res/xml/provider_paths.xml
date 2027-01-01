@@ -14,4 +14,9 @@
     <external-cache-path
         name="backups"
         path="backups/" />
+
+    <!-- For installing updates -->
+    <external-files-path
+        name="updates"
+        path="updates/" />
 </paths>

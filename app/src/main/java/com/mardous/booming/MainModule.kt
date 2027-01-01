@@ -367,7 +367,7 @@ private val viewModule = module {
     }
 
     viewModel {
-        UpdateViewModel(updateService = get())
+        UpdateViewModel(context = androidContext(), updateService = get())
     }
 
     viewModel {

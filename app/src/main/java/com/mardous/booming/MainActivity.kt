@@ -447,7 +447,8 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
             }
             updateEvent?.peekContent().let { updateState ->
                 if (updateState == null || updateState.state == UpdateSearchResult.State.Idle) {
-                    if (NetworkFeature.Updater.isAvailable) {
+                    // An update that was downloaded, or is being, is offered until it is installed.
+                    if (NetworkFeature.Updater.isAvailable || Preferences.lastUpdateId != -1L) {
                         searchForUpdate(false)
                     }
                 }

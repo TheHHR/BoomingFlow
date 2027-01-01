@@ -692,7 +692,7 @@
     <string name="update_available_title">Atualização disponível</string>
     <string name="more_info_action">Mais informações.</string>
     <string name="download_action">Baixar</string>
-    <string name="downloading_update">Baixando atualização do Booming Music.</string>
+    <string name="downloading_update">Baixando atualização do BoomingFlow.</string>
     <string name="uncaught_error_title">Ops! Algo inesperado aconteceu!</string>
     <string name="uncaught_error_message">Algo deu errado e o aplicativo foi encerrado inesperadamente. Enviar o relatório de erro por Telegram ou e-mail nos ajudaria a resolver o problema.</string>
     <string name="uncaught_error_report">Relatório de erro</string>

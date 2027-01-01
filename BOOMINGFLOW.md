@@ -170,6 +170,10 @@ Key mechanics (all in `app/src/main/java/com/mardous/booming/`):
 - The root of the player has no padding for the navigation bar, its background has to run behind it: `bottomInset` is a guideline that moves the buttons up.
 - Only files in `Music/BoomingFlow` are deleted as downloads. Songs the user already had are adopted (`findExistingLocalFile`), and deleting such a download only forgets it.
 
+### Updates (1.1.144)
+- `UpdateDialog` downloads the APK to the files of the app (`updates/`), shows the progress and opens the installer. Not from the notification of the download manager: the installer then takes that for the source and blocks it. The permission `REQUEST_INSTALL_PACKAGES` is in the `github` flavor only.
+- The text of the release is the message of the tagged commit (`release.yml`).
+
 ### The website
 - `docs/` on `master` is https://thehhr.github.io/BoomingFlow/ (plain HTML, CSS and a small script, no build and no other servers). The colours of each record are in `docs/page.js`, the screenshots in `docs/img/screens` were made with a library of invented artists.
 

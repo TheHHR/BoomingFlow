@@ -692,7 +692,7 @@
     <string name="update_available_title">עדכון זמין</string>
     <string name="more_info_action">מידע נוסף.</string>
     <string name="download_action">הורד</string>
-    <string name="downloading_update">מוריד את עדכון Booming Music.</string>
+    <string name="downloading_update">מוריד את עדכון BoomingFlow.</string>
     <string name="uncaught_error_title">אופס! זה לא אמור היה לקרות!</string>
     <string name="uncaught_error_message">נראה שמשהו השתבש וגרם לקריסת האפליקציה. יהיה מועיל אם תוכל לשלוח לנו את דוח השגיאה לקבוצת הטלגרם שלנו או בדוא\"ל.</string>
     <string name="uncaught_error_report">דוח שגיאה</string>

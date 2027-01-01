@@ -692,7 +692,7 @@
     <string name="update_available_title">Actualització disponible</string>
     <string name="more_info_action">Més informació.</string>
     <string name="download_action">Descarrega</string>
-    <string name="downloading_update">S\'està descarregant l\'actualització de Booming Music.</string>
+    <string name="downloading_update">S\'està descarregant l\'actualització de BoomingFlow.</string>
     <string name="uncaught_error_title">Ups! Això no hauria d\'haver passat!</string>
     <string name="uncaught_error_message">Sembla que alguna cosa ha anat malament i s\'ha penjat l\'aplicació. Seria de gran ajuda si poguéssiu enviar-nos l\'informe d\'error al nostre grup de Telegram o per correu electrònic.</string>
     <string name="uncaught_error_report">Report d\'error</string>

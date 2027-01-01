@@ -699,7 +699,7 @@
     <string name="update_available_title">Доступно обновление</string>
     <string name="more_info_action">Дополнительная информация.</string>
     <string name="download_action">Загрузить</string>
-    <string name="downloading_update">Загрузка обновления Booming Music.</string>
+    <string name="downloading_update">Загрузка обновления BoomingFlow.</string>
     <string name="uncaught_error_title">Произошла непредвиденная ошибка!</string>
     <string name="uncaught_error_message">Приносим извинения за неудобства. Вы можете просмотреть отчет об ошибке и перезапустить приложение.</string>
     <string name="uncaught_error_report">Отчет об ошибке</string>

@@ -699,7 +699,7 @@
     <string name="update_available_title">Доступне оновлення</string>
     <string name="more_info_action">Більше інформації.</string>
     <string name="download_action">Завантажити</string>
-    <string name="downloading_update">Завантаження оновлення Booming Music.</string>
+    <string name="downloading_update">Завантаження оновлення BoomingFlow.</string>
     <string name="uncaught_error_title">Йойки! Сталася неочікувана помилка!</string>
     <string name="uncaught_error_message">Перепрошуємо за незручності. Ви можете переглянути звіт про помилку та перезапустити програму.</string>
     <string name="uncaught_error_report">Error report</string>

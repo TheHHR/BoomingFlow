@@ -1009,6 +1009,12 @@
     <string name="more_info_action">More info.</string>
     <string name="download_action">Download</string>
     <string name="downloading_update">Downloading update.</string>
+    <string name="install_action">Install</string>
+    <string name="downloading_x_percent">%d%%</string>
+    <string name="update_download_failed">The update could not be downloaded.</string>
+    <string name="allow_installing_updates">Allow BoomingFlow to install its updates, then go back.</string>
+    <string name="update_other_key">Android cannot update this copy of BoomingFlow, because it is signed with another key than the releases on GitHub. Make a backup in the settings, uninstall the app, and install the new version from GitHub.</string>
+    <string name="update_install_failed">The installer could not be opened.</string>
 
     <string name="uncaught_error_title">Oops! That wasn\'t supposed to happen!</string>
     <string name="uncaught_error_message">It seems something went wrong and caused the app to crash.

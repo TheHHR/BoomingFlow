@@ -22,7 +22,6 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.os.Build
-import android.os.Environment
 import android.os.Parcelable
 import android.util.Log
 import androidx.core.content.edit
@@ -62,6 +61,7 @@ class GitHubRelease(
     companion object {
         private const val CI_BUILD_VERSION_PARTS = 4 // Major, Minor, Patch, Hash
         private const val CI_BUILD_HASH_LENGTH = 7
+        const val UPDATES_DIR = "updates"
         private const val IGNORED_RELEASE = "ignored_release"
     }
 
@@ -129,14 +129,20 @@ class GitHubRelease(
             Log.w("GitHubService", "Refusing update asset from untrusted origin")
             return null
         }
-        val apkName = File(apkAsset.name).name.sanitize().ifEmpty { "BoomingFlow-update.apk" }
+        val apkName = apkName ?: return null
         return DownloadManager.Request(apkAsset.downloadUrl.toUri())
             .setTitle(apkName)
             .setDescription(context.getString(R.string.downloading_update))
-            .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, apkName)
+            .setDestinationInExternalFilesDir(context, UPDATES_DIR, apkName)
             .setMimeType(ReleaseAsset.APK_MIME_TYPE)
-            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            // None when it is done: opened from there, the installer takes the download manager for
+            // the source and refuses. UpdateDialog opens it.
+            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
     }
+
+    /** The name of the file this release is downloaded to. */
+    val apkName: String?
+        get() = getBestApkAsset()?.let { File(it.name).name.sanitize().ifEmpty { "BoomingFlow-update.apk" } }
 
     private fun getBestApkAsset(): ReleaseAsset? {
         val apkAssets = downloads.filter { it.isApk }

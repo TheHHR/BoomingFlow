@@ -684,7 +684,7 @@
     <string name="update_available_title">Διαθέσιμη ενημέρωση</string>
     <string name="more_info_action">Περισσότερες πληροφορίες.</string>
     <string name="download_action">Λήψη</string>
-    <string name="downloading_update">Λήψη ενημέρωσης Booming Music.</string>
+    <string name="downloading_update">Λήψη ενημέρωσης BoomingFlow.</string>
     <string name="uncaught_error_title">Ούπς! Αυτό δεν έπρεπε να συμβεί!</string>
     <string name="uncaught_error_message">Φαίνεται πως κάτι πήγε στραβά και έκανε την εφαρμογή να κολλήσει. Θα μας φαινόταν χρήσιμο αν μπορούσατε να μας στείλετε την αναφορά σφάλματος στην ομάδα μας στο Telegram ή μέσω email.</string>
     <string name="uncaught_error_report">Αναφορά σφάλματος</string>
