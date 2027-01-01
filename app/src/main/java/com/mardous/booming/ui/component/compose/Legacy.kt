@@ -27,6 +27,10 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.runtime.SideEffect
+import android.content.res.ColorStateList
+import com.google.android.material.R as MaterialR
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -67,9 +71,16 @@ fun BottomSheetDialogSurface(
     },
     content: @Composable BottomSheetDialogScope.() -> Unit
 ) {
+    val sheetColor = MaterialTheme.colorScheme.surfaceContainer
+    val view = LocalView.current
+    // The sheet itself is seen behind the clock and the navigation bar.
+    SideEffect {
+        view.rootView.findViewById<View>(MaterialR.id.design_bottom_sheet)
+            ?.backgroundTintList = ColorStateList.valueOf(sheetColor.toArgb())
+    }
     Surface(
         modifier = modifier,
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = sheetColor,
         shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
     ) {
         val bottomSheetBehavior = rememberBottomSheetBehavior()

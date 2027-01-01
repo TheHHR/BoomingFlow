@@ -72,6 +72,15 @@
 
         <SwitchPreferenceCompat
             app:iconSpaceReserved="true"
+            app:title="@string/endless_music_title"
+            app:summary="@string/endless_music_summary"
+            app:defaultValue="true"
+            app:layout="@layout/list_item_view"
+            app:widgetLayout="@layout/preference_switch"
+            app:key="endless_music"/>
+
+        <SwitchPreferenceCompat
+            app:iconSpaceReserved="true"
             app:title="@string/clear_queue_on_completion_title"
             app:summary="@string/clear_queue_on_completion_summary"
             app:defaultValue="false"

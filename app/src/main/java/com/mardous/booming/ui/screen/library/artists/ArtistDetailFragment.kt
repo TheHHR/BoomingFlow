@@ -50,7 +50,6 @@ import com.mardous.booming.databinding.FragmentArtistDetailBinding
 import com.mardous.booming.extensions.applyHorizontalWindowInsets
 import com.mardous.booming.extensions.defaultGridColumns
 import com.mardous.booming.extensions.dp
-import com.mardous.booming.extensions.isLandscape
 import com.mardous.booming.extensions.materialSharedAxis
 import com.mardous.booming.extensions.media.artistInfo
 import com.mardous.booming.extensions.media.displayName
@@ -61,6 +60,7 @@ import com.mardous.booming.extensions.navigation.playInfoArgs
 import com.mardous.booming.extensions.navigation.searchArgs
 import com.mardous.booming.extensions.plurals
 import com.mardous.booming.extensions.resources.applyHeaderAccentFromArt
+import com.mardous.booming.extensions.resources.showAsCircle
 import com.mardous.booming.extensions.resources.setupStatusBarForeground
 import com.mardous.booming.extensions.setSupportActionBar
 import com.mardous.booming.core.model.shuffle.OpenShuffleMode
@@ -131,7 +131,7 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
 
         view.applyHorizontalWindowInsets()
 
-        binding.appBarLayout.setupStatusBarForeground()
+        if (!Preferences.followPlayerColor) binding.appBarLayout.setupStatusBarForeground()
 
         postponeEnterTransition()
         detailViewModel.getArtistDetail().observe(viewLifecycleOwner) { result ->
@@ -170,6 +170,7 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
     private fun setupRecyclerView() {
         // Header
         headerAdapter = HeaderAdapter { headerBinding ->
+            headerBinding.image.showAsCircle()
             headerBinding.image.transitionName = if (isAlbumArtist) {
                 arguments.artistName
             } else {
@@ -194,7 +195,6 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
             headerBinding.shuffleAction.setOnClickListener {
                 playerViewModel.openAndShuffleQueue(getArtist().sortedSongs, getArtist().displayName())
             }
-            headerBinding.searchAction?.setOnClickListener { goToSearch() }
         }
 
         // Grid albums
@@ -433,9 +433,6 @@ class ArtistDetailFragment : AbsMainActivityFragment(R.layout.fragment_artist_de
 
     override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
         menuInflater.inflate(R.menu.menu_artist_detail, menu)
-        if (!isLandscape()) {
-            menu.removeItem(R.id.action_search)
-        }
         menu.findItem(R.id.action_horizontal_albums)?.isChecked = Preferences.horizontalArtistAlbums
         menu.findItem(R.id.action_ignore_singles)?.isChecked = Preferences.ignoreSingles
         menu.findItem(R.id.action_toggle_compact_song_view)?.isChecked = Preferences.compactArtistSongView

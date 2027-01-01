@@ -42,6 +42,7 @@ import android.view.ViewGroup
 import androidx.appcompat.widget.Toolbar
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.doOnAttach
 import androidx.core.widget.TextViewCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.findViewTreeLifecycleOwner
@@ -607,30 +608,6 @@ fun View.applyRowSelectionPlayerAccent(
 
 enum class RowSelectionStyle { Plain, Strong }
 
-/**
- * Applies the player accent to a [MorphicIconButton] using the accent
- * scheme's primary container roles. An accent of 0 restores the captured
- * defaults.
- */
-fun MorphicIconButton.applyPlayerAccent(@ColorInt accent: Int) {
-    if (accent == 0) {
-        (getTag(R.id.tag_accent_originals) as? AccentOriginals)?.let { original ->
-            original.backgroundTint?.let { backgroundTintList = it }
-            original.iconColor?.let { setIconTintColor(it) }
-        }
-        return
-    }
-    if (getTag(R.id.tag_accent_originals) == null) {
-        setTag(
-            R.id.tag_accent_originals,
-            AccentOriginals(backgroundTint = backgroundTintList, iconColor = getIconTintColor())
-        )
-    }
-    val scheme = AccentSchemes.viewScheme(accent, context.isNightMode)
-    backgroundTintList = ColorStateList.valueOf(scheme.primaryContainer)
-    setIconTintColor(scheme.onPrimaryContainer)
-}
-
 @SuppressLint("RestrictedApi")
 fun Toolbar.colorizeToolbar(toolbarIconsColor: Int) {
     val colorFilter = PorterDuffColorFilter(toolbarIconsColor, PorterDuff.Mode.SRC_IN)
@@ -671,35 +648,28 @@ fun getPrimaryTextColor(context: Context, isDark: Boolean = !context.isNightMode
     }
     return context.getColorCompat(resolveColor)
 }
-/**
- * Extracts an accent from the detail page's own header artwork and applies
- * it to the play/shuffle/search action buttons, so each page carries the
- * color of the art it displays (artist picture or album cover).
- */
+/** Gives the page the colour of the cover it shows. */
 fun ItemDetailHeaderBinding.applyHeaderAccentFromArt(
     bitmap: Bitmap,
     onAccent: (Int) -> Unit = {}
-) {
-    val context = root.context
-    val lifecycleOwner = root.findViewTreeLifecycleOwner() ?: return
+) = root.doOnAttach {
+    // A cover from memory is here before the header is on the page.
+    val lifecycleOwner = root.findViewTreeLifecycleOwner() ?: return@doOnAttach
     lifecycleOwner.lifecycleScope.launch {
-        val paletteColor = withContext(Dispatchers.Default) {
-            PaletteProcessor.getPaletteColor(context, bitmap)
-        }
+        val accent = PaletteProcessor.getPaletteColor(root.context, bitmap).primaryColor
         if (!root.isAttachedToWindow) return@launch
-        val accent = paletteColor.primaryColor
         onAccent(accent)
-        // playAction's static type varies with layout variants, hence the
-        // runtime type checks (same pattern as PlaylistDetailFragment).
-        when (val playButton = playAction) {
-            is MorphicIconButton -> playButton.applyPlayerAccent(accent)
-            is MaterialButton -> playButton.applyPlayerAccent(accent, tonal = true)
-            else -> Unit
-        }
-        shuffleAction.applyPlayerAccent(accent, tonal = true)
-        searchAction?.applyPlayerAccent(accent)
+        applyHeaderAccent(accent)
     }
 }
+
+/** Paints the buttons in [accent]. Of a cover, the page behind it is painted as well: see [CoverGlow]. */
+fun ItemDetailHeaderBinding.applyHeaderAccent(@ColorInt accent: Int, isOfCover: Boolean = true) {
+    playAction.applyPlayerAccent(accent)
+    shuffleAction.applyPlayerAccent(accent, tonal = true)
+    if (isOfCover) CoverGlow.show(root, accent)
+}
+
 /**
  * Tints a Material progress indicator with the player accent. An accent of
  * 0 restores the themed indicator color captured at first application.

@@ -1,5 +1,6 @@
 package com.mardous.booming.online.data.innertube
 
+import com.mardous.booming.online.playback.songOfVideo
 import android.util.Log
 import com.google.gson.JsonArray
 import com.google.gson.JsonElement
@@ -179,6 +180,30 @@ object InnerTubeParser {
                 )
             }
     }
+
+    /** The songs of a mix that YouTube makes of one. */
+    fun parseMix(json: JsonObject): List<OnlineSong> =
+        (json.path("contents.twoColumnWatchNextResults.playlist.playlist.contents")?.asJsonArray ?: JsonArray())
+            .mapNotNull { item ->
+                val video = item.asJsonObject.getAsJsonObject("playlistPanelVideoRenderer") ?: return@mapNotNull null
+                val videoId = video.get("videoId")?.asString ?: return@mapNotNull null
+                // No length: a live stream.
+                val length = video.path("lengthText.simpleText")?.asString ?: return@mapNotNull null
+                val (artist, title) = songOfVideo(
+                    title = video.path("title.simpleText")?.asString ?: return@mapNotNull null,
+                    channel = video.path("longBylineText.runs.0.text")?.asString.orEmpty()
+                )
+                OnlineSong(
+                    videoId = videoId,
+                    title = title,
+                    artist = artist,
+                    duration = length,
+                    durationMs = parseDuration(length),
+                    // The larger ones have black bars.
+                    thumbnailUrl = "https://i.ytimg.com/vi/$videoId/mqdefault.jpg",
+                    isVideo = true
+                )
+            }
 
     fun parseSearchResponse(json: JsonObject): SearchResult {
         val items = mutableListOf<SearchItem>()

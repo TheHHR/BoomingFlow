@@ -48,11 +48,9 @@ import com.mardous.booming.data.model.Song
 import com.mardous.booming.databinding.FragmentPlaylistDetailBinding
 import com.mardous.booming.extensions.applyHorizontalWindowInsets
 import com.mardous.booming.extensions.collectPlayerAccent
+import com.mardous.booming.extensions.resources.applyHeaderAccent
 import com.mardous.booming.extensions.resources.applyHeaderAccentFromArt
 import com.mardous.booming.extensions.resources.applyPlayerAccent
-import com.google.android.material.button.MaterialButton
-import com.mardous.booming.ui.component.views.MorphicIconButton
-import com.mardous.booming.extensions.isLandscape
 import com.mardous.booming.extensions.isNullOrEmpty
 import com.mardous.booming.extensions.materialSharedAxis
 import com.mardous.booming.extensions.media.isFavorites
@@ -135,7 +133,7 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_playlis
             // (mirrors the remote playlist pages); until then the player
             // accent keeps the buttons from flashing the theme color.
             if (headerAccent == null) {
-                applyHeaderAccent(accent)
+                binding.header.applyHeaderAccent(accent, isOfCover = false)
             }
             // Checked (selected) rows tint at bind time; rebind so they
             // don't keep the previous accent.
@@ -152,7 +150,7 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_playlis
         // buttons first.
         PlaylistAccentCache.get(requireContext(), localAccentKey(arguments.playlistId))?.let { cached ->
             headerAccent = cached
-            applyHeaderAccent(cached)
+            binding.header.applyHeaderAccent(cached)
         }
 
         setSupportActionBar(binding.toolbar)
@@ -280,18 +278,6 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_playlis
         }
     }
 
-    private fun applyHeaderAccent(accent: Int) {
-        // playAction is a MorphicIconButton in portrait but a plain
-        // MaterialButton in the landscape header variant, so the binding
-        // types it as their common ancestor - branch on the runtime type.
-        when (val playButton = binding.header.playAction) {
-            is MorphicIconButton -> playButton.applyPlayerAccent(accent)
-            is MaterialButton -> playButton.applyPlayerAccent(accent)
-        }
-        binding.header.shuffleAction.applyPlayerAccent(accent, tonal = true)
-        binding.header.searchAction?.applyPlayerAccent(accent)
-    }
-
     private fun localAccentKey(playlistId: Long): String = "local:$playlistId"
 
     private fun openScopedSearch() {
@@ -315,9 +301,6 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_playlis
             playlistSongAdapter?.dataSet?.let {
                 playerViewModel.openAndShuffleQueue(it, playlist.playlistEntity.playlistName)
             }
-        }
-        binding.header.searchAction?.setOnClickListener {
-            openScopedSearch()
         }
     }
 
@@ -381,9 +364,6 @@ class PlaylistDetailFragment : AbsMainActivityFragment(R.layout.fragment_playlis
             playlistSortMode = buildPlaylistSortMode()
         }
         playlistSortMode?.createMenu(menu)
-        if (!isLandscape()) {
-            menu.removeItem(R.id.action_search)
-        }
     }
 
     override fun onMenuItemSelected(menuItem: MenuItem): Boolean {

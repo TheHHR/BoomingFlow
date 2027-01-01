@@ -47,7 +47,6 @@ import com.mardous.booming.data.remote.lastfm.model.LastFmAlbum
 import com.mardous.booming.databinding.FragmentAlbumDetailBinding
 import com.mardous.booming.extensions.applyHorizontalWindowInsets
 import com.mardous.booming.extensions.dp
-import com.mardous.booming.extensions.isLandscape
 import com.mardous.booming.extensions.materialSharedAxis
 import com.mardous.booming.extensions.media.asReadableDuration
 import com.mardous.booming.extensions.media.displayArtistName
@@ -122,7 +121,7 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
 
         view.applyHorizontalWindowInsets()
 
-        binding.appBarLayout.setupStatusBarForeground()
+        if (!Preferences.followPlayerColor) binding.appBarLayout.setupStatusBarForeground()
 
         postponeEnterTransition()
         detailViewModel.getAlbumDetail().observe(viewLifecycleOwner) { album ->
@@ -187,7 +186,6 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
             headerBinding.shuffleAction.setOnClickListener {
                 playerViewModel.openAndShuffleQueue(getAlbum().songs, getAlbum().name)
             }
-            headerBinding.searchAction?.setOnClickListener { goToSearch() }
         }
 
         songHeaderAdapter = SectionHeaderAdapter(getString(R.string.songs_label)) {
@@ -335,9 +333,6 @@ class AlbumDetailFragment : AbsMainActivityFragment(R.layout.fragment_album_deta
 
     override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
         menuInflater.inflate(R.menu.menu_album_detail, menu)
-        if (!isLandscape()) {
-            menu.removeItem(R.id.action_search)
-        }
         menu.findItem(R.id.action_toggle_compact_song_view)
             ?.isChecked = Preferences.compactAlbumSongView
         menu.findItem(R.id.action_show_album_duration)

@@ -38,7 +38,7 @@
                     android:maxLines="1"
                     android:scrollHorizontally="true"
                     android:singleLine="true"
-                    android:hint="@string/search_hint"
+                    android:hint="@string/search_everything_hint"
                     android:paddingStart="8dp"
                     android:textAlignment="viewStart"
                     tools:ignore="Autofill,RtlSymmetry" />
@@ -56,59 +56,9 @@
 
         </com.google.android.material.appbar.MaterialToolbar>
 
-        <HorizontalScrollView
-            android:id="@+id/filterScrollView"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:paddingTop="6dp"
-            android:paddingBottom="6dp"
-            android:paddingStart="16dp"
-            android:paddingEnd="16dp"
-            android:overScrollMode="@integer/overScrollMode"
-            android:clipToPadding="false"
-            android:scrollbars="none">
-
-            <com.google.android.material.button.MaterialButtonToggleGroup
-                android:id="@+id/modeButtonGroup"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                app:overflowMode="none"
-                app:singleSelection="true"
-                tools:checkedButton="@id/modeSongs">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/modeSongs"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/songs_label" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/modeAlbums"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/albums_label" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/modeArtists"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/artists_label" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/modeGenres"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/genres_label" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/modePlaylists"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/playlists_label" />
-
-            </com.google.android.material.button.MaterialButtonToggleGroup>
-
-        </HorizontalScrollView>
+        <include
+            android:id="@+id/modes"
+            layout="@layout/item_spotify_chips" />
 
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -136,6 +86,15 @@
         android:textAppearance="?textAppearanceHeadline6"
         android:visibility="gone"
         tools:visibility="visible" />
+
+    <com.google.android.material.progressindicator.CircularProgressIndicator
+        android:id="@+id/progress"
+        style="@style/Widget.Material3Expressive.CircularProgressIndicator.Wavy"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:indeterminate="true"
+        android:visibility="gone" />
 
     <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
         android:id="@+id/keyboardPopup"

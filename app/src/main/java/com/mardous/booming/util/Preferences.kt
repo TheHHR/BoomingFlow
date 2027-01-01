@@ -183,6 +183,10 @@ object Preferences : KoinComponent {
     val artistSeparatorExceptionsRaw: String?
         get() = preferences.nullString(ARTIST_SEPARATOR_EXCEPTIONS)
 
+    var recentSearches: List<String>
+        get() = preferences.nullString(RECENT_SEARCHES).deserialize(emptyList<String>())
+        set(value) = preferences.edit { putString(RECENT_SEARCHES, value.serialize()) }
+
     /**
      * Artist entries hidden from the artists page ("Not artist" action).
      * Matching is case-insensitive on the trimmed name.
@@ -790,6 +794,8 @@ const val ON_CLEAR_QUEUE_ACTION = "on_clear_queue_action"
 const val PLAY_OPTION_ALWAYS_VISIBLE = "play_option_always_visible"
 const val PLAY_OPTION_PLAYS_WHOLE_LIST = "play_option_whole_list"
 const val PLAY_ALL_SONGS_WHEN_SEARCHING = "play_all_songs_when_searching"
+const val RECENT_SEARCHES = "recent_searches"
+const val ENDLESS_MUSIC = "endless_music"
 const val CLEAR_QUEUE_ON_COMPLETION = "clear_queue_on_completion"
 const val REMEMBER_SHUFFLE_MODE = "remember_shuffle_mode"
 const val ALBUM_SHUFFLE_MODE = "album_shuffle_mode"

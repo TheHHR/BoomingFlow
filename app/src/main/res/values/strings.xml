@@ -297,6 +297,12 @@
     <string name="arranger">Arranger</string>
     <string name="could_not_load_the_song_information">"Couldn't load the song information."</string>
     <string name="no_results">No results</string>
+    <string name="search_everything_hint">Songs, artists, albums…</string>
+    <string name="search_start">Search your music and Spotify</string>
+    <string name="search_top_result">Top result</string>
+    <string name="search_recent">Recent searches</string>
+    <string name="search_browse_genres">Browse genres</string>
+    <string name="remove_recent_search">Remove this search</string>
     <string name="connection_unavailable">Connection unavailable.</string>
     <string name="you_have_to_select_at_least_one_category">You have to select at least one category</string>
     <string name="you_cannot_select_more_than_five_categories">You can\'t select more than five categories.</string>
@@ -805,6 +811,8 @@
     <string name="on_clear_queue_remove_all_songs_summary">The entire playing queue will be cleared.</string>
     <string name="on_clear_queue_remove_all_songs_except_current_title">Remove all songs except current</string>
     <string name="on_clear_queue_remove_all_songs_except_current_summary">Only the currently playing song will remain in the queue.</string>
+    <string name="endless_music_title">Endless music</string>
+    <string name="endless_music_summary">When the queue is about to end, similar songs from YouTube are added to it.</string>
     <string name="clear_queue_on_completion_title">Clear queue when playback finishes</string>
     <string name="clear_queue_on_completion_summary">Automatically remove all songs from the queue after the last track finishes playing.</string>
     <string name="play_all_songs_when_searching_title">Play all songs when searching</string>

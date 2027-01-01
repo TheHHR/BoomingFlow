@@ -73,7 +73,7 @@ sealed class Version(
 val currentVersion: Version = Version.Stable(
     versionMajor = 1,
     versionMinor = 1,
-    versionPatch = 139
+    versionPatch = 140
 )
 val currentVersionCode = currentVersion.code
 
@@ -86,7 +86,7 @@ android {
         targetSdk = 36
 
         applicationId = "com.thehhr.boomingflow"
-        versionCode = 2490300
+        versionCode = 2500300
         versionName = currentVersion.name
         check(versionCode == currentVersionCode)
     }
@@ -162,6 +162,8 @@ android {
             versionNameSuffix = ".debug"
         }
     }
+    // The search keeps names in an LruCache, which is empty in a unit test.
+    testOptions.unitTests.isReturnDefaultValues = true
     buildFeatures {
         buildConfig = true
         resValues = true

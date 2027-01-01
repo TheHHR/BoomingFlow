@@ -63,6 +63,8 @@ import com.google.android.material.navigation.NavigationBarView
 import com.google.android.material.navigationrail.NavigationRailView
 import com.google.android.material.progressindicator.BaseProgressIndicator
 import com.google.android.material.shape.MaterialShapeDrawable
+import com.google.android.material.imageview.ShapeableImageView
+import com.google.android.material.shape.ShapeAppearanceModel
 import com.google.android.material.shape.Shapeable
 import com.google.android.material.slider.Slider
 import com.mardous.booming.R
@@ -307,6 +309,11 @@ fun ImageView.useAsIcon() {
     val iconPadding = context.dip(R.dimen.list_item_image_icon_padding)
     setPadding(iconPadding, iconPadding, iconPadding, iconPadding)
     clearColorFilter()
+}
+
+/** As people are shown. */
+fun ShapeableImageView.showAsCircle() {
+    shapeAppearanceModel = ShapeAppearanceModel.builder(context, R.style.ShapeAppearanceOverlay_Circle, 0).build()
 }
 
 fun <T> T.setCornerRadius(cornerRadiusDp: Float) where T : View, T : Shapeable {

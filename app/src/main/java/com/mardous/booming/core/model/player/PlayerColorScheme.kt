@@ -233,12 +233,13 @@ data class PlayerColorScheme(
          */
         private suspend fun dynamicColorScheme(
             baseContext: Context,
-            seedColor: Int
+            seedColor: Int,
+            isDark: Boolean = baseContext.isNightMode
         ) = withContext(Dispatchers.IO) {
             val sourceHct = Hct.fromInt(seedColor)
             val colorScheme = SchemeContent(
                 sourceHct,
-                baseContext.isNightMode,
+                isDark,
                 baseContext.systemContrast.toDouble()
             )
             PlayerColorScheme(
@@ -275,13 +276,14 @@ data class PlayerColorScheme(
         /**
          * Spatial mode: Material You surfaces/text seeded from the cover's
          * accent (so content stays readable), with the fluid shader drawing
-         * the album's vibrant/dark swatches behind it.
+         * the album's vibrant/dark swatches behind it. That one is dark also
+         * in a light app, so the scheme over it always is as well.
          */
         private suspend fun spatialColorScheme(
             context: Context,
             color: PaletteColor
         ): PlayerColorScheme {
-            return dynamicColorScheme(context, color.primaryColor).copy(
+            return dynamicColorScheme(context, color.primaryColor, isDark = true).copy(
                 mode = PlayerColorSchemeMode.Spatial,
                 spatialToken = SpatialToken(isSpatial = true)
             )

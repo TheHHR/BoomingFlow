@@ -160,7 +160,8 @@ Key mechanics (all in `app/src/main/java/com/mardous/booming/`):
 - ~~In-app cover for online tracks falls back to Deezer/placeholder~~ **Fixed in 1.0.5** — `AudioCoverFetcher` now delegates http(s) cover URIs (the YT thumbnail stored on `UnindexedSong.uri`) to Coil's network fetcher; downloaded tracks read embedded art via TagLib.
 - Spotify home parser keeps **playlist** items only (upstream `filterIsInstance<Playlist>()`); album/artist cards need `parseHomeItem` branches.
 - Liked Songs loads pages of 50; the row subtitle uses `paging.total`.
-- No stream disk cache (no `SimpleCache`); no queue-persisted re-resolution after restart.
+- Streamed songs are kept in `cache/streams` (`StreamCache`, 512 MB, the oldest goes first), one file per video, format and size. Only a song that was loaded to its end plays without a connection.
+- Endless music (`PlaybackService.continueWithSimilarSongs`): the mix of the regular YouTube, as YouTube Music gives no songs in some countries. The songs added become part of the saved queue.
 - Spotify auth = cookie (`sp_dc`) → web-player TOTP token flow (not official OAuth).
 - Downloads (1.1.0): Opus format saves the raw WebM/Opus byte stream with `.opus` extension (no remux — no FFmpeg in deps); tags are best-effort on non-MP4 containers. Sequential worker, no pause/resume UI, no WorkManager (long batches may be killed by the OS if the app is backgrounded). Downloaded-state badges / "downloaded songs" manager are v2.
 

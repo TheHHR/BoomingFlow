@@ -24,5 +24,6 @@
     <item name="id_wave_amplitude_animator" type="id" />
 
     <item name="tag_accent_originals" type="id"/>
+    <item name="tag_cover_glow" type="id"/>
     <item name="preference_look" type="id"/>
 </resources>

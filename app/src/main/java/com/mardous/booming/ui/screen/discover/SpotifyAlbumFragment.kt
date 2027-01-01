@@ -2,8 +2,6 @@ package com.mardous.booming.ui.screen.discover
 
 import com.mardous.booming.coil.coverPlaceholder
 import coil3.Image
-import com.google.android.material.button.MaterialButton
-import com.mardous.booming.ui.component.views.MorphicIconButton
 import coil3.load
 import com.mardous.booming.coil.placeholderDrawableRes
 import com.mardous.booming.coil.DEFAULT_ALBUM_IMAGE
@@ -25,7 +23,10 @@ import com.mardous.booming.data.model.Song
 import com.mardous.booming.databinding.FragmentPlaylistDetailBinding
 import com.mardous.booming.extensions.collectPlayerAccent
 import com.mardous.booming.extensions.launchAndRepeatWithViewLifecycle
+import com.mardous.booming.extensions.resources.applyHeaderAccent
+import com.mardous.booming.extensions.resources.applyHeaderAccentFromArt
 import com.mardous.booming.extensions.resources.applyPlayerAccent
+import coil3.toBitmap
 import com.mardous.booming.extensions.setSupportActionBar
 import com.mardous.booming.extensions.showToast
 import com.mardous.booming.online.data.spotify.SpotifyAlbum
@@ -69,6 +70,7 @@ class SpotifyAlbumFragment : AbsMainActivityFragment(R.layout.fragment_playlist_
     private lateinit var trackAdapter: SpotifyTrackAdapter
 
     private var sentCover: Image? = null
+    private var coverAccent: Int? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -84,11 +86,13 @@ class SpotifyAlbumFragment : AbsMainActivityFragment(R.layout.fragment_playlist_
         val name = album?.name.orEmpty()
         setSupportActionBar(binding.toolbar, name)
         binding.collapsingAppBarLayout.title = name
-        binding.header.searchAction?.isVisible = false
         binding.header.image.transitionName = COVER_TRANSITION
         binding.header.image.load(album?.imageUrl ?: DEFAULT_ALBUM_IMAGE) {
             placeholderDrawableRes(requireContext(), DEFAULT_ALBUM_IMAGE)
             coverPlaceholder(sentCover)
+            listener(onSuccess = { _, result ->
+                _binding?.header?.applyHeaderAccentFromArt(result.image.toBitmap()) { coverAccent = it }
+            })
         }
         binding.toolbar.setNavigationOnClickListener { findNavController().navigateUp() }
         binding.header.title.text = name
@@ -121,12 +125,8 @@ class SpotifyAlbumFragment : AbsMainActivityFragment(R.layout.fragment_playlist_
         binding.header.playAction.setOnClickListener { playAll(shuffle = false) }
         binding.header.shuffleAction.setOnClickListener { playAll(shuffle = true) }
         collectPlayerAccent { accent ->
-            // Another button in another layout, see SpotifyPlaylistFragment.
-            when (val play = binding.header.playAction) {
-                is MorphicIconButton -> play.applyPlayerAccent(accent)
-                is MaterialButton -> play.applyPlayerAccent(accent)
-            }
-            binding.header.shuffleAction.applyPlayerAccent(accent, tonal = true)
+            // That of the cover goes before it, as soon as it is known.
+            if (coverAccent == null) binding.header.applyHeaderAccent(accent, isOfCover = false)
             binding.progressIndicator.applyPlayerAccent(accent)
             // Badge tints are applied at bind time - rebind so they follow.
             trackAdapter.notifyDataSetChanged()
@@ -258,6 +258,7 @@ class SpotifyAlbumFragment : AbsMainActivityFragment(R.layout.fragment_playlist_
 
     override fun onDestroyView() {
         super.onDestroyView()
+        coverAccent = null
         _binding = null
     }
 

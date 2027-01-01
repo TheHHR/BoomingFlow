@@ -898,9 +898,14 @@ object InnerTubeClient {
     /**
      * Next endpoint using standard YouTube Web host for un-obfuscated guest likes count extraction.
      */
-    suspend fun nextYoutubeWeb(videoId: String? = null, continuation: String? = null): JsonObject = withContext(Dispatchers.IO) {
+    suspend fun nextYoutubeWeb(
+        videoId: String? = null,
+        continuation: String? = null,
+        playlistId: String? = null
+    ): JsonObject = withContext(Dispatchers.IO) {
         val body = JsonObject().apply {
             add("context", webContext())
+            playlistId?.let { addProperty("playlistId", it) }
             if (continuation != null) {
                 addProperty("continuation", continuation)
             } else {

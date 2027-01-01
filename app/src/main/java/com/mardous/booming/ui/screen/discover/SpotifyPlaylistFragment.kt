@@ -22,8 +22,8 @@ import com.mardous.booming.coil.placeholderDrawableRes
 import com.mardous.booming.core.PlayerAccentState
 import com.mardous.booming.databinding.FragmentPlaylistDetailBinding
 import com.mardous.booming.extensions.collectPlayerAccent
-import com.mardous.booming.extensions.isLandscape
 import com.mardous.booming.extensions.launchAndRepeatWithViewLifecycle
+import com.mardous.booming.extensions.resources.applyHeaderAccent
 import com.mardous.booming.extensions.resources.applyHeaderAccentFromArt
 import com.mardous.booming.extensions.resources.applyPlayerAccent
 import com.mardous.booming.extensions.setSupportActionBar
@@ -40,11 +40,9 @@ import com.mardous.booming.online.spotify.resolveBatchForPlayback
 import com.mardous.booming.online.spotify.resolveForPlayback
 import com.mardous.booming.ui.IScrollHelper
 import com.mardous.booming.ui.component.base.AbsMainActivityFragment
-import com.mardous.booming.ui.component.views.MorphicIconButton
 import com.mardous.booming.util.Preferences
 import coil3.load
 import coil3.toBitmap
-import com.google.android.material.button.MaterialButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -129,17 +127,9 @@ class SpotifyPlaylistFragment : AbsMainActivityFragment(R.layout.fragment_playli
 
         binding.header.playAction.setOnClickListener { playAll(shuffle = false) }
         binding.header.shuffleAction.setOnClickListener { playAll(shuffle = true) }
-        binding.header.searchAction?.setOnClickListener { openScopedSearch() }
         collectPlayerAccent { accent ->
             val effective = effectiveAccent(accent)
-            // playAction is a MorphicIconButton in the header layout; the
-            // branch mirrors the local playlist detail for safety.
-            when (val playButton = binding.header.playAction) {
-                is MorphicIconButton -> playButton.applyPlayerAccent(effective)
-                is MaterialButton -> playButton.applyPlayerAccent(effective)
-            }
-            binding.header.shuffleAction.applyPlayerAccent(effective, tonal = true)
-            binding.header.searchAction?.applyPlayerAccent(effective)
+            binding.header.applyHeaderAccent(effective, isOfCover = headerAccent != null)
             binding.progressIndicator.applyPlayerAccent(effective)
             // The download-menu action view (inflated separately) follows
             // the accent too; it re-inflates per menu rebuild, so tint it
@@ -155,6 +145,7 @@ class SpotifyPlaylistFragment : AbsMainActivityFragment(R.layout.fragment_playli
         val id = playlistId
         PlaylistAccentCache.get(requireContext(), id ?: LIKED_SONGS_ID)?.let { cached ->
             headerAccent = cached
+            binding.header.applyHeaderAccent(cached)
             trackAdapter.headerAccent = effectiveAccent(PlayerAccentState.accentColor.value)
         }
         viewModel.load(if (id == LIKED_SONGS_ID) null else id)
@@ -432,11 +423,6 @@ class SpotifyPlaylistFragment : AbsMainActivityFragment(R.layout.fragment_playli
     }
 
     override fun onPrepareMenu(menu: Menu) {
-        // Portrait shows the header search button; the toolbar icon
-        // would duplicate it (landscape header has no search button).
-        if (!isLandscape()) {
-            menu.removeItem(R.id.action_search)
-        }
     }
 
     override fun onMenuItemSelected(menuItem: MenuItem): Boolean {

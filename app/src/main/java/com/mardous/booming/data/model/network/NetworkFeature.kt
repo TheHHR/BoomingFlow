@@ -6,6 +6,7 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.core.content.getSystemService
 import com.mardous.booming.R
+import com.mardous.booming.util.ENDLESS_MUSIC
 import com.mardous.booming.util.Preferences
 import com.mardous.booming.util.Preferences.requireString
 import com.mardous.booming.util.UpdateSearchMode
@@ -47,6 +48,11 @@ sealed class NetworkFeature(
             override val isEnabled: Boolean
                 get() = super.isEnabled && imageDownloadAllowed()
         }
+    }
+
+    object EndlessMusic : NetworkFeature(ENDLESS_MUSIC, true) {
+        /** Who plays the songs of the phone, without Wi-Fi, may not want to stream. */
+        fun isAvailableAfter(isStreamed: Boolean) = isAvailable && (isStreamed || imageDownloadAllowed())
     }
 
     sealed class Lyrics(preferenceKey: String, isOnByDefault: Boolean) :

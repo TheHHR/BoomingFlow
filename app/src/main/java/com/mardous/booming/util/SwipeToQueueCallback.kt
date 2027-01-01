@@ -9,6 +9,9 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.color.MaterialColors
+import com.mardous.booming.core.PlayerAccentState
+import com.mardous.booming.core.model.theme.AccentSchemes
+import com.mardous.booming.extensions.isNightMode
 import com.mardous.booming.R
 import kotlin.math.abs
 import kotlin.math.exp
@@ -69,11 +72,17 @@ class SwipeToQueueCallback : ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.L
         }
         if (shownDx != 0f) {
             val playNext = shownDx > 0
-            paint.color = MaterialColors.getColor(
-                view,
-                if (reached) com.google.android.material.R.attr.colorPrimaryContainer
-                else com.google.android.material.R.attr.colorSurfaceContainerHighest
-            )
+            val scheme = PlayerAccentState.accentColor.value.takeIf { it != 0 && Preferences.followPlayerColor }
+                ?.let { AccentSchemes.viewScheme(it, view.context.isNightMode) }
+            paint.color = when {
+                scheme == null -> MaterialColors.getColor(
+                    view,
+                    if (reached) com.google.android.material.R.attr.colorPrimaryContainer
+                    else com.google.android.material.R.attr.colorSurfaceContainerHighest
+                )
+                reached -> scheme.primaryContainer
+                else -> scheme.surfaceContainer
+            }
             val left = if (playNext) view.left.toFloat() else view.right + shownDx
             val right = if (playNext) view.left + shownDx else view.right.toFloat()
             c.drawRect(left, view.top.toFloat(), right, view.bottom.toFloat(), paint)
@@ -81,11 +90,15 @@ class SwipeToQueueCallback : ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.L
                 view.context,
                 if (playNext) R.drawable.ic_queue_play_next_24dp else R.drawable.ic_queue_music_24dp
             )?.mutate()?.let { icon ->
-                icon.setTint(MaterialColors.getColor(
-                    view,
-                    if (reached) com.google.android.material.R.attr.colorOnPrimaryContainer
-                    else com.google.android.material.R.attr.colorOnSurfaceVariant
-                ))
+                icon.setTint(when {
+                    scheme == null -> MaterialColors.getColor(
+                        view,
+                        if (reached) com.google.android.material.R.attr.colorOnPrimaryContainer
+                        else com.google.android.material.R.attr.colorOnSurfaceVariant
+                    )
+                    reached -> scheme.onPrimaryContainer
+                    else -> scheme.onSurfaceVariant
+                })
                 val size = icon.intrinsicWidth
                 val margin = (abs(shownDx) - size) / 2
                 val iconLeft = if (playNext) view.left + margin else view.right - margin - size

@@ -35,7 +35,6 @@ import android.widget.TextView
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.os.BundleCompat
-import androidx.core.view.children
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
@@ -44,15 +43,9 @@ import androidx.core.widget.doAfterTextChanged
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import androidx.recyclerview.widget.RecyclerView.AdapterDataObserver
 import androidx.transition.TransitionManager
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.button.MaterialButtonToggleGroup
-import com.mardous.booming.core.model.theme.AccentSchemes
 import com.mardous.booming.extensions.collectPlayerAccent
-import com.mardous.booming.extensions.isNightMode
 import com.mardous.booming.extensions.resources.applyPlayerAccent
-import com.mardous.booming.extensions.resources.applyTogglePlayerAccent
 import com.mardous.booming.R
 import com.mardous.booming.data.SearchFilter
 import com.mardous.booming.data.local.room.PlaylistWithSongs
@@ -65,7 +58,6 @@ import com.mardous.booming.databinding.FragmentSearchBinding
 import com.mardous.booming.extensions.applyHorizontalWindowInsets
 import com.mardous.booming.extensions.dip
 import com.mardous.booming.extensions.hideSoftKeyboard
-import com.mardous.booming.extensions.isEmpty
 import com.mardous.booming.extensions.launchAndRepeatWithViewLifecycle
 import com.mardous.booming.extensions.materialSharedAxis
 import com.mardous.booming.extensions.navigation.albumDetailArgs
@@ -82,7 +74,9 @@ import com.mardous.booming.online.download.DownloadRegistry
 import com.mardous.booming.online.data.spotify.SpotifyTrack
 import com.mardous.booming.online.spotify.resolveBatchForPlayback
 import com.mardous.booming.online.spotify.resolveForPlayback
+import com.mardous.booming.online.data.spotify.SpotifyHomeChip
 import com.mardous.booming.ui.screen.discover.SpotifyAlbumFragment
+import com.mardous.booming.ui.screen.discover.show
 import com.mardous.booming.extensions.resources.focusAndShowKeyboard
 import com.mardous.booming.extensions.resources.onVerticalScroll
 import com.mardous.booming.extensions.resources.reactionToKey
@@ -98,8 +92,8 @@ import com.mardous.booming.ui.component.menu.onPlaylistMenu
 import com.mardous.booming.ui.component.menu.onSongMenu
 import com.mardous.booming.ui.component.menu.onSongsMenu
 import androidx.lifecycle.lifecycleScope
+import com.mardous.booming.util.Preferences
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import net.yslibrary.android.keyboardvisibilityevent.KeyboardVisibilityEvent
 import org.koin.android.ext.android.inject
@@ -110,7 +104,7 @@ import java.util.Locale
  * @author Christians M. A. (mardous)
  */
 class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
-    View.OnClickListener, MaterialButtonToggleGroup.OnButtonCheckedListener, ISearchCallback,
+    View.OnClickListener, ISearchCallback,
     com.mardous.booming.ui.ISpotifySearchCallback {
 
     private var _binding: FragmentSearchBinding? = null
@@ -143,7 +137,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
             viewModel.setScope(scopeKey, scopeName)
         }
         if (viewModel.isScoped) {
-            binding.filterScrollView.isVisible = false
+            binding.modes.root.isVisible = false
             binding.searchView.hint = viewModel.scopePlaylistName
                 ?: getString(R.string.search_hint)
         }
@@ -153,46 +147,31 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             viewModel.searchFilter.collect { searchFilter ->
                 if (searchFilter != null) {
-                    val compatibleModes = searchFilter.getCompatibleModes().map { it.buttonId }
-
-                    binding.modeButtonGroup.children.map { it as MaterialButton }
-                        .filter { !compatibleModes.contains(it.id) }
-                        .forEach { it.isVisible = false }
-                    binding.modeButtonGroup.isSelectionRequired = true
-                    binding.modeButtonGroup.check(compatibleModes.first())
-
+                    modes = searchFilter.getCompatibleModes()
+                    if (mode !in modes) chooseMode(modes.first()) else showModes()
                     binding.searchView.hint = searchFilter.getName()
-                    binding.filterScrollView.isVisible = searchFilter.getCompatibleModes().size > 1
+                    binding.modes.root.isVisible = modes.size > 1
                 }
             }
         }
 
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
-            combine(viewModel.searchResult, viewModel.spotifyResult) { local, spotify ->
-                local to spotify
-            }.collectLatest { (local, spotify) ->
-                val spotifyItems = buildList {
-                    if (spotify != null &&
-                        (spotify.tracks.isNotEmpty() || spotify.playlists.isNotEmpty() ||
-                            spotify.artists.isNotEmpty() || spotify.albums.isNotEmpty())
-                    ) {
-                        add(getString(R.string.spotify_section_title))
-                        addAll(spotify.tracks)
-                        addAll(spotify.playlists)
-                        addAll(spotify.artists)
-                        addAll(spotify.albums)
-                    }
-                }
-                val combined: List<Any> = local + spotifyItems
-                val queryKey = viewModel.currentQueryKey
-                val isNewQuery = queryKey != lastAnimatedQueryKey
-                lastAnimatedQueryKey = queryKey
+            viewModel.state.collectLatest { state ->
+                val isNewQuery = state.key != lastAnimatedQueryKey
+                lastAnimatedQueryKey = state.key
+                binding.progress.isVisible = state.isLoading
+                val isNew = state.rows.isEmpty() && !state.isLoading && !viewModel.isScoped && modes.first() == null
+                binding.empty.isVisible = state.isEmpty || isNew
+                binding.empty.setText(if (state.isEmpty) R.string.no_results else R.string.search_start)
                 // The fall-down entrance animation plays only when a genuine
                 // new query produced results - never on page appends, accent
                 // changes or START re-deliveries.
-                searchAdapter.submitList(combined) {
-                    if (isNewQuery && combined.isNotEmpty()) {
-                        binding.recyclerView.scheduleLayoutAnimation()
+                // What Spotify adds above the first row would be out of sight.
+                val isAtTop = !binding.recyclerView.canScrollVertically(-1)
+                searchAdapter.submitList(state.rows) {
+                    if (state.rows.isNotEmpty()) _binding?.recyclerView?.run {
+                        if (isNewQuery || isAtTop) scrollToPosition(0)
+                        if (isNewQuery) scheduleLayoutAnimation()
                     }
                 }
             }
@@ -217,25 +196,15 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
             }
         }
 
-        binding.appBar.setupStatusBarForeground()
+        if (!Preferences.followPlayerColor) binding.appBar.setupStatusBarForeground()
         binding.toolbar.setNavigationOnClickListener {
             findNavController().navigateUp()
         }
         binding.clearText.setOnClickListener(this)
-        binding.modeButtonGroup.addOnButtonCheckedListener(this)
+        showModes()
         collectPlayerAccent { accent ->
-            val scheme = if (accent != 0) {
-                AccentSchemes.viewScheme(accent, requireContext().isNightMode)
-            } else {
-                null
-            }
-            for (child in binding.modeButtonGroup.children) {
-                (child as? MaterialButton)?.applyTogglePlayerAccent(
-                    accent,
-                    scheme?.secondaryContainer ?: 0,
-                    scheme?.onSecondaryContainer ?: 0
-                )
-            }
+            showModes()
+            binding.progress.applyPlayerAccent(accent)
             binding.keyboardPopup.applyPlayerAccent(accent)
             // Badges and checked (selected) rows tint at bind time; rebind
             // them (targeted, only on a real accent change) so they don't
@@ -253,7 +222,13 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
             }
         }
         binding.searchView.apply {
+            setOnEditorActionListener { _, _, _ ->
+                viewModel.rememberSearch()
+                hideSoftKeyboard()
+                true
+            }
             reactionToKey(KeyEvent.KEYCODE_ENTER) {
+                viewModel.rememberSearch()
                 hideSoftKeyboard()
             }
             doAfterTextChanged {
@@ -289,8 +264,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
             val filterMode = arguments?.let {
                 BundleCompat.getSerializable(it, MODE, SearchQuery.FilterMode::class.java)
             }
-            binding.modeButtonGroup.isSelectionRequired = true
-            binding.modeButtonGroup.check(filterMode?.buttonId ?: SearchQuery.FilterMode.Songs.buttonId)
+            chooseMode(filterMode)
             binding.searchView.setText(arguments?.getString(QUERY))
             viewModel.updateFilter(arguments?.let {
                 BundleCompat.getParcelable(it, FILTER, SearchFilter::class.java)
@@ -298,33 +272,37 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
         }
     }
 
-    private val adapterDataObserver = object : AdapterDataObserver() {
-        override fun onChanged() {
-            updateEmptyState()
-        }
+    private var modes: List<SearchQuery.FilterMode?> = listOf(null) + SearchQuery.FilterMode.entries
+    private val mode get() = viewModel.mode
 
-        override fun onItemRangeInserted(positionStart: Int, itemCount: Int) {
-            updateEmptyState()
-        }
+    private fun showModes() = binding.modes.show(
+        entries = modes.map { SpotifyHomeChip(it?.name.orEmpty(), getString(it?.titleRes ?: R.string.discover_chip_all)) },
+        chosen = { mode?.name.orEmpty() },
+        onChoose = { name -> viewModel.updateQuery(mode = modes.first { it?.name.orEmpty() == name }) }
+    )
 
-        override fun onItemRangeRemoved(positionStart: Int, itemCount: Int) {
-            updateEmptyState()
-        }
-
-        override fun onItemRangeChanged(positionStart: Int, itemCount: Int, payload: Any?) {
-            updateEmptyState()
-        }
-
-        private fun updateEmptyState() {
-            binding.empty.isVisible = searchAdapter.isEmpty
-        }
+    private fun chooseMode(mode: SearchQuery.FilterMode?) {
+        viewModel.updateQuery(mode = mode)
+        showModes()
     }
 
     @SuppressLint("ClickableViewAccessibility")
     private fun setupRecyclerView() {
-        searchAdapter = SearchAdapter(requireActivity(), this, this).apply {
-            registerAdapterDataObserver(adapterDataObserver)
-        }
+        searchAdapter = SearchAdapter(
+            requireActivity(), this, this,
+            onSection = { section ->
+                if (section.clearsRecent) viewModel.forgetSearches() else {
+                    viewModel.rememberSearch()
+                    chooseMode(section.showAll)
+                }
+            },
+            onRecent = { recent ->
+                binding.searchView.setText(recent.query)
+                binding.searchView.setSelection(recent.query.length)
+                hideSoftKeyboard()
+            },
+            onForget = { viewModel.forgetSearch(it.query) }
+        )
         binding.recyclerView.apply {
             layoutAnimation = AnimationUtils.loadLayoutAnimation(context, R.anim.layout_animation_fall_down)
                 .apply { animation.duration = resources.getInteger(R.integer.short_anim_time).toLong() }
@@ -353,16 +331,6 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
         }
     }
 
-    override fun onButtonChecked(
-        group: MaterialButtonToggleGroup,
-        checkedId: Int,
-        isChecked: Boolean
-    ) {
-        val searchMode = SearchQuery.FilterMode.entries
-            .firstOrNull { it.buttonId == group.checkedButtonId }
-        viewModel.updateQuery(mode = searchMode)
-    }
-
     override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {}
 
     override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
@@ -377,6 +345,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
     }
 
     override fun songClick(song: Song, results: List<Any>) {
+        viewModel.rememberSearch()
         viewModel.songClick(song, results)
     }
 
@@ -386,10 +355,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
 
     private fun handleOnlineSongsMenu(menuItem: MenuItem, songs: List<com.mardous.booming.data.model.Song>) {
         val tracks = songs.mapNotNull { song ->
-            // Outside scoped search the Spotify tracks live in spotifyResult, not searchResult.
-            (viewModel.searchResult.value.filterIsInstance<SpotifyTrack>() +
-                    viewModel.spotifyResult.value?.tracks.orEmpty())
-                .firstOrNull { it.id == song.data.removePrefix("yt:") }
+            viewModel.spotifyTracks.firstOrNull { it.id == song.data.removePrefix("yt:") }
         }
         when (menuItem.itemId) {
             R.id.action_play_next, R.id.action_add_to_playing_queue -> {
@@ -420,6 +386,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
     }
 
     override fun albumClick(album: Album, sharedElements: Array<Pair<View, String>>) {
+        viewModel.rememberSearch()
         findNavController().navigate(
             R.id.nav_album_detail,
             albumDetailArgs(album.id),
@@ -437,6 +404,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
     }
 
     override fun artistClick(artist: Artist, sharedElements: Array<Pair<View, String>>) {
+        viewModel.rememberSearch()
         findNavController().navigate(
             R.id.nav_artist_detail,
             artistDetailArgs(artist),
@@ -454,6 +422,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
     }
 
     override fun playlistClick(playlist: PlaylistWithSongs, cover: View?) {
+        viewModel.rememberSearch()
         findNavController().navigate(
             R.id.nav_playlist_detail,
             playlistDetailArgs(playlist.playlistEntity.playListId),
@@ -478,6 +447,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
     }
 
     override fun genreClick(genre: Genre) {
+        viewModel.rememberSearch()
         findNavController().navigate(R.id.nav_genre_detail, genreDetailArgs(genre))
     }
 
@@ -488,6 +458,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
     }
 
     override fun spotifyTrackPlay(track: SpotifyTrack, tracks: List<SpotifyTrack>) {
+        viewModel.rememberSearch()
         viewLifecycleOwner.lifecycleScope.launch {
             val item = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 track.resolveForPlayback()
@@ -497,7 +468,8 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
                 return@launch
             }
             playerViewModel.playSpotifyList(
-                item, emptyList(), tracks.dropWhile { it.id != track.id }.drop(1), getString(R.string.search_label)
+                // Among everything only a few are shown.
+                item, emptyList(), viewModel.spotifyTracks.dropWhile { it.id != track.id }.drop(1), getString(R.string.search_label)
             )
         }
     }
@@ -580,6 +552,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
     }
 
     override fun spotifyPlaylistClick(playlist: SpotifyPlaylist, cover: View?) {
+        viewModel.rememberSearch()
         findNavController().navigate(
             R.id.nav_spotify_playlist,
             spotifyPlaylistArgs(playlist.id, playlist.thumbnailUrl()),
@@ -589,6 +562,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
     }
 
     override fun spotifyArtistClick(artist: SpotifyArtist, cover: View?) {
+        viewModel.rememberSearch()
         findNavController().navigate(
             R.id.nav_spotify_artist,
             Bundle().apply {
@@ -602,6 +576,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
     }
 
     override fun spotifyAlbumClick(album: SpotifyAlbum, cover: View?) {
+        viewModel.rememberSearch()
         findNavController().navigate(R.id.nav_spotify_album, SpotifyAlbumFragment.args(album), null, cover.asCoverExtras())
     }
 
@@ -625,8 +600,6 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
     override fun onDestroyView() {
         hideSoftKeyboard()
         super.onDestroyView()
-        searchAdapter.unregisterAdapterDataObserver(adapterDataObserver)
-        binding.modeButtonGroup.removeOnButtonCheckedListener(this)
         binding.searchView.setOnKeyListener(null)
         _binding = null
     }

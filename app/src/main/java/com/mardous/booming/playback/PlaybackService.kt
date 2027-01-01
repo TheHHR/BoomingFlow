@@ -95,7 +95,14 @@ import com.mardous.booming.online.data.innertube.YouTubeMusic
 import com.mardous.booming.online.download.DownloadEvent
 import com.mardous.booming.online.download.DownloadRegistry
 import com.mardous.booming.online.download.SongDownloader
+import com.mardous.booming.online.playback.ONLINE_MEDIA_ID_PREFIX
+import com.mardous.booming.online.playback.StreamCache
+import com.mardous.booming.online.playback.buildOnlineQueueItem
+import com.mardous.booming.online.playback.onlineMediaId
+import com.mardous.booming.online.playback.similarSongs
+import com.mardous.booming.online.playback.withCovers
 import com.mardous.booming.online.playback.createStreamingDataSourceFactory
+import kotlinx.coroutines.CancellationException
 import android.net.Uri
 import com.mardous.booming.online.playback.isOnlineContentUri
 import com.mardous.booming.online.spotify.SpotifyLikes
@@ -882,6 +889,10 @@ class PlaybackService :
             val attempts = streamRetryAttempts.getOrDefault(videoId, 0)
             if (attempts < 2) {
                 streamRetryAttempts[videoId] = attempts + 1
+                if (error.errorCode in PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED until PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED) {
+                    // What was kept of it cannot be read.
+                    serviceScope.launch(IO) { StreamCache.remove(this@PlaybackService, videoId) }
+                }
                 YouTubeMusic.clearVideoCache(videoId)
                 NewPipeStreamExtractor.clearVideoCache(videoId)
                 val position = player.currentPosition
@@ -953,6 +964,54 @@ class PlaybackService :
                 Player.EVENT_REPEAT_MODE_CHANGED
             )) {
             prefetchNextReplayGain()
+        }
+        if (events.containsAny(
+                Player.EVENT_MEDIA_ITEM_TRANSITION,
+                Player.EVENT_TIMELINE_CHANGED,
+                Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED,
+                Player.EVENT_REPEAT_MODE_CHANGED,
+                Player.EVENT_IS_PLAYING_CHANGED
+            )) {
+            continueWithSimilarSongs()
+        }
+    }
+
+    private var similarSongsJob: Job? = null
+    private var similarSongsOf: String? = null
+
+    /** The last song of the queue plays: looks for some to go on with. */
+    private fun continueWithSimilarSongs() {
+        val last = player.currentMediaItem ?: return
+        if (!player.isPlaying || player.hasNextMediaItem() || player.repeatMode != Player.REPEAT_MODE_OFF) return
+        if (similarSongsJob?.isActive == true || similarSongsOf == last.mediaId) return
+        if (!NetworkFeature.EndlessMusic.isAvailableAfter(last.mediaId.startsWith(ONLINE_MEDIA_ID_PREFIX))) return
+        // More of the list that plays is still on its way.
+        val queues = recentQueues.state.value
+        if (queues.queues.any { it.name == queues.active && !it.isComplete }) return
+
+        similarSongsJob = serviceScope.launch {
+            val song = withContext(IO) { repository.songByMediaItem(last, ignoreBlacklist = true) }
+            val similar = runCatching { similarSongs(song) }.getOrElse {
+                if (it is CancellationException) throw it
+                Log.w(TAG, "No similar songs for ${song.title}", it)
+                return@launch
+            }
+            similarSongsOf = last.mediaId
+            // Another queue may play by now, or something was added to this one.
+            if (player.currentMediaItem?.mediaId != last.mediaId || player.hasNextMediaItem()) return@launch
+            val queued = (0 until player.mediaItemCount).mapTo(HashSet()) { player.getMediaItemAt(it).mediaId }
+            val items = similar.filter { onlineMediaId(it.videoId) !in queued }.take(SIMILAR_SONGS)
+                .withCovers().map(::buildOnlineQueueItem)
+            if (items.isEmpty() || player.currentMediaItem?.mediaId != last.mediaId || player.hasNextMediaItem()) return@launch
+            items.forEach { repository.registerOnlineSong(it.song.data, it.song) }
+            val isOver = player.playbackState == Player.STATE_ENDED
+            player.addMediaItems(items.map { it.mediaItem })
+            if (isOver) {
+                // It was a short song, or a slow answer.
+                player.seekToNextMediaItem()
+                player.prepare()
+                player.play()
+            }
         }
     }
 
@@ -1423,7 +1482,11 @@ class PlaybackService :
         private const val CHANNEL_ID = "playing_notification"
 
         private const val MAX_RETRY_COUNT_AFTER_ERROR = 3
+        private const val TAG = "PlaybackService"
         private const val STREAM_RETRY_DELAY = 5_000L
+
+        /** How many are added each time the queue is about to end. */
+        private const val SIMILAR_SONGS = 10
         private const val REWIND_INSTEAD_PREVIOUS_MILLIS = 5000L
         private const val FOREGROUND_SERVICE_TIMEOUT = (60 * 1000) * 2L
     }

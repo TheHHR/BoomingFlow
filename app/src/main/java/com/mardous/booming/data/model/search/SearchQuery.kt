@@ -17,7 +17,7 @@
 
 package com.mardous.booming.data.model.search
 
-import androidx.annotation.IdRes
+import androidx.annotation.StringRes
 import com.mardous.booming.R
 
 data class SearchQuery(
@@ -26,11 +26,11 @@ data class SearchQuery(
     val timestamp: Long = System.currentTimeMillis()
 ) {
 
-    enum class FilterMode(@IdRes val buttonId: Int) {
-        Songs(R.id.modeSongs),
-        Albums(R.id.modeAlbums),
-        Artists(R.id.modeArtists),
-        Genres(R.id.modeGenres),
-        Playlists(R.id.modePlaylists)
+    enum class FilterMode(@StringRes val titleRes: Int) {
+        Songs(R.string.songs_label),
+        Albums(R.string.albums_label),
+        Artists(R.string.artists_label),
+        Genres(R.string.genres_label),
+        Playlists(R.string.playlists_label)
     }
 }

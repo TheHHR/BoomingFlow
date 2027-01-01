@@ -3,6 +3,7 @@ package com.mardous.booming.ui.screen.library.search
 import androidx.lifecycle.AndroidViewModel
 import android.app.Application
 import androidx.lifecycle.viewModelScope
+import com.mardous.booming.R
 import com.mardous.booming.core.model.action.SongClickBehavior
 import com.mardous.booming.data.SearchFilter
 import com.mardous.booming.data.local.search.SearchMatcher
@@ -12,6 +13,7 @@ import com.mardous.booming.data.repository.Repository
 import com.mardous.booming.extensions.media.indexOfSong
 import com.mardous.booming.online.data.spotify.SpotifyClient
 import com.mardous.booming.online.data.spotify.SpotifySearchResults
+import com.mardous.booming.online.data.spotify.SpotifyTrack
 import com.mardous.booming.online.spotify.SpotifyPlaylistCache
 import com.mardous.booming.util.Preferences
 import kotlinx.coroutines.Dispatchers
@@ -27,8 +29,15 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.mapLatest
-import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 class SearchViewModel(
     application: Application,
@@ -54,16 +63,41 @@ class SearchViewModel(
     private val _searchFilter = MutableStateFlow<SearchFilter?>(null)
     val searchFilter = _searchFilter.asStateFlow()
 
-    private val _searchResult = MutableStateFlow<List<Any>>(emptyList())
-    val searchResult = _searchResult.asStateFlow()
+    private val found = MutableStateFlow<SearchFound?>(null)
 
-    private val _spotifyResult = MutableStateFlow<SpotifySearchResults?>(null)
-    val spotifyResult = _spotifyResult.asStateFlow()
+    /** What there is to see before anything is searched. */
+    private val recent = MutableStateFlow(Preferences.recentSearches)
+    private val browse = MutableStateFlow<List<Any>>(emptyList())
+
+    val state = combine(searchQuery, found, recent, browse) { query, found, recent, browse ->
+        val text = query.searched.orEmpty().trim()
+        when {
+            text.isEmpty() && (isScoped || searchFilter.value != null) -> SearchState()
+            text.isEmpty() -> SearchState(buildList {
+                if (recent.isNotEmpty()) {
+                    add(SearchSection(R.string.search_recent, clearsRecent = true))
+                    addAll(recent.map(::RecentSearch))
+                }
+                addAll(browse)
+            })
+            found == null -> SearchState(isLoading = true)
+            else -> SearchState(
+                rows = found.rows,
+                isLoading = !found.isComplete && found.rows.isEmpty(),
+                isEmpty = found.isComplete && found.rows.isEmpty(),
+                key = "${found.mode}|${found.query}"
+            )
+        }
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SearchState())
+
+    /** Of Spotify, all that was found and not only what is shown. */
+    val spotifyTracks: List<SpotifyTrack>
+        get() = found.value?.let { it.local[SearchQuery.FilterMode.Songs].orEmpty() + it.spotify?.tracks.orEmpty() }
+            .orEmpty().filterIsInstance<SpotifyTrack>()
 
     private val _queueFlow = MutableSharedFlow<Triple<List<Song>, Int, SongClickBehavior>>()
     val queueFlow = _queueFlow.asSharedFlow()
 
-    private var spotifyJob: Job? = null
     private var spotifyOffset = 0
     private var loadingMoreSpotify = false
     private var loadMoreJob: Job? = null
@@ -75,97 +109,122 @@ class SearchViewModel(
             .distinctUntilChanged()
             // mapLatest: a newer query cancels the older search instead of queueing behind it.
             .mapLatest { (query, filter) ->
-                if (isScoped) {
-                    // Scoped mode: filter the remote playlist's cached track
-                    // list client-side; no library or web search involved.
-                    // SearchMatcher gives the same relaxed matching as the
-                    // library search (folded, order-free tokens, ranked).
-                    val text = query.searched.orEmpty()
-                    val scope = scopePlaylistKey
-                    _searchResult.value = if (text.isBlank() || scope == null) {
-                        emptyList()
-                    } else {
-                        SearchMatcher.filterRanked(
-                            SpotifyPlaylistCache.loadTracks(getApplication(), scope),
-                            text
-                        ) { track ->
-                            SearchMatcher.SearchableText(
-                                track.name,
-                                track.artists.joinToString(" ") { it.name },
-                                track.album?.name
-                            )
-                        }
-                    }
-                    _spotifyResult.value = null
-                    return@mapLatest
-                }
-                val result = repository.search(query, filter)
-                kotlinx.coroutines.currentCoroutineContext().ensureActive()
-                _searchResult.value = result
-                // Category-restricted searches (opened from a detail screen)
-                // are library-only: no Spotify web results.
-                if (filter != null) {
-                    _spotifyResult.value = null
-                } else {
-                    executeSpotifySearch(query)
-                }
+                // A page still loading for the previous query must not append to this one.
+                loadMoreJob?.cancel()
+                loadingMoreSpotify = false
+                spotifyOffset = 0
+                val text = query.searched.orEmpty().trim()
+                if (text.isEmpty()) found.value = null else search(text, query, filter)
             }
             .flowOn(Dispatchers.IO)
             .launchIn(viewModelScope)
+        viewModelScope.launch(Dispatchers.IO) {
+            browse.value = runCatching {
+                buildList {
+                    val artists = repository.topArtists().take(4)
+                    if (artists.isNotEmpty()) {
+                        add(SearchSection(R.string.top_artists))
+                        addAll(artists)
+                    }
+                    val genres = repository.allGenres().sortedByDescending { it.songCount }.take(8)
+                    if (genres.isNotEmpty()) {
+                        add(SearchSection(R.string.search_browse_genres))
+                        addAll(genres)
+                    }
+                }
+            }.getOrDefault(emptyList())
+        }
     }
 
-    private fun executeSpotifySearch(query: SearchQuery) {
-        val text = query.searched.orEmpty()
-        if (text.isBlank()) {
-            _spotifyResult.value = null
-            return
-        }
-        spotifyJob?.cancel()
-        // A page still loading for the previous query must not append to this one.
-        loadMoreJob?.cancel()
-        loadingMoreSpotify = false
-        spotifyOffset = 0
-        spotifyJob = viewModelScope.launch(Dispatchers.IO) {
-            val mode = query.filterMode
-            val results = try {
-                val tracks = if (mode == null || mode == SearchQuery.FilterMode.Songs) {
-                    SpotifyClient.searchTracks(text, limit = SPOTIFY_PAGE)
-                } else emptyList()
-                val playlists = if (mode == null || mode == SearchQuery.FilterMode.Playlists) {
-                    SpotifyClient.searchPlaylists(text, limit = SPOTIFY_PAGE)
-                } else emptyList()
-                val artists = if (mode == null || mode == SearchQuery.FilterMode.Artists) {
-                    SpotifyClient.searchArtists(text, limit = SPOTIFY_PAGE)
-                } else emptyList()
-                val albums = if (mode == null || mode == SearchQuery.FilterMode.Albums) {
-                    SpotifyClient.searchAlbums(text, limit = SPOTIFY_PAGE)
-                } else emptyList()
-                val canLoadMore = when (mode) {
-                    // The API caps album pages at ~10 regardless of the limit,
-                    // so any returned albums mean more are available.
-                    SearchQuery.FilterMode.Albums -> albums.isNotEmpty()
-                    SearchQuery.FilterMode.Playlists -> playlists.size >= SPOTIFY_PAGE
-                    SearchQuery.FilterMode.Artists -> artists.size >= SPOTIFY_PAGE
-                    else -> tracks.size >= SPOTIFY_PAGE
-                }
-                SpotifySearchResults(
-                    tracks = tracks,
-                    playlists = playlists,
-                    artists = artists,
-                    albums = albums,
-                    canLoadMore = canLoadMore
-                )
-            } catch (e: Exception) {
-                null
+    private suspend fun search(text: String, query: SearchQuery, filter: SearchFilter?) = coroutineScope {
+        val mode = query.filterMode
+        val scope = scopePlaylistKey
+        if (scope != null) {
+            // Only the cached songs of a remote playlist: no library or web search involved.
+            val tracks = SearchMatcher.filterRanked(SpotifyPlaylistCache.loadTracks(getApplication(), scope), text) {
+                SearchMatcher.SearchableText(it.name, it.artists.joinToString(" ") { a -> a.name }, it.album?.name)
             }
-            _spotifyResult.value = results
+            val songs = SearchQuery.FilterMode.Songs
+            found.value = SearchFound(text, songs, mapOf(songs to tracks), isComplete = true)
+            return@coroutineScope
         }
+        val online = async { if (filter == null) spotify(text, mode) else null }
+        val modes = mode?.let(::listOf) ?: SearchQuery.FilterMode.entries
+        val local = modes.map { async { it to repository.search(query.copy(filterMode = it), filter) } }.awaitAll().toMap()
+
+        if (mode != null) {
+            val shown = SearchFound(text, mode, local, isComplete = filter != null)
+            found.value = shown
+            if (filter == null) found.value = shown.copy(spotify = online.await(), isComplete = true)
+            return@coroutineScope
+        }
+        // The two are one list: Spotify is waited for, if it does not take long.
+        val early = withTimeoutOrNull(1_000) { online.await() }
+        val shown = SearchFound(
+            text, null, local, early, isComplete = early != null,
+            top = if (early == null) SearchFound.sureOf(text, local) else null
+        )
+        found.value = shown
+        if (!shown.isComplete) {
+            val late = online.await()
+            found.value = shown.copy(spotify = late, isComplete = true)
+        }
+    }
+
+    /** One kind that cannot be had does not take the others with it. */
+    private suspend fun spotify(text: String, mode: SearchQuery.FilterMode?): SpotifySearchResults = coroutineScope {
+        fun <T> ask(kind: SearchQuery.FilterMode, search: suspend () -> List<T>) = async {
+            if (mode != null && mode != kind) return@async emptyList()
+            try {
+                search()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
+        val tracks = ask(SearchQuery.FilterMode.Songs) { SpotifyClient.searchTracks(text, limit = SPOTIFY_PAGE) }
+        val playlists = ask(SearchQuery.FilterMode.Playlists) { SpotifyClient.searchPlaylists(text, limit = SPOTIFY_PAGE) }
+        val artists = ask(SearchQuery.FilterMode.Artists) { SpotifyClient.searchArtists(text, limit = SPOTIFY_PAGE) }
+        val albums = ask(SearchQuery.FilterMode.Albums) { SpotifyClient.searchAlbums(text, limit = SPOTIFY_PAGE) }
+        SpotifySearchResults(
+            tracks = tracks.await(),
+            playlists = playlists.await(),
+            artists = artists.await(),
+            albums = albums.await(),
+            canLoadMore = when (mode) {
+                // Everything at once shows a few of each.
+                null, SearchQuery.FilterMode.Genres -> false
+                // The API caps album pages at ~10 regardless of the limit,
+                // so any returned albums mean more are available.
+                SearchQuery.FilterMode.Albums -> albums.await().isNotEmpty()
+                SearchQuery.FilterMode.Playlists -> playlists.await().size >= SPOTIFY_PAGE
+                SearchQuery.FilterMode.Artists -> artists.await().size >= SPOTIFY_PAGE
+                SearchQuery.FilterMode.Songs -> tracks.await().size >= SPOTIFY_PAGE
+            }
+        )
+    }
+
+    /** Keeps what is searched now: something was done with it. */
+    fun rememberSearch() {
+        val text = searchQuery.value.searched.orEmpty().trim()
+        if (text.isEmpty() || isScoped || searchFilter.value != null) return
+        saveRecent(listOf(text) + recent.value.filterNot { it.equals(text, ignoreCase = true) })
+    }
+
+    fun forgetSearch(query: String) = saveRecent(recent.value - query)
+
+    fun forgetSearches() = saveRecent(emptyList())
+
+    private fun saveRecent(searches: List<String>) {
+        recent.value = searches.take(MAX_RECENT)
+        Preferences.recentSearches = recent.value
     }
 
     fun loadMoreSpotify() {
         if (isScoped) return
         if (loadingMoreSpotify) return
-        val current = _spotifyResult.value ?: return
+        val current = found.value?.spotify ?: return
         if (!current.canLoadMore) return
         val query = searchQuery.value
         val mode = query.filterMode
@@ -231,7 +290,7 @@ class SearchViewModel(
 
     /** Writes a load-more page only if no new search replaced [current] meanwhile. */
     private fun publishIfCurrent(current: SpotifySearchResults, updated: SpotifySearchResults) {
-        _spotifyResult.compareAndSet(current, updated)
+        found.update { if (it?.spotify === current) it.copy(spotify = updated) else it }
     }
 
     fun updateFilter(filter: SearchFilter?) {
@@ -245,11 +304,14 @@ class SearchViewModel(
         searchQuery.value = searchQuery.value.copy(filterMode = mode, searched = query)
     }
 
+    val mode: SearchQuery.FilterMode? get() = searchQuery.value.filterMode
+
     fun songClick(song: Song, results: List<Any>) = viewModelScope.launch(Dispatchers.IO) {
         val songs = if (Preferences.playAllSongsWhenSearching) {
             repository.allSongs()
         } else {
-            results.filterIsInstance<Song>()
+            // Among everything only a few are shown.
+            (found.value?.local?.get(SearchQuery.FilterMode.Songs) ?: results).filterIsInstance<Song>()
         }
         val startPos = if (songs.size == 1) {
             if (songs.singleOrNull { it.id == song.id } != null) 0 else -1
@@ -265,26 +327,8 @@ class SearchViewModel(
         searchQuery.value = searchQuery.value.copy(timestamp = System.currentTimeMillis())
     }
 
-    /**
-     * Stable key of what the search screen is currently displaying (scope +
-     * filter + mode + text). The fragment compares it before and after a
-     * results emission to tell a genuine new query apart from a page append
-     * or a StateFlow replay, so the entrance animation only plays on the
-     * former. The timestamp deliberately does not take part: refresh() only
-     * re-runs the search, it is not a "new query" to the user.
-     */
-    val currentQueryKey: String
-        get() {
-            val query = searchQuery.value
-            return listOf(
-                scopePlaylistKey.orEmpty(),
-                _searchFilter.value?.hashCode().toString(),
-                query.filterMode.toString(),
-                query.searched.orEmpty()
-            ).joinToString("|")
-        }
-
     companion object {
         private const val SPOTIFY_PAGE = 20
+        private const val MAX_RECENT = 10
     }
 }

@@ -14,6 +14,8 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.cache.CacheDataSource
+import com.mardous.booming.online.data.innertube.NewPipeStreamExtractor
 import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import com.mardous.booming.online.data.innertube.OnlineSong
@@ -86,7 +88,12 @@ fun createStreamingDataSourceFactory(context: Context): DataSource.Factory {
                 "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
         )
 
-    val baseFactory = DefaultDataSource.Factory(context, httpFactory)
+    // Around the network alone: the songs on the phone are not copied.
+    val cacheFactory = CacheDataSource.Factory()
+        .setCache(StreamCache.get(context))
+        .setUpstreamDataSourceFactory(httpFactory)
+        .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+    val baseFactory = DefaultDataSource.Factory(context, cacheFactory)
 
     return ResolvingDataSource.Factory(baseFactory) { dataSpec ->
         val uri = dataSpec.uri
@@ -97,8 +104,13 @@ fun createStreamingDataSourceFactory(context: Context): DataSource.Factory {
                 ?: throw IOException("innertube URI is missing a video id: $uri")
             val localUri = DownloadRegistry.get(context, videoId)
                 ?.takeIf { localCopyReadable(context, it, videoId) }
+            val quality = NewPipeStreamExtractor.getPreferencesSnapshot().first
+            val cachedKey = if (localUri == null) StreamCache.completeKey(context, videoId, quality) else null
             if (localUri != null) {
                 dataSpec.buildUpon().setUri(Uri.parse(localUri)).build()
+            } else if (cachedKey != null) {
+                // All of it is here, so the address is never asked.
+                dataSpec.buildUpon().setUri("https://cached.invalid/$videoId").setKey(cachedKey).build()
             } else {
                 // Bounded: the resolver chain (NewPipe + several InnerTube clients) could otherwise
                 // keep the player buffering for minutes with no error.
@@ -111,7 +123,7 @@ fun createStreamingDataSourceFactory(context: Context): DataSource.Factory {
                     // and to ask them all over again at once looks like an attack.
                     throw FileNotFoundException("No stream for $videoId").apply { initCause(cause) }
                 }
-                dataSpec.buildUpon().setUri(url).build()
+                dataSpec.buildUpon().setUri(url).setKey(StreamCache.keyOf(videoId, quality, url)).build()
             }
         }
     }

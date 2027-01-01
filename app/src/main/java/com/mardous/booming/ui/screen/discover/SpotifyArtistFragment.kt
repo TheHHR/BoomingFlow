@@ -26,12 +26,16 @@ import com.mardous.booming.coil.placeholderDrawableRes
 import com.mardous.booming.core.model.theme.AccentSchemes
 import com.mardous.booming.data.model.Song
 import com.mardous.booming.databinding.FragmentSpotifyArtistBinding
-import com.mardous.booming.databinding.ItemSpotifyArtistHeaderBinding
+import com.mardous.booming.databinding.ItemDetailHeaderBinding
 import com.mardous.booming.databinding.ItemSpotifyMoreBinding
 import com.mardous.booming.extensions.collectPlayerAccent
 import com.mardous.booming.extensions.isNightMode
 import com.mardous.booming.extensions.launchAndRepeatWithViewLifecycle
+import com.mardous.booming.extensions.resources.applyHeaderAccent
+import com.mardous.booming.extensions.resources.applyHeaderAccentFromArt
 import com.mardous.booming.extensions.resources.applyPlayerAccent
+import com.mardous.booming.extensions.resources.showAsCircle
+import coil3.toBitmap
 import com.mardous.booming.extensions.setSupportActionBar
 import com.mardous.booming.extensions.showToast
 import com.mardous.booming.online.data.spotify.SpotifyAlbum
@@ -66,6 +70,7 @@ class SpotifyArtistFragment : AbsMainActivityFragment(R.layout.fragment_spotify_
 
     private var trackAdapter: SpotifyTrackAdapter? = null
     private var accent = 0
+    private var coverAccent: Int? = null
     private var allSongs = false
 
     private var sentCover: Image? = null
@@ -111,6 +116,7 @@ class SpotifyArtistFragment : AbsMainActivityFragment(R.layout.fragment_spotify_
         // Buttons and badges are tinted at bind time.
         collectPlayerAccent { color ->
             binding.retryButton.applyPlayerAccent(color)
+            binding.progress.applyPlayerAccent(color)
             if (color == accent) return@collectPlayerAccent
             accent = color
             content.repaint(content.itemCount)
@@ -119,6 +125,7 @@ class SpotifyArtistFragment : AbsMainActivityFragment(R.layout.fragment_spotify_
             launch {
                 viewModel.page.collect { page ->
                     binding.errorContainer.isVisible = page?.isFailure == true
+                    binding.progress.isVisible = page == null
                     // Who it is about is known before the page is here.
                     binding.recyclerView.isVisible = page?.isFailure != true
                     // Coming back to the screen must not move the list.
@@ -156,24 +163,26 @@ class SpotifyArtistFragment : AbsMainActivityFragment(R.layout.fragment_spotify_
 
     /** Shows what the card said until the page is here. The rest keeps its place, so that nothing jumps. */
     private fun header() =
-        SingleItemAdapter(ItemSpotifyArtistHeaderBinding::inflate) { header ->
+        SingleItemAdapter(ItemDetailHeaderBinding::inflate) { header ->
             val loaded = viewModel.page.value?.getOrNull()
             val page = loaded ?: SpotifyArtistPage(artistId, arguments?.getString(ARG_NAME).orEmpty())
             val image = (arguments?.getString(ARG_IMAGE_URL) ?: page.imageUrl).orEmpty()
             header.image.transitionName = COVER_TRANSITION
+            header.image.showAsCircle()
             if (header.image.tag != image) {
                 header.image.tag = image
                 header.image.load(image.ifEmpty { null }) {
                     placeholderDrawableRes(header.root.context, DEFAULT_ARTIST_IMAGE)
                     coverPlaceholder(sentCover)
+                    if (image.isNotEmpty()) listener(onSuccess = { _, result ->
+                        header.applyHeaderAccentFromArt(result.image.toBitmap()) { coverAccent = it }
+                    })
                 }
             }
-            header.name.text = page.name
-            header.progress.isVisible = loaded == null
-            header.progress.applyPlayerAccent(accent)
+            header.title.text = page.name
             val count = page.monthlyListeners
-            header.listeners.isVisible = count > 0
-            header.listeners.text = listOfNotNull(
+            header.subtitle.isVisible = count > 0
+            header.subtitle.text = listOfNotNull(
                 getString(R.string.spotify_verified_artist).takeIf { page.verified },
                 resources.getQuantityString(
                     R.plurals.spotify_monthly_listeners,
@@ -185,11 +194,10 @@ class SpotifyArtistFragment : AbsMainActivityFragment(R.layout.fragment_spotify_
             header.playAction.setOnClickListener { playSpotifyTracks(page.topTracks, 0, artistName) }
             header.shuffleAction.setOnClickListener { playSpotifyTracks(page.topTracks.shuffled(), 0, artistName) }
             if (loaded == null) {
-                header.listeners.isInvisible = true
+                header.subtitle.isInvisible = true
                 header.actions.isInvisible = true
             }
-            header.playAction.applyPlayerAccent(accent)
-            header.shuffleAction.applyPlayerAccent(accent, tonal = true)
+            header.applyHeaderAccent(coverAccent ?: accent, isOfCover = coverAccent != null)
         }
 
     private val artistName: String? get() = arguments?.getString(ARG_NAME)
@@ -303,6 +311,7 @@ class SpotifyArtistFragment : AbsMainActivityFragment(R.layout.fragment_spotify_
     override fun onDestroyView() {
         super.onDestroyView()
         trackAdapter = null
+        coverAccent = null
         _binding = null
     }
 

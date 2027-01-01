@@ -21,6 +21,8 @@ import com.mardous.booming.R
 import com.mardous.booming.core.PlayerAccentState
 import com.mardous.booming.extensions.resources.applyPlayerAccent
 import com.mardous.booming.util.Preferences
+import com.mardous.booming.core.model.theme.AccentSchemes
+import com.mardous.booming.extensions.isNightMode
 import com.mardous.booming.coil.DEFAULT_ALBUM_IMAGE
 import com.mardous.booming.coil.DEFAULT_ARTIST_IMAGE
 import com.mardous.booming.coil.DEFAULT_PLAYLIST_IMAGE
@@ -131,6 +133,9 @@ fun greetingAdapter(text: String) = SingleItemAdapter(ItemHomeGreetingBinding::i
 /** The row that asks to sign in. */
 fun connectAdapter(onClick: () -> Unit) = SingleItemAdapter(ItemSpotifyConnectBinding::inflate) { row ->
     row.connectButton.applyPlayerAccent(playerAccent)
+    playerAccent.takeIf { it != 0 }?.let { accent ->
+        row.root.setCardBackgroundColor(AccentSchemes.viewScheme(accent, row.root.context.isNightMode).surfaceContainer)
+    }
     row.connectButton.setOnClickListener { onClick() }
 }
 

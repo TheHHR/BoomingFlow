@@ -64,6 +64,10 @@ import com.mardous.booming.ui.ISearchCallback
 import com.mardous.booming.ui.component.base.AbsMultiSelectAdapter
 import com.mardous.booming.ui.component.menu.OnClickMenu
 import com.mardous.booming.ui.screen.player.PlayerViewModel
+import com.mardous.booming.ui.screen.library.search.RecentSearch
+import com.mardous.booming.ui.screen.library.search.SearchSection
+import com.mardous.booming.extensions.resources.applyPlainActionAccent
+import com.google.android.material.button.MaterialButton
 import com.mardous.booming.util.SwipeToQueueCallback
 import com.mardous.booming.extensions.showToast
 import org.koin.androidx.viewmodel.ext.android.getViewModel
@@ -71,7 +75,10 @@ import org.koin.androidx.viewmodel.ext.android.getViewModel
 class SearchAdapter(
     private val activity: FragmentActivity,
     private val callback: ISearchCallback? = null,
-    private val spotifyCallback: com.mardous.booming.ui.ISpotifySearchCallback? = null
+    private val spotifyCallback: com.mardous.booming.ui.ISpotifySearchCallback? = null,
+    private val onSection: (SearchSection) -> Unit = {},
+    private val onRecent: (RecentSearch) -> Unit = {},
+    private val onForget: (RecentSearch) -> Unit = {}
 ) : AbsMultiSelectAdapter<SearchAdapter.ViewHolder, Song>(activity, R.menu.menu_media_selection) {
 
     /**
@@ -97,7 +104,8 @@ class SearchAdapter(
             oldItem is SpotifyPlaylist && newItem is SpotifyPlaylist -> oldItem.id == newItem.id
             oldItem is SpotifyArtist && newItem is SpotifyArtist -> oldItem.id == newItem.id
             oldItem is SpotifyAlbum && newItem is SpotifyAlbum -> oldItem.id == newItem.id
-            oldItem is String && newItem is String -> oldItem == newItem
+            oldItem is SearchSection && newItem is SearchSection -> oldItem.titleRes == newItem.titleRes
+            oldItem is RecentSearch && newItem is RecentSearch -> oldItem == newItem
             else -> false
         }
 
@@ -131,9 +139,16 @@ class SearchAdapter(
         refreshCheckedRows()
     }
 
+    private val playerAccent: Int
+        get() = if (com.mardous.booming.util.Preferences.followPlayerColor) {
+            com.mardous.booming.core.PlayerAccentState.accentColor.value
+        } else {
+            0
+        }
+
     private fun refreshSpotifyTrackRows() {
         for (i in 0 until itemCount) {
-            if (getItemViewType(i) == SPOTIFY_TRACK) {
+            if (getItemViewType(i) == SPOTIFY_TRACK || getItemViewType(i) == SECTION) {
                 notifyItemChanged(i)
             }
         }
@@ -179,16 +194,14 @@ class SearchAdapter(
         if (item is com.mardous.booming.online.data.spotify.SpotifyPlaylist) return SPOTIFY_PLAYLIST
         if (item is com.mardous.booming.online.data.spotify.SpotifyArtist) return SPOTIFY_ARTIST
         if (item is com.mardous.booming.online.data.spotify.SpotifyAlbum) return SPOTIFY_ALBUM
-        return HEADER
+        if (item is RecentSearch) return RECENT
+        return SECTION
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-        if (viewType == HEADER) {
-            return ViewHolder(
-                LayoutInflater.from(parent.context).inflate(R.layout.sub_header, parent, false), viewType
-            )
-        }
         val layoutRes = when (viewType) {
+            SECTION -> R.layout.item_search_section
+            RECENT -> R.layout.item_recent_search
             SPOTIFY_TRACK -> R.layout.item_spotify_track
             SPOTIFY_PLAYLIST -> R.layout.item_spotify_search_playlist
             SPOTIFY_ARTIST -> R.layout.item_spotify_artist
@@ -314,7 +327,17 @@ class SearchAdapter(
                 }
             }
 
-            else -> holder.title?.text = dataSet[position].toString()
+            RECENT -> holder.title?.text = (dataSet[position] as RecentSearch).query
+
+            SECTION -> {
+                val section = dataSet[position] as SearchSection
+                holder.title?.setText(section.titleRes)
+                (holder.action as? MaterialButton)?.let {
+                    it.isVisible = section.showAll != null || section.clearsRecent
+                    it.setText(if (section.clearsRecent) R.string.clear_action else R.string.spotify_popular_show_all)
+                    it.applyPlainActionAccent(playerAccent)
+                }
+            }
         }
     }
 
@@ -336,8 +359,15 @@ class SearchAdapter(
         val text: TextView? = itemView.findViewById(R.id.text)
         val menu: View? = itemView.findViewById(R.id.menu)
         val badge: View? = itemView.findViewById(R.id.badge)
+        val action: View? = itemView.findViewById(R.id.action)
 
         init {
+            action?.setOnClickListener {
+                when (val item = dataSet.getOrNull(bindingAdapterPosition)) {
+                    is SearchSection -> onSection(item)
+                    is RecentSearch -> onForget(item)
+                }
+            }
             itemView.setOnClickListener(this)
             itemView.setOnLongClickListener(this)
             // Ensure long click is enabled
@@ -379,6 +409,7 @@ class SearchAdapter(
                     }
                 }
                 GENRE -> callback?.genreClick(item as Genre)
+                RECENT -> onRecent(item as RecentSearch)
                 PLAYLIST -> callback?.playlistClick(item as PlaylistWithSongs, image)
                 SPOTIFY_TRACK -> {
                     val track = item as com.mardous.booming.online.data.spotify.SpotifyTrack
@@ -517,7 +548,8 @@ class SearchAdapter(
     }
 
     companion object {
-        private const val HEADER = 0
+        private const val SECTION = 0
+        private const val RECENT = 10
         private const val ALBUM = 1
         private const val ARTIST = 2
         private const val SONG = 3

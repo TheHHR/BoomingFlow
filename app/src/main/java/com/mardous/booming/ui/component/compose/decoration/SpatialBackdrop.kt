@@ -35,6 +35,7 @@ import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.Animatable
 import android.content.Context
+import android.graphics.Bitmap
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.animation.animateColorAsState
@@ -280,6 +281,19 @@ suspend fun loadBlurredCover(context: Context, model: Any?): ImageBitmap? {
             )
             .build()
         val result = SingletonImageLoader.get(context).execute(request)
-        (result as? SuccessResult)?.image?.toBitmap()?.asImageBitmap()
+        (result as? SuccessResult)?.image?.toBitmap()?.darkEnough()?.asImageBitmap()
     }
 }
+
+/** The text on it is light: a cover that is nearly white is made darker. */
+private fun Bitmap.darkEnough(): Bitmap {
+    val pixels = IntArray(width * height).also { getPixels(it, 0, width, 0, 0, width, height) }
+    val brightness = pixels.map { (it shr 8) and 0xFF }.average() / 255
+    if (brightness <= MAX_BRIGHTNESS) return this
+    return copy(Bitmap.Config.ARGB_8888, true).also {
+        val alpha = (255 * (1 - MAX_BRIGHTNESS / brightness)).toInt()
+        android.graphics.Canvas(it).drawColor(android.graphics.Color.argb(alpha, 0, 0, 0))
+    }
+}
+
+private const val MAX_BRIGHTNESS = 0.45
