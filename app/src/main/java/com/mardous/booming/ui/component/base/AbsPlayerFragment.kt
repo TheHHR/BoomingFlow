@@ -112,7 +112,9 @@ import com.mardous.booming.ui.screen.player.cover.CoverPagerFragment
 import com.mardous.booming.ui.screen.tageditor.SongTagEditorActivity
 import com.mardous.booming.util.NOW_PLAYING_EXTRA_INFO
 import com.mardous.booming.util.Preferences
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.filter
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
@@ -209,6 +211,7 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
 
     private var colorAnimatorSet: AnimatorSet? = null
 
+    @OptIn(FlowPreview::class)
     @CallSuper
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -232,7 +235,10 @@ abstract class AbsPlayerFragment(@LayoutRes layoutRes: Int) : Fragment(layoutRes
         }
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             combine(
-                playerViewModel.currentSongFlow,
+                // The background changes when the cover is there, or the two would hold each other up.
+                playerViewModel.currentSongFlow.debounce {
+                    if (spatialPaletteColor == null) 0L else CoverPagerFragment.COVER_SLIDE_MS
+                },
                 playerViewModel.colorSchemeFlow
             ) { song, scheme -> Pair(song, scheme) }
                 .filter { (song, scheme) -> song.id != -1L && scheme != PlayerColorScheme.Unspecified }

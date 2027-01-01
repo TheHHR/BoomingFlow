@@ -51,6 +51,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
@@ -215,7 +217,8 @@ fun SpatialBackdrop(
         }
     }
 
-    Box(modifier.background(Color.Black)) {
+    // Kept as a picture, so that what moves over it does not draw all of this again.
+    Box(modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.background(Color.Black)) {
         Spacer(
             modifier = Modifier
                 .matchParentSize()

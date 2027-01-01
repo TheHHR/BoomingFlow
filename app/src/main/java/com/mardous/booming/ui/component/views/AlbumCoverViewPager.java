@@ -21,8 +21,7 @@ import android.content.Context;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.view.MotionEvent;
-import android.view.animation.Interpolator;
-import android.view.animation.PathInterpolator;
+import android.view.VelocityTracker;
 import android.widget.Scroller;
 
 import androidx.annotation.NonNull;
@@ -37,15 +36,11 @@ import java.lang.reflect.Field;
  */
 public class AlbumCoverViewPager extends ViewPager {
 
-	/** How long a cover slides when the song changes. ViewPager's own 200 ms is over before it is seen. */
-	private static final int SLIDE_MS = 450;
-	private static final Interpolator SLIDE = new PathInterpolator(0.2f, 0f, 0f, 1f);
-	private static final Interpolator RELEASE = new PathInterpolator(0.05f, 0.7f, 0.1f, 1f);
-
+	private final CoverSlide slide = new CoverSlide();
+	private VelocityTracker velocityTracker;
+	/** Pixels per second, while a finger lets go of the cover. */
+	private Float releaseSpeed;
 	private boolean allowSwiping;
-	private SlideScroller slideScroller;
-	/** A song change starts from rest, a swipe or another change on top of it is already moving. */
-	private boolean fromRest;
 
 	public AlbumCoverViewPager(@NonNull Context context) {
 		this(context, null);
@@ -58,33 +53,22 @@ public class AlbumCoverViewPager extends ViewPager {
 			// There is no other way to set it. The field is kept in proguard-rules.pro.
 			Field scroller = ViewPager.class.getDeclaredField("mScroller");
 			scroller.setAccessible(true);
-			slideScroller = new SlideScroller(context, new Interpolator[]{SLIDE});
-			scroller.set(this, slideScroller);
+			scroller.set(this, new SlideScroller(context));
 		} catch (ReflectiveOperationException e) {
-			Log.w("AlbumCoverViewPager", "Covers slide at the speed of ViewPager", e);
+			Log.w("AlbumCoverViewPager", "Covers slide as those of ViewPager", e);
 		}
-	}
-
-	@Override
-	public void setCurrentItem(int item, boolean smoothScroll) {
-		fromRest = slideScroller != null && slideScroller.isFinished();
-		super.setCurrentItem(item, smoothScroll);
-		fromRest = false;
 	}
 
 	private class SlideScroller extends Scroller {
 
-		private final Interpolator[] current;
-
-		SlideScroller(Context context, Interpolator[] current) {
-			super(context, input -> current[0].getInterpolation(input));
-			this.current = current;
+		SlideScroller(Context context) {
+			super(context, slide);
 		}
 
 		@Override
 		public void startScroll(int startX, int startY, int dx, int dy, int duration) {
-			current[0] = fromRest ? SLIDE : RELEASE;
-			super.startScroll(startX, startY, dx, dy, Math.max(duration, SLIDE_MS));
+			slide.start(dx, releaseSpeed != null ? releaseSpeed : slide.getSpeed());
+			super.startScroll(startX, startY, dx, dy, CoverSlide.DURATION_MS);
 		}
 	}
 
@@ -94,9 +78,20 @@ public class AlbumCoverViewPager extends ViewPager {
 
 	@Override
 	public boolean onTouchEvent(MotionEvent ev) {
-		if (allowSwiping) {
+		if (!allowSwiping) return true;
+		if (velocityTracker == null) velocityTracker = VelocityTracker.obtain();
+		velocityTracker.addMovement(ev);
+		int action = ev.getActionMasked();
+		if (action != MotionEvent.ACTION_UP && action != MotionEvent.ACTION_CANCEL) {
 			return super.onTouchEvent(ev);
 		}
-		return true;
+		velocityTracker.computeCurrentVelocity(1000);
+		// The pages move the other way than what is scrolled.
+		releaseSpeed = -velocityTracker.getXVelocity();
+		velocityTracker.recycle();
+		velocityTracker = null;
+		boolean handled = super.onTouchEvent(ev);
+		releaseSpeed = null;
+		return handled;
 	}
 }

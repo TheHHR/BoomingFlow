@@ -417,7 +417,7 @@ abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
         }
         val accent = bitmap
                 // Must use the same color accuracy as the now-playing cover
-                // extraction (ImageFragment) so both pipelines select the
+                // extraction (AlbumCoverPagerAdapter) so both pipelines select the
                 // same swatch - a mismatch here is visible as the accent
                 // changing color right after a song starts.
             ?.let { PaletteProcessor.getPaletteColor(context, it, colorAccuracy = true).primaryColor }

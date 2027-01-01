@@ -24,16 +24,14 @@ import android.annotation.SuppressLint
 import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.View
-import android.view.ViewGroup
-import androidx.annotation.ColorInt
 import androidx.core.animation.doOnEnd
 import androidx.core.animation.doOnStart
 import androidx.core.view.doOnPreDraw
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
-import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.viewpager.widget.ViewPager
@@ -46,19 +44,22 @@ import com.mardous.booming.extensions.keepScreenOn
 import com.mardous.booming.extensions.launchAndRepeatWithViewLifecycle
 import com.mardous.booming.extensions.navigation.findActivityNavController
 import com.mardous.booming.extensions.resources.BOOMING_ANIM_TIME
-import com.mardous.booming.ui.adapters.pager.CustomFragmentStatePagerAdapter
 import com.mardous.booming.ui.component.base.AbsPlayerFragment
 import com.mardous.booming.ui.component.transform.CarouselPagerTransformer
 import com.mardous.booming.ui.screen.player.PlayerGesturesController
 import com.mardous.booming.ui.screen.player.PlayerGesturesController.GestureType
 import com.mardous.booming.ui.screen.player.PlayerViewModel
-import com.mardous.booming.ui.screen.player.cover.page.ImageFragment
-import com.mardous.booming.ui.screen.player.cover.page.ImageFragment.ColorReceiver
 import com.mardous.booming.util.PLAYER_COLOR_SCHEME
 import com.mardous.booming.util.Preferences
 import com.mardous.booming.util.SWIPE_ON_COVER
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
+import kotlin.math.abs
 
 @SuppressLint("ClickableViewAccessibility")
 class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
@@ -98,6 +99,8 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
     private var callbacks: Callbacks? = null
 
     private var currentPosition = 0
+    private var scrollState = ViewPager.SCROLL_STATE_IDLE
+    private var colorJob: Job? = null
 
     /**
      * The song list behind the currently attached pager adapter - used to
@@ -144,6 +147,13 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
             viewPager.setPadding(padding, 0, padding, 0)
             viewPager.pageMargin = 0
             viewPager.setPageTransformer(false, CarouselPagerTransformer(requireContext()))
+        } else {
+            // A cover draws its round corners in a layer of its own, it needs no other.
+            viewPager.setPageTransformer(false, { page, position ->
+                val scale = 1f - 0.12f * abs(position).coerceAtMost(1f)
+                page.scaleX = scale
+                page.scaleY = scale
+            }, View.LAYER_TYPE_NONE)
         }
     }
 
@@ -187,7 +197,7 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
                         songsAdapter.dataSet = queue
                     } else if (currentSongs == null || currentSongs.map { it.id } != queue.map { it.id }) {
                         currentAdapterSongs = queue
-                        pager.adapter = AlbumCoverPagerAdapter(parentFragmentManager, queue)
+                        pager.adapter = AlbumCoverPagerAdapter(queue, palettes, viewLifecycleOwner.lifecycleScope)
                         applyCurrentTransition()
                         // doOnPreDraw never fires while the pager is not
                         // drawn (lyrics overlay INVISIBLE, fullscreen
@@ -229,17 +239,19 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
 
     override fun onSharedPreferenceChanged(sharedPreferences: SharedPreferences, key: String?) {
         if (PLAYER_COLOR_SCHEME == key) {
-            requestColor(currentPosition)
+            showColor(currentPosition)
         } else if (SWIPE_ON_COVER == key) {
             viewPager.setAllowSwiping(Preferences.swipeOnCover)
         }
     }
 
     override fun onPageScrolled(position: Int, positionOffset: Float, positionOffsetPixels: Int) {}
-    override fun onPageScrollStateChanged(state: Int) {}
+    override fun onPageScrollStateChanged(state: Int) {
+        scrollState = state
+    }
     override fun onPageSelected(position: Int) {
         currentPosition = position
-        requestColor(position)
+        showColor(position, afterSlide = scrollState != ViewPager.SCROLL_STATE_IDLE)
         if (!suppressOnPageSelectedPlayback && position != playerViewModel.position.current) {
             playerViewModel.playSongAt(position)
         }
@@ -270,7 +282,7 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
         // unloaded pages and stutters. Snap directly instead. Also snap
         // while the pager is not drawn (lyrics overlay/takeover): its
         // slides move only as it draws, and would freeze halfway.
-        val span = kotlin.math.abs(pager.currentItem - position)
+        val span = abs(pager.currentItem - position)
         val smooth = span <= (pager.offscreenPageLimit + 1) && pager.isShown
         suppressOnPageSelectedPlayback = true
         pager.setCurrentItem(position, smooth)
@@ -366,41 +378,23 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
         animatorSet.start()
     }
 
-    private fun requestColor(position: Int) {
-        if (playerViewModel.queue.isEmpty()) {
-            return
-        }
-        // Serve the memoized palette immediately when we've seen this song
-        // before; the live extraction still refreshes it afterward.
-        val song = playerViewModel.queue.getOrNull(position)
-        if (song != null) {
-            paletteMemo.get(song.id)?.let { cached ->
-                if (currentPosition == position) {
-                    callbacks?.onColorChanged(cached)
-                }
-            }
-        }
-        (viewPager.adapter as? AlbumCoverPagerAdapter)
-            ?.receiveColor(colorReceiver, position)
-    }
-
-    private val colorReceiver = object : ColorReceiver {
-        override fun onColorReady(color: PaletteColor, request: Int) {
-            if (currentPosition == request) {
-                callbacks?.onColorChanged(color)
-                playerViewModel.queue.getOrNull(request)?.let { song ->
-                    paletteMemo.put(song.id, color)
-                }
-            }
-        }
-    }
-
     /**
-     * Memoized palette per song id: lets a returning song re-apply its color
-     * scheme instantly, before the fresh cover (and its async palette
-     * extraction) completes.
+     * Shows the color of the song at [position] as soon as it is known. To paint the whole player would
+     * hold up a cover that slides, so [afterSlide] it waits until that one is there.
      */
-    private val paletteMemo = LruCache<Long, PaletteColor>(100)
+    private fun showColor(position: Int, afterSlide: Boolean = false) {
+        colorJob?.cancel()
+        val song = playerViewModel.queue.getOrNull(position) ?: return
+        colorJob = viewLifecycleOwner.lifecycleScope.launch {
+            if (afterSlide) delay(COVER_SLIDE_MS)
+            palettes[song.id].filterNotNull().collect { callbacks?.onColorChanged(it) }
+        }
+    }
+
+    /** The palette of each song, from the last time its cover was loaded. */
+    private val palettes = object : LruCache<Long, MutableStateFlow<PaletteColor?>>(100) {
+        override fun create(key: Long) = MutableStateFlow<PaletteColor?>(null)
+    }
 
     internal fun setCallbacks(callbacks: Callbacks?) {
         this.callbacks = callbacks
@@ -413,50 +407,8 @@ class CoverPagerFragment : Fragment(R.layout.fragment_player_album_cover),
 
     companion object {
         const val TAG = "PlayerAlbumCoverFragment"
-    }
-}
 
-class AlbumCoverPagerAdapter(fm: FragmentManager, dataSet: List<Song>) :
-    CustomFragmentStatePagerAdapter(fm) {
-
-    /** May only grow at its end: the pages that are there stay as they are. */
-    var dataSet: List<Song> = dataSet
-        set(value) {
-            field = value
-            notifyDataSetChanged()
-        }
-
-    private var currentPaletteReceiver: ColorReceiver? = null
-    private var currentColorReceiverPosition = -1
-
-    override fun getItem(position: Int): Fragment {
-        return ImageFragment.newInstance(dataSet[position])
-    }
-
-    override fun getCount(): Int {
-        return dataSet.size
-    }
-
-    override fun instantiateItem(container: ViewGroup, position: Int): Any {
-        val o = super.instantiateItem(container, position)
-        if (currentPaletteReceiver != null && currentColorReceiverPosition == position) {
-            receiveColor(currentPaletteReceiver!!, currentColorReceiverPosition)
-        }
-        return o
-    }
-
-    /**
-     * Only the latest passed [ImageFragment.ColorReceiver] is guaranteed to receive a response
-     */
-    fun receiveColor(paletteReceiver: ColorReceiver, @ColorInt position: Int) {
-        val fragment = getFragment(position) as ImageFragment?
-        if (fragment != null) {
-            currentPaletteReceiver = null
-            currentColorReceiverPosition = -1
-            fragment.receivePalette(paletteReceiver, position)
-        } else {
-            currentPaletteReceiver = paletteReceiver
-            currentColorReceiverPosition = position
-        }
+        /** After this a cover that slides has all but arrived. */
+        const val COVER_SLIDE_MS = 300L
     }
 }
