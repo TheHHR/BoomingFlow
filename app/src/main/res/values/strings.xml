@@ -758,7 +758,7 @@
     <string name="display_extra_info_title">Display extra info</string>
     <string name="display_extra_info_summary">Display extra info about the song, like bitrate, format, sampling rate, etc.</string>
     <string name="show_on_lock_screen_title">Show now playing on lockscreen</string>
-    <string name="show_on_lock_screen_summary">Keep the player screen visible over the lock screen while it\'s open, with working playback controls.</string>
+    <string name="show_on_lock_screen_summary">Open the player over the lock screen each time the screen turns on while music plays. Swipe it down to get to the lock screen.</string>
     <string name="select_extra_info_title">Extra info</string>
     <string name="select_extra_info_summary">Select the extra info to display in the player panel.</string>
     <string name="prefer_remaining_time_title">Prefer remaining time</string>
@@ -847,6 +847,9 @@
     <string name="action_view_as_list">View as list</string>
     <string name="action_view_as_grid">View as grid</string>
     <string name="remove_recent_queue">Remove this queue</string>
+    <string name="rename_queue">Rename queue</string>
+    <string name="clear_queues">Clear queues</string>
+    <string name="clear_queues_message">All queues but \"All\" are removed. Your songs stay, and what plays now goes on.</string>
     <string name="ignored_artist_toast">“%s” is no longer treated as an artist</string>
     <string name="ignored_artists_toast">%d entries are no longer treated as artists</string>
     <string name="trash_music_title">Send to trash</string>
@@ -1115,4 +1118,18 @@
         <item quantity="one">%d playlist set to auto download</item>
         <item quantity="other">%d playlists set to auto download</item>
     </plurals>
+    <string name="action_move_to_folder">Move to folder</string>
+    <string name="action_move_here">Move here</string>
+    <string name="new_folder">New folder</string>
+    <string name="move_folder_not_allowed">Android only lets songs be in: %1$s</string>
+    <string name="move_other_storage">Songs cannot be moved to another storage.</string>
+    <string name="moved_x_of_y_songs">%1$d of %2$d songs moved</string>
+    <plurals name="moved_songs">
+        <item quantity="one">%d song moved</item>
+        <item quantity="other">%d songs moved</item>
+    </plurals>
+    <string name="show_on_lock_screen_permission">Allow this so that the player can open on the lock screen</string>
+    <string name="downloaded_label">Downloaded</string>
+    <string name="local_songs_title">Local songs</string>
+    <string name="show_all_songs">Show all songs</string>
 </resources>

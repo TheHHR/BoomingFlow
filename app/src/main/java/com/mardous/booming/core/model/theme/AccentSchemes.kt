@@ -86,6 +86,11 @@ object AccentSchemes : KoinComponent {
         return schemes[key] ?: createScheme(accent, isDark, key.third).also { schemes.put(key, it) }
     }
 
+    /** What gives a theme made from the content the calm colours that [viewScheme] has. */
+    fun seedOf(@ColorInt accent: Int): Int = Hct.fromInt(accent).let {
+        Hct.from(it.hue, if (it.chroma >= MIN_USABLE_CHROMA) 36.0 else 8.0, 50.0).toInt()
+    }
+
     private fun createScheme(accent: Int, isDark: Boolean, contrast: Double): Scheme {
         val hct = Hct.fromInt(accent)
         // Colorful accents use the tonal-spot scheme; near-neutral accents

@@ -43,6 +43,14 @@ class SavedQueuesTest {
     }
 
     @Test
+    fun `a renamed queue keeps its new name when its list is played again`() {
+        val state = SavedQueues().put(queue("A", 1)).rename("A", " Mine ").put(queue("A", 1, 2))
+        assertEquals("Mine", state.queues.single().shownName)
+        assertEquals("A", state.queues.single().name)
+        assertEquals("A", state.rename("A", "").queues.single().shownName)
+    }
+
+    @Test
     fun `an emptied player has no queue to come back to`() {
         val state = SavedQueues().put(queue("A", 1)).activate("A").saveActive(emptyList(), 0, 0)
         assertNull(state.active)

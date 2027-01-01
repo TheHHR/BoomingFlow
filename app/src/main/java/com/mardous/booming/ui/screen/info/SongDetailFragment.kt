@@ -416,7 +416,7 @@ class SongDetailFragment : BottomSheetDialogFragment() {
                             } else {
                                 it.bitrate
                             },
-                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
                             style = MaterialTheme.typography.bodySmall,
                             shape = CircleShape
                         )

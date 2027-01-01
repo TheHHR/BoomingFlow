@@ -221,7 +221,8 @@ object TrackMatching {
         }
     }
 
-    private fun hasVersionMismatch(
+    /** Whether only one of the two is a live, acoustic or otherwise different version. */
+    fun hasVersionMismatch(
         wanted: String,
         candidate: String
     ): Boolean {

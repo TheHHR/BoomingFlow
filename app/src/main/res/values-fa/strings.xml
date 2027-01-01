@@ -901,4 +901,22 @@
     <string name="action_view_as_list">نمایش فهرستی</string>
     <string name="action_view_as_grid">نمایش شبکه‌ای</string>
     <string name="remove_recent_queue">حذف این صف</string>
+    <string name="rename_queue">تغییر نام صف</string>
+    <string name="clear_queues">پاک کردن صف‌ها</string>
+    <string name="clear_queues_message">همه‌ی صف‌ها به جز «همه» حذف می‌شوند. آهنگ‌ها می‌مانند و پخش ادامه دارد.</string>
+    <string name="action_move_to_folder">انتقال به پوشه</string>
+    <string name="action_move_here">انتقال به اینجا</string>
+    <string name="new_folder">پوشه‌ی جدید</string>
+    <string name="move_folder_not_allowed">اندروید فقط این پوشه‌ها را برای آهنگ اجازه می‌دهد: %1$s</string>
+    <string name="move_other_storage">انتقال آهنگ به حافظه‌ی دیگر ممکن نیست.</string>
+    <string name="moved_x_of_y_songs">%1$d از %2$d آهنگ منتقل شد</string>
+    <plurals name="moved_songs">
+        <item quantity="one">%d آهنگ منتقل شد</item>
+        <item quantity="other">%d آهنگ منتقل شد</item>
+    </plurals>
+    <string name="show_on_lock_screen_summary">هر بار که صفحه هنگام پخش موسیقی روشن می‌شود، پخش‌کننده روی صفحه‌ی قفل باز می‌شود. برای رفتن به صفحه‌ی قفل آن را پایین بکشید.</string>
+    <string name="show_on_lock_screen_permission">این اجازه را بدهید تا پخش‌کننده روی صفحه‌ی قفل باز شود</string>
+    <string name="downloaded_label">دانلود شده</string>
+    <string name="local_songs_title">آهنگ‌های دستگاه</string>
+    <string name="show_all_songs">نمایش همه‌ی آهنگ‌ها</string>
 </resources>

@@ -36,8 +36,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 
 class SearchViewModel(
     application: Application,
@@ -103,9 +103,13 @@ class SearchViewModel(
     private var loadMoreJob: Job? = null
 
     init {
+        // Reads the library and its names, so that the first letter finds something as fast as the next.
+        viewModelScope.launch(Dispatchers.Default) {
+            SearchQuery.FilterMode.entries.forEach { repository.search(SearchQuery(it, "a"), null) }
+        }
         @OptIn(FlowPreview::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
         combine(searchQuery, searchFilter) { query, filter -> query to filter }
-            .debounce(300)
+            .debounce(60)
             .distinctUntilChanged()
             // mapLatest: a newer query cancels the older search instead of queueing behind it.
             .mapLatest { (query, filter) ->
@@ -148,7 +152,12 @@ class SearchViewModel(
             found.value = SearchFound(text, songs, mapOf(songs to tracks), isComplete = true)
             return@coroutineScope
         }
-        val online = async { if (filter == null) spotify(text, mode) else null }
+        // What is on the phone is there at once; Spotify is only asked when the typing stops.
+        val online = async {
+            if (filter != null) return@async null
+            delay(300)
+            spotify(text, mode)
+        }
         val modes = mode?.let(::listOf) ?: SearchQuery.FilterMode.entries
         val local = modes.map { async { it to repository.search(query.copy(filterMode = it), filter) } }.awaitAll().toMap()
 
@@ -158,17 +167,9 @@ class SearchViewModel(
             if (filter == null) found.value = shown.copy(spotify = online.await(), isComplete = true)
             return@coroutineScope
         }
-        // The two are one list: Spotify is waited for, if it does not take long.
-        val early = withTimeoutOrNull(1_000) { online.await() }
-        val shown = SearchFound(
-            text, null, local, early, isComplete = early != null,
-            top = if (early == null) SearchFound.sureOf(text, local) else null
-        )
+        val shown = SearchFound(text, null, local, top = SearchFound.sureOf(text, local))
         found.value = shown
-        if (!shown.isComplete) {
-            val late = online.await()
-            found.value = shown.copy(spotify = late, isComplete = true)
-        }
+        found.value = shown.copy(spotify = online.await(), isComplete = true)
     }
 
     /** One kind that cannot be had does not take the others with it. */
@@ -303,6 +304,8 @@ class SearchViewModel(
     ) {
         searchQuery.value = searchQuery.value.copy(filterMode = mode, searched = query)
     }
+
+    val searchedText: String get() = searchQuery.value.searched.orEmpty().trim()
 
     val mode: SearchQuery.FilterMode? get() = searchQuery.value.filterMode
 

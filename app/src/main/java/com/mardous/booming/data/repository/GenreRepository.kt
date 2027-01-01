@@ -17,6 +17,7 @@
 
 package com.mardous.booming.data.repository
 
+import com.mardous.booming.util.Remembered
 import android.annotation.SuppressLint
 import android.content.ContentResolver
 import android.database.Cursor
@@ -48,9 +49,12 @@ class RealGenreRepository(
     private val songRepository: RealSongRepository
 ) : GenreRepository {
 
+    private val allGenres = Remembered<List<Genre>>()
+
     override suspend fun genres(): List<Genre> {
         return with(GenreSortMode.AllGenres) {
-            getGenresFromCursor(makeGenreCursor()).sorted()
+            // Each of them is counted with a query of its own.
+            allGenres.get(songRepository.libraryState()) { getGenresFromCursor(makeGenreCursor()) }.sorted()
         }
     }
 

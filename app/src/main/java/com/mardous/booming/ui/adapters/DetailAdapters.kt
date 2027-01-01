@@ -23,39 +23,11 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
-import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.mardous.booming.databinding.ItemDetailHeaderBinding
-import com.mardous.booming.databinding.ItemDetailHorizontalListBinding
 import com.mardous.booming.databinding.ItemDetailSectionHeaderBinding
 import com.mardous.booming.databinding.ItemDetailWikiBinding
 import com.mardous.booming.extensions.resources.setMarkdownText
 import com.mardous.booming.extensions.resources.show
-
-class HeaderAdapter(
-    private val onBind: (ItemDetailHeaderBinding) -> Unit
-) : RecyclerView.Adapter<HeaderAdapter.ViewHolder>() {
-
-    class ViewHolder(val binding: ItemDetailHeaderBinding) : RecyclerView.ViewHolder(binding.root)
-
-    private val stableId = View.generateViewId().toLong()
-
-    init {
-        setHasStableIds(true)
-    }
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-        return ViewHolder(ItemDetailHeaderBinding.inflate(LayoutInflater.from(parent.context), parent, false))
-    }
-
-    override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        onBind(holder.binding)
-    }
-
-    override fun getItemCount(): Int = 1
-
-    override fun getItemId(position: Int): Long = stableId
-}
 
 class SectionHeaderAdapter(
     private var title: String,
@@ -71,18 +43,17 @@ class SectionHeaderAdapter(
         setHasStableIds(true)
     }
 
-    @SuppressLint("NotifyDataSetChanged")
     fun setVisible(visible: Boolean) {
         if (this.visible != visible) {
             this.visible = visible
-            notifyDataSetChanged()
+            if (visible) notifyItemInserted(0) else notifyItemRemoved(0)
         }
     }
 
-    @SuppressLint("NotifyDataSetChanged")
     fun updateTitle(title: String) {
+        if (this.title == title) return
         this.title = title
-        notifyDataSetChanged()
+        if (visible) notifyItemChanged(0)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -138,57 +109,6 @@ class WikiAdapter : RecyclerView.Adapter<WikiAdapter.ViewHolder>() {
     }
 
     override fun getItemCount(): Int = if (title != null || content != null) 1 else 0
-
-    override fun getItemId(position: Int): Long = stableId
-}
-
-class HorizontalListAdapter(
-    private var title: String,
-    val innerAdapter: RecyclerView.Adapter<*>,
-    private val onSortClick: ((View) -> Unit)? = null
-) : RecyclerView.Adapter<HorizontalListAdapter.ViewHolder>() {
-
-    class ViewHolder(val binding: ItemDetailHorizontalListBinding) : RecyclerView.ViewHolder(binding.root)
-
-    private val stableId = View.generateViewId().toLong()
-    private var visible = false
-
-    init {
-        setHasStableIds(true)
-    }
-
-    @SuppressLint("NotifyDataSetChanged")
-    fun setVisible(visible: Boolean) {
-        if (this.visible != visible) {
-            this.visible = visible
-            notifyDataSetChanged()
-        }
-    }
-
-    @SuppressLint("NotifyDataSetChanged")
-    fun updateTitle(title: String) {
-        this.title = title
-        notifyDataSetChanged()
-    }
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-        return ViewHolder(ItemDetailHorizontalListBinding.inflate(LayoutInflater.from(parent.context), parent, false))
-    }
-
-    override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        holder.binding.header.title.text = title
-        holder.binding.header.root.isVisible = title.isNotBlank()
-        holder.binding.header.sortOrder.isInvisible = onSortClick == null
-        holder.binding.header.sortOrder.setOnClickListener { onSortClick?.invoke(it) }
-        holder.binding.recyclerView.apply {
-            if (layoutManager == null) {
-                layoutManager = LinearLayoutManager(context, LinearLayoutManager.HORIZONTAL, false)
-            }
-            adapter = innerAdapter
-        }
-    }
-
-    override fun getItemCount(): Int = if (visible) 1 else 0
 
     override fun getItemId(position: Int): Long = stableId
 }

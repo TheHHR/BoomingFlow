@@ -404,18 +404,6 @@ object Preferences : KoinComponent {
     val ignoreArticlesWhenSorting: Boolean
         get() = preferences.getBoolean(IGNORE_ARTICLES_WHEN_SORTING, false)
 
-    var horizontalArtistAlbums: Boolean
-        get() = preferences.getBoolean(HORIZONTAL_ARTIST_ALBUMS, true)
-        set(value) = preferences.edit { putBoolean(HORIZONTAL_ARTIST_ALBUMS, value) }
-
-    var compactAlbumSongView: Boolean
-        get() = preferences.getBoolean(COMPACT_ALBUM_SONG_VIEW, false)
-        set(value) = preferences.edit { putBoolean(COMPACT_ALBUM_SONG_VIEW, value) }
-
-    var compactArtistSongView: Boolean
-        get() = preferences.getBoolean(COMPACT_ARTIST_SONG_VIEW, false)
-        set(value) = preferences.edit { putBoolean(COMPACT_ARTIST_SONG_VIEW, value) }
-
     val nowPlayingColorSchemeMode: PlayerColorSchemeMode
         get() {
             // Migrate the old per-style key ("player_expressive_color_scheme")
@@ -616,10 +604,6 @@ object Preferences : KoinComponent {
         return Cutoff(description, interval)
     }
 
-    var ignoreSingles: Boolean
-        get() = preferences.getBoolean(IGNORE_SINGLES, false)
-        set(value) = preferences.edit { putBoolean(IGNORE_SINGLES, value) }
-
     var showAlbumDuration: Boolean
         get() = preferences.getBoolean(SHOW_TOTAL_DURATION, false)
         set(value) = preferences.edit { putBoolean(SHOW_TOTAL_DURATION, value) }
@@ -758,9 +742,6 @@ const val TAB_TITLES_MODE = "tab_titles_mode"
 const val HOLD_TAB_TO_SEARCH = "hold_tab_to_search"
 const val IGNORE_ARTICLES_WHEN_SORTING = "ignore_articles_when_sorting"
 const val LAST_PAGE = "last_page"
-const val HORIZONTAL_ARTIST_ALBUMS = "horizontal_artist_albums"
-const val COMPACT_ALBUM_SONG_VIEW = "compact_album_song_view"
-const val COMPACT_ARTIST_SONG_VIEW = "compact_artist_song_view"
 const val NOW_PLAYING_SCREEN = "now_playing_screen"
 const val PLAYER_COLOR_SCHEME = "player_color_scheme"
 const val LEGACY_COLOR_SCHEME_KEY = "player_expressive_color_scheme"
@@ -815,7 +796,6 @@ const val RECURSIVE_FOLDER_ACTIONS = "recursive_folder_actions"
 const val ENABLE_HISTORY = "enable_history_playlist"
 const val HISTORY_CUTOFF = "history_interval"
 const val LAST_ADDED_CUTOFF = "last_added_interval"
-const val IGNORE_SINGLES = "ignore_singles"
 const val SHOW_TOTAL_DURATION = "show_total_duration"
 const val WHITELIST_ENABLED = "whitelist_enabled"
 const val BLACKLIST_ENABLED = "blacklist_enabled"

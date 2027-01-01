@@ -29,18 +29,22 @@ import com.mardous.booming.data.local.MediaQueryDispatcher
 import com.mardous.booming.data.model.Album
 import com.mardous.booming.data.model.Artist
 import com.mardous.booming.data.model.Song
+import com.mardous.booming.extensions.media.artistNamesState
 import com.mardous.booming.extensions.media.resolveArtistAlias
 import com.mardous.booming.extensions.media.splitArtistName
 import com.mardous.booming.extensions.media.splitCanonicalArtistNames
 import com.mardous.booming.extensions.utilities.collapseSpaces
 import com.mardous.booming.util.Preferences
+import com.mardous.booming.util.Remembered
 
 interface ArtistRepository {
     fun artists(): List<Artist>
     fun artist(artistId: Long): Artist
     fun albumArtists(): List<Artist>
     fun albumArtist(artistName: String): Artist
-    fun similarAlbumArtists(artist: Artist): List<Artist>
+
+    /** Does what takes long before an artist is opened. */
+    fun prepare()
 }
 
 class RealArtistRepository(
@@ -48,15 +52,51 @@ class RealArtistRepository(
     private val albumRepository: RealAlbumRepository
 ) : ArtistRepository {
 
-    private val filterSingles: Boolean
-        get() = Preferences.ignoreSingles
+    private val allArtists = Remembered<List<Artist>>()
+    private val allAlbumArtists = Remembered<List<Artist>>()
+    private val songsByName = Remembered<Map<String, List<Song>>>()
+
+    /** All that decides who the artists are, and what is theirs. */
+    private fun splitState(): Any = listOf(
+        songRepository.libraryState(),
+        artistNamesState(),
+        Preferences.ignoredArtists,
+        AlbumSortMode.ArtistAlbums.selectedKey,
+        AlbumSortMode.ArtistAlbums.selectedDescending
+    )
+
+    /**
+     * The songs of every name, in lower case. Album-artist tags may contain separators ("Eminem & King"),
+     * so a split name ("Eminem") can never be found with an exact SQL match. Made once from all songs with
+     * the same song-level assignment the artists list uses, list and detail always agree, and a page
+     * opens without going through the library.
+     *
+     * A song counts when EITHER its album-artist tag OR its own artist tag names the canonical entry
+     * (both alias-resolved): merged spellings usually live in the artist tag, and the name-based
+     * navigation (Go To menu) must land on the same song set the artists list shows.
+     */
+    private fun indexSongs(): Map<String, List<Song>> {
+        val songs = songRepository.library(DEFAULT_SORT_ORDER)
+        val fallbackByAlbum = albumFallbackNames(songs)
+        val index = HashMap<String, MutableList<Song>>()
+        for (song in songs) {
+            val rawAlbumArtist = song.albumArtistName?.collapseSpaces()?.takeIf { it.isNotEmpty() }
+                ?: fallbackByAlbum[song.albumId]
+            val names = rawAlbumArtist?.splitCanonicalArtistNames().orEmpty() +
+                song.artistName.collapseSpaces().splitCanonicalArtistNames()
+            names.mapTo(HashSet()) { it.lowercase() }.forEach { index.getOrPut(it) { mutableListOf() }.add(song) }
+        }
+        return index
+    }
+
+    override fun prepare() {
+        songsByName.get(splitState(), ::indexSongs)
+    }
 
     override fun artists(): List<Artist> {
-        val songs = songRepository.songs(
-            songRepository.makeSongCursor(null, null, DEFAULT_SORT_ORDER)
-        )
+        val songs = songRepository.library(DEFAULT_SORT_ORDER)
         val minimumSongCount = Preferences.minimumSongCountForArtist
-        val artists = splitIntoArtists(songs).filter {
+        val artists = allArtists.get(splitState()) { splitIntoArtists(songs) }.filter {
             it.songCount >= minimumSongCount
         }
         if (BuildConfig.DEBUG) {
@@ -68,51 +108,22 @@ class RealArtistRepository(
     override fun artist(artistId: Long): Artist {
         if (artistId == Artist.VARIOUS_ARTISTS_ID) {
             // Get Various Artists
-            val songs = songRepository.songs(
-                songRepository.makeSongCursor(null, null, DEFAULT_SORT_ORDER)
-            )
+            val songs = songRepository.library(DEFAULT_SORT_ORDER)
             val albums = with(AlbumSortMode.ArtistAlbums) {
                 albumRepository.splitIntoAlbums(songs)
                     .filter { Artist.VARIOUS_ARTISTS_DISPLAY_NAME.equals(it.albumArtistName, ignoreCase = true) }
                     .sorted()
             }
-            return Artist(Artist.VARIOUS_ARTISTS_ID, albums, filterSingles)
+            return Artist(Artist.VARIOUS_ARTISTS_ID, albums)
         }
 
         if (artistId < 0) {
-            // Synthetic split artist from the plain artists view: resolve by
-            // rebuilding the split artist from all songs, song-level, so the
-            // detail page matches the list exactly.
-            var resolvedName: String? = null
-            val songs = songRepository.songs(
-                songRepository.makeSongCursor(null, null, DEFAULT_SORT_ORDER)
-            )
-            val artistSongs = songs.filter { song ->
-                val rawName = song.artistName.collapseSpaces()
-                val match = rawName.splitCanonicalArtistNames().firstOrNull {
-                    syntheticArtistId(it.lowercase()) == artistId
-                }
-                if (match != null && resolvedName == null) resolvedName = match
-                match != null
-            }
-            val albums = with(AlbumSortMode.ArtistAlbums) {
-                albumRepository.splitIntoAlbums(artistSongs).sorted()
-            }
-            return Artist(
-                id = artistId,
-                albums = albums,
-                filterSingles = filterSingles,
-                nameOverride = resolvedName
-            )
+            // Synthetic split artist from the plain artists view: the one that is in its list.
+            return allArtists.get(splitState()) { splitIntoArtists(songRepository.library(DEFAULT_SORT_ORDER)) }
+                .firstOrNull { it.id == artistId } ?: Artist.empty
         }
 
-        val songs = songRepository.songs(
-            songRepository.makeSongCursor(
-                AudioColumns.ARTIST_ID + "=?",
-                arrayOf(artistId.toString()),
-                DEFAULT_SORT_ORDER
-            )
-        )
+        val songs = songRepository.library(DEFAULT_SORT_ORDER).filter { it.artistId == artistId }
         // A player's "open artist" lands here with the MediaStore id,
         // which knows nothing about merges. When any of these songs
         // carries an alias spelling, rebuild through the canonical
@@ -137,8 +148,7 @@ class RealArtistRepository(
                         albums = albumRepository.splitIntoAlbums(
                             songs = songs,
                             sortMode = AlbumSortMode.ArtistAlbums
-                        ),
-                        filterSingles = filterSingles
+                        )
                     )
                 return albumArtist(dominant)
             }
@@ -148,17 +158,14 @@ class RealArtistRepository(
             albums = albumRepository.splitIntoAlbums(
                 songs = songs,
                 sortMode = AlbumSortMode.ArtistAlbums
-            ),
-            filterSingles = filterSingles
+            )
         )
     }
 
     override fun albumArtists(): List<Artist> {
-        val songs = songRepository.songs(
-            songRepository.makeSongCursor(null, null, "lower(${AudioColumns.ALBUM_ARTIST})")
-        )
+        val songs = songRepository.library(DEFAULT_SORT_ORDER)
         val minimumSongCount = Preferences.minimumSongCountForArtist
-        val albumArtists = splitIntoAlbumArtists(songs).filter {
+        val albumArtists = allAlbumArtists.get(splitState()) { splitIntoAlbumArtists(songs) }.filter {
             it.songCount >= minimumSongCount
         }
         if (BuildConfig.DEBUG) {
@@ -174,72 +181,23 @@ class RealArtistRepository(
         val canonicalName = artistName.resolveArtistAlias()
         if (Artist.VARIOUS_ARTISTS_DISPLAY_NAME.equals(canonicalName, ignoreCase = true)) {
             // Get Various Artists
-            val songs = songRepository.songs(
-                songRepository.makeSongCursor(null, null, DEFAULT_SORT_ORDER)
-            )
+            val songs = songRepository.library(DEFAULT_SORT_ORDER)
             val albums = with(AlbumSortMode.ArtistAlbums) {
                 albumRepository.splitIntoAlbums(songs)
                     .filter { Artist.VARIOUS_ARTISTS_DISPLAY_NAME.equals(it.albumArtistName, ignoreCase = true) }
                     .sorted()
             }
-            return Artist(Artist.VARIOUS_ARTISTS_ID, albums, filterSingles, isAlbumArtist = true)
+            return Artist(Artist.VARIOUS_ARTISTS_ID, albums, isAlbumArtist = true)
         }
 
-        // Album-artist tags may contain separators ("Eminem & King"), so a
-        // split name ("Eminem") can never be resolved with an exact SQL
-        // match. Build the artist from all songs with the same song-level
-        // assignment the artists list uses - keeping only the songs that
-        // actually name this artist - so list and detail always agree.
-        // A song counts when EITHER its album-artist tag OR its own
-        // artist tag names the canonical entry (both alias-resolved):
-        // merged spellings usually live in the artist tag, and the
-        // name-based navigation (Go To menu) must land on the same
-        // song set the artists list shows.
-        val songs = songRepository.songs(
-            songRepository.makeSongCursor(null, null, DEFAULT_SORT_ORDER)
-        )
-        val fallbackByAlbum = albumFallbackNames(songs)
-        val artistSongs = songs.filter { song ->
-            val rawAlbumArtist = song.albumArtistName?.collapseSpaces()?.takeIf { it.isNotEmpty() }
-                ?: fallbackByAlbum[song.albumId]
-            val albumArtistMatch = rawAlbumArtist != null &&
-                rawAlbumArtist.splitCanonicalArtistNames().any { it.equals(canonicalName, ignoreCase = true) }
-            val songArtistMatch = song.artistName.collapseSpaces()
-                .splitCanonicalArtistNames().any { it.equals(canonicalName, ignoreCase = true) }
-            albumArtistMatch || songArtistMatch
-        }
+        val artistSongs = songsByName.get(splitState(), ::indexSongs)[canonicalName.lowercase()].orEmpty()
         val albums = with(AlbumSortMode.ArtistAlbums) {
             albumRepository.splitIntoAlbums(artistSongs).sorted()
         }
         return Artist(
             artistName = canonicalName,
-            albums = albums,
-            filterSingles = filterSingles
+            albums = albums
         )
-    }
-
-    @RequiresApi(Build.VERSION_CODES.R)
-    override fun similarAlbumArtists(artist: Artist): List<Artist> {
-        val genreNames = artist.songs.mapNotNull { it.genreName }.distinct()
-        if (genreNames.isEmpty()) {
-            return arrayListOf()
-        }
-        val selectionBuilder = StringBuilder("${AudioColumns.GENRE} IN(?")
-        for (i in 1 until genreNames.size) {
-            selectionBuilder.append(",?")
-        }
-        selectionBuilder.append(")")
-        val songs = songRepository.makeSongCursor(
-            MediaQueryDispatcher()
-                .setProjection(RealSongRepository.getBaseProjection())
-                .setSelection(selectionBuilder.toString())
-                .setSelectionArguments(genreNames.toTypedArray())
-                .addSelection("(${AudioColumns.ALBUM_ARTIST} NOT NULL AND ${AudioColumns.ALBUM_ARTIST} != ?)")
-                .addArguments(artist.name)
-        ).let {
-            songRepository.songs(it)
-        }
-        return splitIntoAlbumArtists(songs).take(MAX_SIMILAR_ARTISTS)
     }
 
     /**
@@ -249,7 +207,6 @@ class RealArtistRepository(
      * contain songs that actually belong to the artist.
      */
     private fun splitIntoArtists(songs: List<Song>): List<Artist> {
-        val filterSingles = this.filterSingles
         val songsByArtistName = LinkedHashMap<String, MutableList<Song>>()
         val displayNames = HashMap<String, String>()
         for (song in songs) {
@@ -270,7 +227,6 @@ class RealArtistRepository(
             Artist(
                 id = syntheticArtistId(key),
                 albums = artistAlbums,
-                filterSingles = filterSingles,
                 nameOverride = artistName
             )
         }
@@ -279,17 +235,17 @@ class RealArtistRepository(
     /**
      * Per-song assignment for the album-artists view: each song goes to
      * every artist named in its own album-artist tag, falling back to the
-     * album's derived tag when the song has none (so untagged songs don't
-     * vanish from the artists view).
+     * album's derived tag, and then to the artist of the song, when it has
+     * none (so untagged songs don't vanish from the artists view).
      */
     fun splitIntoAlbumArtists(songs: List<Song>): List<Artist> {
-        val filterSingles = this.filterSingles
         val fallbackByAlbum = albumFallbackNames(songs)
         val songsByArtistName = LinkedHashMap<String, MutableList<Song>>()
         val displayNames = HashMap<String, String>()
         for (song in songs) {
             val rawName = song.albumArtistName?.collapseSpaces()?.takeIf { it.isNotEmpty() }
                 ?: fallbackByAlbum[song.albumId]
+                ?: song.artistName.collapseSpaces().takeIf { it.isNotEmpty() }
                 ?: continue
             for (part in rawName.splitCanonicalArtistNames()) {
                 if (Preferences.isIgnoredArtist(part)) continue
@@ -304,9 +260,9 @@ class RealArtistRepository(
                 albumRepository.splitIntoAlbums(artistSongs).sorted()
             }
             if (Artist.VARIOUS_ARTISTS_DISPLAY_NAME.equals(artistName, ignoreCase = true)) {
-                Artist(Artist.VARIOUS_ARTISTS_ID, artistAlbums, filterSingles, isAlbumArtist = true)
+                Artist(Artist.VARIOUS_ARTISTS_ID, artistAlbums, isAlbumArtist = true)
             } else {
-                Artist(artistName = artistName, albums = artistAlbums, filterSingles = filterSingles)
+                Artist(artistName = artistName, albums = artistAlbums)
             }
         }
     }
@@ -344,7 +300,6 @@ class RealArtistRepository(
 
     companion object {
         private const val TAG = "ArtistRepository"
-        private const val MAX_SIMILAR_ARTISTS = 10
         const val DEFAULT_SORT_ORDER =
             MediaStore.Audio.Artists.ARTIST + ", " + MediaStore.Audio.Albums.ALBUM + ", " + MediaStore.Audio.Media.DEFAULT_SORT_ORDER
     }

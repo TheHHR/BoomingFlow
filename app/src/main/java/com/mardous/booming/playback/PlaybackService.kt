@@ -183,6 +183,10 @@ class PlaybackService :
         override suspend fun snapshot(needs: Set<WidgetData>) = buildPlaybackState(needs)
     })
 
+    private val lockScreenPlayer by lazy {
+        LockScreenPlayer(this) { player.isPlaying }
+    }
+
     private val playerThread = HandlerThread("Booming-ExoPlayer", Process.THREAD_PRIORITY_AUDIO)
     private val balanceProcessor: BalanceAudioProcessor by inject()
     private val replayGainProcessor: ReplayGainAudioProcessor by inject()
@@ -375,6 +379,7 @@ class PlaybackService :
 
         prepareEqualizerAndSoundSettings()
         registerReceivers()
+        lockScreenPlayer.start()
         widgets.start()
     }
 
@@ -388,6 +393,7 @@ class PlaybackService :
     override fun onDestroy() {
         super.onDestroy()
         widgets.stop()
+        lockScreenPlayer.stop()
         if (bluetoothConnectedRegistered) {
             unregisterReceiver(bluetoothReceiver)
             bluetoothConnectedRegistered = false
@@ -794,6 +800,7 @@ class PlaybackService :
             }
         }
         songPlayCountHelper.notifyPlayStateChanged(isPlaying)
+        lockScreenPlayer.onIsPlayingChanged()
         widgets.refresh()
     }
 

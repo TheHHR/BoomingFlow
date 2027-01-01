@@ -70,8 +70,8 @@ private fun albumColors(@ColorInt seedColor: Int): WidgetColors {
         artist = schemes.pair { onSurfaceVariant },
         accent = schemes.pair { primary },
         onAccent = schemes.pair { onPrimary },
-        control = schemes.pair { tertiary },
-        onControl = schemes.pair { onTertiary },
+        control = schemes.pair { secondary },
+        onControl = schemes.pair { onSecondary },
         trackRemaining = schemes.pair { outline }
     )
 }
@@ -89,6 +89,6 @@ private val schemeCache = LruCache<Int, ColorSchemes>(4)
 private fun widgetSchemes(@ColorInt seedColor: Int): ColorSchemes =
     schemeCache.get(seedColor) ?: dynamicColorSchemes(
         keyColor = Color(seedColor),
-        style = PaletteStyle.TonalSpot,
+        style = if (AccentSchemes.isColorful(seedColor)) PaletteStyle.TonalSpot else PaletteStyle.Neutral,
         contrastLevel = 0.0
     ).also { schemeCache.put(seedColor, it) }

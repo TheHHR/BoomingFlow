@@ -17,6 +17,12 @@
 
 package com.mardous.booming.ui.screen.settings
 
+import android.provider.Settings
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.net.toUri
+import com.mardous.booming.extensions.hasU
+import com.mardous.booming.playback.LockScreenPlayer
+import com.mardous.booming.util.SHOW_ON_LOCK_SCREEN
 import com.mardous.booming.extensions.isNightMode
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.async
@@ -401,6 +407,21 @@ open class PreferenceScreenFragment : PreferenceFragmentCompat(),
 
         findPreference<Preference>(FOLLOW_PLAYER_COLOR)?.setOnPreferenceChangeListener { _, _ ->
             requireActivity().recreate()
+            true
+        }
+
+        findPreference<Preference>(SHOW_ON_LOCK_SCREEN)?.setOnPreferenceChangeListener { _, isOn ->
+            val context = requireContext()
+            if (isOn == true && !LockScreenPlayer.isAllowed(context)) {
+                showToast(R.string.show_on_lock_screen_permission)
+                val settings = if (NotificationManagerCompat.from(context).areNotificationsEnabled() && hasU()) {
+                    Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, "package:${context.packageName}".toUri())
+                } else {
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                }
+                runCatching { startActivity(settings) }
+            }
             true
         }
 

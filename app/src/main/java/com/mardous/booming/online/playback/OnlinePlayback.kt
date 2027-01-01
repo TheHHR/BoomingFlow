@@ -147,7 +147,8 @@ private fun localCopyReadable(context: Context, uri: String, videoId: String): B
 
 data class OnlineQueueItem(
     val mediaItem: MediaItem,
-    val song: UnindexedSong,
+    /** One of the phone, if the list it is in has some. */
+    val song: Song,
 )
 
 fun buildOnlineQueueItem(online: OnlineSong): OnlineQueueItem {

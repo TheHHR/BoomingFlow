@@ -19,8 +19,18 @@ package com.mardous.booming
 
 import com.mardous.booming.extensions.leaveFor
 import com.mardous.booming.playback.ALL_SONGS_QUEUE
+import android.app.KeyguardManager
 import android.app.SearchManager
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import com.mardous.booming.playback.LockScreenPlayer
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import android.content.pm.ShortcutManager
 import android.os.Build
 import android.os.Bundle
@@ -76,8 +86,46 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
     private val streamingAuthViewModel: StreamingAuthViewModel by viewModel()
     private val mediaEventBus: MediaEventBus by inject()
 
+    private val keyguard by lazy { getSystemService<KeyguardManager>()!! }
+
+    /** From when the screen is turned off until the phone is unlocked. */
+    private var isLockSession = false
+    /** Whether the app was being used when that began. If not, it must be gone when the phone is unlocked. */
+    private var wasInFront = false
+    private var isPlayerOverLockScreen = false
+
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (!Preferences.showOnLockScreen) return
+            if (intent.action == Intent.ACTION_USER_PRESENT) {
+                if (isLockSession && !wasInFront) moveTaskToBack(true)
+                isLockSession = false
+                isPlayerOverLockScreen = false
+                return
+            }
+            if (!isLockSession) {
+                isLockSession = true
+                wasInFront = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+            }
+            // Only the player is for the lock screen, and not the library.
+            val hasPlayer = playerViewModel.queue.isNotEmpty()
+            setShownWhenLocked(hasPlayer)
+            if (hasPlayer && wasInFront) {
+                isPlayerOverLockScreen = true
+                expandPanel()
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        if (intent?.action == ACTION_SHOW_ON_LOCK_SCREEN) setShownWhenLocked(true)
         super.onCreate(savedInstanceState)
+        ContextCompat.registerReceiver(
+            this, screenReceiver,
+            IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_USER_PRESENT) },
+            // Only the system may send these; that it is unlocked, it says through another app.
+            ContextCompat.RECEIVER_EXPORTED
+        )
         title = null
 
         updateTabs()
@@ -93,28 +141,49 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
 
     override fun onResume() {
         super.onResume()
-        applyLockScreenSetting()
+        LockScreenPlayer.hide(this)
+        // While the phone is unlocked this is for the next time that it is locked.
+        if (!keyguard.isKeyguardLocked) setShownWhenLocked(Preferences.showOnLockScreen)
     }
 
-    /**
-     * "Show now playing on lockscreen": when enabled, the player stays
-     * visible over the lock screen (with working controls) and lights the
-     * screen up. Re-applied on every resume so toggling the preference
-     * takes effect immediately.
-     */
-    private fun applyLockScreenSetting() {
+    override fun onDestroy() {
+        super.onDestroy()
+        unregisterReceiver(screenReceiver)
+    }
+
+    private fun setShownWhenLocked(isShown: Boolean) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-            setShowWhenLocked(Preferences.showOnLockScreen)
-            setTurnScreenOn(Preferences.showOnLockScreen)
+            setShowWhenLocked(isShown)
+        } else if (isShown) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
         } else {
-            val flags = WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
-                    WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
-            if (Preferences.showOnLockScreen) {
-                window.addFlags(flags)
-            } else {
-                window.clearFlags(flags)
-            }
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
         }
+    }
+
+    /** The screen was turned on while music plays: see [LockScreenPlayer]. */
+    private fun showOnLockScreen() {
+        if (!keyguard.isKeyguardLocked) return
+        setShownWhenLocked(true)
+        if (!isLockSession) {
+            isLockSession = true
+            wasInFront = false
+        }
+        lifecycleScope.launch {
+            // A new activity has to hear of the queue first.
+            playerViewModel.queueFlow.first { it.isNotEmpty() }
+            isPlayerOverLockScreen = true
+            expandPanel()
+        }
+    }
+
+    /** What is under the player on a locked phone is the lock screen. */
+    override fun onPanelCollapsed() {
+        super.onPanelCollapsed()
+        if (!isPlayerOverLockScreen) return
+        isPlayerOverLockScreen = false
+        if (!keyguard.isKeyguardLocked) return
+        if (wasInFront) setShownWhenLocked(false) else moveTaskToBack(true)
     }
 
     override fun onConnected(controller: MediaController) {
@@ -259,6 +328,11 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
     @Suppress("DEPRECATION")
     private fun handlePlaybackIntent(intent: Intent, canRestorePlayback: Boolean) {
         when (intent.action) {
+            ACTION_SHOW_ON_LOCK_SCREEN -> {
+                showOnLockScreen()
+                setIntent(Intent())
+            }
+
             ACTION_SHOW_CONTENT -> {
                 intent.getStringExtra(EXTRA_CONTENT_TYPE)?.toEnum<ContentType>()?.let { type ->
                     whichFragment<NavHostFragment>(R.id.fragment_container).navController
@@ -382,6 +456,7 @@ class MainActivity : AbsSlidingMusicPanelActivity(), MediaController.Listener {
     }
 
     companion object {
+        const val ACTION_SHOW_ON_LOCK_SCREEN = "com.mardous.booming.action.SHOW_ON_LOCK_SCREEN"
         const val ACTION_SHOW_CONTENT = "com.mardous.booming.action.SHOW_CONTENT"
         const val EXTRA_CONTENT_TYPE = "com.mardous.booming.extra.CONTENT_TYPE"
 

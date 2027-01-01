@@ -59,7 +59,7 @@ class FileAdapter(
     var songClickBehavior: SongClickBehavior,
     var playOptionAlwaysVisible: Boolean,
     private val callback: IFileCallback?,
-) : AbsMultiSelectAdapter<FileAdapter.ViewHolder, FileSystemItem>(activity, R.menu.menu_media_selection) {
+) : AbsMultiSelectAdapter<FileAdapter.ViewHolder, FileSystemItem>(activity, R.menu.menu_files_selection) {
 
     var files: List<FileSystemItem> = files
         private set

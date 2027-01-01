@@ -564,8 +564,8 @@ inline fun Context.createBoomingMusicBalloon(
     lifecycleOwner: LifecycleOwner,
     crossinline block: Balloon.Builder.() -> Unit
 ): Balloon {
-    val bgColor = resolveColor(M3R.attr.colorTertiaryContainer)
-    val textColor = resolveColor(M3R.attr.colorOnTertiaryContainer)
+    val bgColor = resolveColor(M3R.attr.colorSecondaryContainer)
+    val textColor = resolveColor(M3R.attr.colorOnSecondaryContainer)
     return createBalloon(this) {
         setBackgroundColor(bgColor)
         setTextColor(textColor)

@@ -57,17 +57,20 @@ data class SearchFound(
     }
 
     private fun allRows(): List<Any> = buildList {
-        val top = top ?: if (isComplete) bestOf(query, local, spotify) else null
+        // Nothing may move what is there already: with something from the phone, there is no top result later.
+        val top = top ?: if (isComplete && local.values.all { it.isEmpty() }) bestOf(query, local, spotify) else null
         if (top != null) {
             add(SearchSection(R.string.search_top_result))
             add(top)
         }
         for (mode in SECTIONS) {
-            val all = merged(local[mode].orEmpty(), spotify.of(mode)) - setOfNotNull(top)
-            if (all.isEmpty()) continue
             val few = if (mode == FilterMode.Songs) 5 else 3
-            add(SearchSection(mode.titleRes, showAll = mode.takeIf { all.size > few }))
-            addAll(all.take(few))
+            val here = local[mode].orEmpty() - setOfNotNull(top)
+            val others = notHere(local[mode].orEmpty(), spotify.of(mode)) - setOfNotNull(top)
+            if (here.isEmpty() && others.isEmpty()) continue
+            add(SearchSection(mode.titleRes, showAll = mode.takeIf { here.size > few || others.size > few }))
+            addAll(here.take(few))
+            addAll(others.take(few))
         }
     }
 
@@ -90,17 +93,13 @@ data class SearchFound(
             }
 
         /**
-         * One list out of two: what is on the phone goes first, and is not shown again from Spotify. Those
-         * stay in the order they came in, which knows what is popular: many songs have the same name.
+         * What of [remote] is not on the phone as well. It stays in the order it came in, which knows what is
+         * popular: many songs have the same name.
          */
-        fun merged(local: List<Any>, remote: List<Any>): List<Any> {
+        fun notHere(local: List<Any>, remote: List<Any>): List<Any> {
             val here = local.mapTo(HashSet(), ::identity)
-            val others = remote.filter { identity(it) !in here }
-            return local.take(MAX_LOCAL_FIRST) + others + local.drop(MAX_LOCAL_FIRST)
+            return remote.filter { identity(it) !in here }
         }
-
-        /** So that a few of each are among the first. */
-        private const val MAX_LOCAL_FIRST = 2
 
         private fun identity(item: Any): String = searchable(item).let {
             val artist = it.secondary?.split(',', ';', '&')?.first()

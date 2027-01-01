@@ -1,6 +1,10 @@
 package com.mardous.booming.online.spotify
 
+import org.koin.core.context.GlobalContext
+import com.mardous.booming.data.repository.Repository
 import android.net.Uri
+import com.mardous.booming.data.model.Song
+import com.mardous.booming.data.model.UnindexedSong
 import com.mardous.booming.online.data.innertube.SearchFilter
 import com.mardous.booming.online.data.innertube.SearchItem
 import com.mardous.booming.online.data.innertube.YouTubeMusic
@@ -31,7 +35,27 @@ fun rememberVideoIdMapping(videoId: String, spotifyTrackId: String) {
     }
 }
 
+/** As it is kept in playlists and selections: it is looked up when it plays. */
+fun SpotifyTrack.toSong(): Song = UnindexedSong(
+    uri = Uri.parse("https://open.spotify.com"),
+    id = id.hashCode().toLong(),
+    data = "yt:$id",
+    title = name,
+    size = 0,
+    duration = durationMs.toLong(),
+    albumName = album?.name.orEmpty(),
+    artistName = artists.joinToString { it.name }
+)
+
+/** The song of the phone that this track is, if it still is there. */
+suspend fun SpotifyTrack.localSong(): Song? = localSongId?.let { id ->
+    withContext(Dispatchers.IO) {
+        GlobalContext.get().get<Repository>().songById(id).takeIf { it != Song.emptySong }
+    }
+}
+
 suspend fun SpotifyTrack.resolveForPlayback(): OnlineQueueItem? {
+    if (localSongId != null) return localSong()?.let { OnlineQueueItem(it.toMediaItem(), it) }
     val key = id.ifEmpty { buildSearchQuery() }
 
     // Offline-first: if this Spotify track has a downloaded local file,

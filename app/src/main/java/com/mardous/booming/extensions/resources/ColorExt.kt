@@ -285,7 +285,11 @@ fun MaterialButton.applyPlayerAccent(@ColorInt accent: Int, tonal: Boolean = fal
         setTextColor(content)
         iconTint = content
     } else {
-        applyColor(accent)
+        val scheme = AccentSchemes.viewScheme(accent, context.isNightMode)
+        val content = ColorStateList.valueOf(scheme.onPrimary)
+        backgroundTintList = ColorStateList.valueOf(scheme.primary)
+        setTextColor(content)
+        iconTint = content
     }
 }
 
@@ -308,7 +312,9 @@ fun FloatingActionButton.applyPlayerAccent(@ColorInt accent: Int) {
             AccentOriginals(backgroundTintList, null, imageTintList, null)
         )
     }
-    applyColor(accent)
+    val scheme = AccentSchemes.viewScheme(accent, context.isNightMode)
+    backgroundTintList = ColorStateList.valueOf(scheme.primary)
+    imageTintList = ColorStateList.valueOf(scheme.onPrimary)
 }
 
 /**
@@ -543,6 +549,13 @@ fun View.applyBadgePlayerAccent(@ColorInt accent: Int, @ColorInt bgColor: Int, @
         backgroundTintList = ColorStateList.valueOf(bgColor)
         (this as? ImageView)?.imageTintList = ColorStateList.valueOf(iconColor)
     }
+}
+
+/** As above, in the color of the player if the app follows it. */
+fun View.applyBadgePlayerAccent() {
+    val accent = if (Preferences.followPlayerColor) PlayerAccentState.accentColor.value else 0
+    val scheme = AccentSchemes.viewScheme(accent, context.isNightMode)
+    applyBadgePlayerAccent(accent, scheme.primary, scheme.onPrimary)
 }
 
 /**

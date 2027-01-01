@@ -104,10 +104,9 @@ interface Repository {
     suspend fun replaceOnlinePlaylistEntry(videoId: String): Boolean
     suspend fun albumById(albumId: Long): Album
     suspend fun albumByIdAsync(albumId: Long): Album
-    suspend fun similarAlbums(album: Album): List<Album>
     fun artistById(artistId: Long): Artist
     fun albumArtistByName(name: String): Artist
-    suspend fun similarAlbumArtists(artist: Artist): List<Artist>
+    fun prepareArtists()
     suspend fun songById(songId: Long): Song
     suspend fun songsByGenre(genreId: Long): List<Song>
     fun songByGenre(genreId: Long): Song
@@ -118,7 +117,7 @@ interface Repository {
     suspend fun songsByUri(uri: Uri): List<Song>
     suspend fun songsByMediaItems(mediaItems: List<MediaItem>, ignoreBlacklist: Boolean): Pair<List<Song>, List<MediaItem>>
     suspend fun songByMediaItem(mediaItem: MediaItem?, ignoreBlacklist: Boolean): Song
-    fun registerOnlineSong(key: String, song: UnindexedSong)
+    fun registerOnlineSong(key: String, song: Song)
     suspend fun songsByFolder(folderPath: String, includeSubfolders: Boolean): List<Song>
     suspend fun songByFilePath(path: String, ignoreBlacklist: Boolean): Song
     suspend fun homeSuggestions(): List<Suggestion>
@@ -354,15 +353,11 @@ class RealRepository(
 
     override suspend fun albumByIdAsync(albumId: Long): Album = albumRepository.album(albumId)
 
-    override suspend fun similarAlbums(album: Album): List<Album> =
-        albumRepository.similarAlbums(album)
-
     override fun artistById(artistId: Long): Artist = artistRepository.artist(artistId)
 
-    override fun albumArtistByName(name: String): Artist = artistRepository.albumArtist(name)
+    override fun prepareArtists() = artistRepository.prepare()
 
-    override suspend fun similarAlbumArtists(artist: Artist): List<Artist> =
-        artistRepository.similarAlbumArtists(artist)
+    override fun albumArtistByName(name: String): Artist = artistRepository.albumArtist(name)
 
     override suspend fun songById(songId: Long): Song = songRepository.song(songId)
 
@@ -388,7 +383,7 @@ class RealRepository(
     override suspend fun songByMediaItem(mediaItem: MediaItem?, ignoreBlacklist: Boolean): Song =
         songRepository.songByMediaItem(mediaItem, ignoreBlacklist)
 
-    override fun registerOnlineSong(key: String, song: UnindexedSong) =
+    override fun registerOnlineSong(key: String, song: Song) =
         songRepository.registerOnlineSong(key, song)
 
     override suspend fun songsByFolder(folderPath: String, includeSubfolders: Boolean) =

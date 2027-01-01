@@ -107,7 +107,7 @@ class FolderDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_li
             itemLayoutRes = R.layout.item_list,
             sortMode = SongSortMode.FolderSongs,
             callback = this
-        )
+        ).also { it.selectionMenuRes = R.menu.menu_files_selection }
         binding.recyclerView.apply {
             layoutManager = LinearLayoutManager(requireContext())
             adapter = songAdapter
@@ -163,6 +163,11 @@ class FolderDetailFragment : AbsMainActivityFragment(R.layout.fragment_detail_li
 
             else -> songAdapter.dataSet.onSongsMenu(this, item, songAdapter.queueName)
         }
+    }
+
+    override fun onMediaContentChanged() {
+        super.onMediaContentChanged()
+        detailViewModel.loadDetail()
     }
 
     override fun onDestroyView() {

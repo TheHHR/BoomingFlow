@@ -312,18 +312,6 @@ sealed class AlbumSortMode(
         )
     )
 
-    object SimilarAlbums : AlbumSortMode(
-        id = "similar_album",
-        defaults = SortKey.Name to false,
-        items = listOf(
-            KeySortItem.Name,
-            KeySortItem.Year,
-            KeySortItem.SongCount,
-            KeySortItem.DateAdded,
-            DescendingItem
-        )
-    )
-
     fun List<Album>.sorted(): List<Album> {
         val byName: Comparator<Album> = compareBy(collator) { it.name.normalize() }
         val albums = when (selectedKey) {

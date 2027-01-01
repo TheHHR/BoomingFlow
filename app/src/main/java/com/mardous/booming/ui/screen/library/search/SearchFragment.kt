@@ -17,6 +17,8 @@
 
 package com.mardous.booming.ui.screen.library.search
 
+import com.mardous.booming.extensions.navigation.spotifyAlbumArgs
+import com.mardous.booming.online.spotify.toSong
 import com.mardous.booming.extensions.navigation.asCoverExtras
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -75,7 +77,6 @@ import com.mardous.booming.online.data.spotify.SpotifyTrack
 import com.mardous.booming.online.spotify.resolveBatchForPlayback
 import com.mardous.booming.online.spotify.resolveForPlayback
 import com.mardous.booming.online.data.spotify.SpotifyHomeChip
-import com.mardous.booming.ui.screen.discover.SpotifyAlbumFragment
 import com.mardous.booming.ui.screen.discover.show
 import com.mardous.booming.extensions.resources.focusAndShowKeyboard
 import com.mardous.booming.extensions.resources.onVerticalScroll
@@ -179,7 +180,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
 
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             viewModel.queueFlow.collectLatest { (songs, startPos, songClickBehavior) ->
-                playerViewModel.openSongs(startPos, songs, songClickBehavior, getString(R.string.search_label))
+                playerViewModel.openSongs(startPos, songs, songClickBehavior, queueName)
                 if (!songClickBehavior.isAbleToPlay) {
                     showToast(R.string.added_title_to_playing_queue)
                 }
@@ -453,6 +454,10 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
 
     // ── Spotify results ─────────────────────────────────────────────────────
 
+    /** The queue of what was found is called by what was searched. */
+    private val queueName: String
+        get() = viewModel.searchedText.ifEmpty { getString(R.string.search_label) }
+
     override fun spotifyTrackClick(track: SpotifyTrack, tracks: List<SpotifyTrack>) {
         spotifyTrackPlay(track, tracks)
     }
@@ -469,7 +474,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
             }
             playerViewModel.playSpotifyList(
                 // Among everything only a few are shown.
-                item, emptyList(), viewModel.spotifyTracks.dropWhile { it.id != track.id }.drop(1), getString(R.string.search_label)
+                item, emptyList(), viewModel.spotifyTracks.dropWhile { it.id != track.id }.drop(1), queueName
             )
         }
     }
@@ -509,18 +514,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
 
     override fun spotifyTrackAddToPlaylist(track: SpotifyTrack) {
         com.mardous.booming.ui.dialogs.playlists.AddToPlaylistDialog.create(
-            listOf(
-                com.mardous.booming.data.model.UnindexedSong(
-                    uri = android.net.Uri.parse("https://open.spotify.com"),
-                    id = track.id.hashCode().toLong(),
-                    data = "yt:${track.id}",
-                    title = track.name,
-                    size = 0,
-                    duration = track.durationMs.toLong(),
-                    albumName = track.album?.name.orEmpty(),
-                    artistName = track.artists.joinToString { it.name }
-                )
-            )
+            listOf(track.toSong())
         ).show(childFragmentManager, "ADD_TO_PLAYLIST")
     }
 
@@ -528,7 +522,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
         val album = track.album ?: return
         findNavController().navigate(
             R.id.nav_spotify_album,
-            com.mardous.booming.ui.screen.discover.SpotifyAlbumFragment.args(
+            spotifyAlbumArgs(
                 com.mardous.booming.online.data.spotify.SpotifyAlbum(
                     id = album.id,
                     name = album.name,
@@ -577,7 +571,7 @@ class SearchFragment : AbsMainActivityFragment(R.layout.fragment_search),
 
     override fun spotifyAlbumClick(album: SpotifyAlbum, cover: View?) {
         viewModel.rememberSearch()
-        findNavController().navigate(R.id.nav_spotify_album, SpotifyAlbumFragment.args(album), null, cover.asCoverExtras())
+        findNavController().navigate(R.id.nav_spotify_album, spotifyAlbumArgs(album), null, cover.asCoverExtras())
     }
 
     private fun search(query: String?) {

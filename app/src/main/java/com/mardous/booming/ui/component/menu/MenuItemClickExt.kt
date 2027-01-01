@@ -43,6 +43,7 @@ import com.mardous.booming.extensions.showToast
 import com.mardous.booming.extensions.toChooser
 import com.mardous.booming.ui.component.base.AbsTagEditorActivity
 import com.mardous.booming.extensions.media.gotoArtistNames
+import com.mardous.booming.ui.dialogs.library.MoveSongsDialog
 import com.mardous.booming.ui.dialogs.playlists.AddToPlaylistDialog
 import com.mardous.booming.ui.dialogs.artists.GoToMenuDialog
 import com.mardous.booming.ui.dialogs.playlists.DeletePlaylistDialog
@@ -209,6 +210,11 @@ fun List<Song>.onSongsMenu(fragment: Fragment, menuItem: MenuItem, queueName: St
 
         R.id.action_delete_from_device -> {
             DeleteSongsDialog.create(this).show(fragment.childFragmentManager, "DELETE_SONGS")
+            true
+        }
+
+        R.id.action_move_to_folder -> {
+            MoveSongsDialog.show(fragment, map { it to null })
             true
         }
 

@@ -27,6 +27,11 @@ object PaletteProcessor {
     private const val POPULATION_FRACTION_FOR_DOMINANT = 0.01f
     private const val POPULATION_FRACTION_FOR_WHITE_OR_BLACK = 2.5f
 
+    private const val MIN_CHROMA = 15.0
+    private const val MIN_TONE = 12.0
+    /** With less color than this, a cover is a black and white one. */
+    private const val MIN_COLORED_SHARE = 0.03f
+
     private const val BLACK_MAX_LIGHTNESS = 0.08f
     private const val WHITE_MIN_LIGHTNESS = 0.90f
     private const val RESIZE_BITMAP_AREA = 150 * 150
@@ -168,7 +173,28 @@ object PaletteProcessor {
     private fun accentOf(bitmap: Bitmap): Int {
         val pixels = IntArray(bitmap.width * bitmap.height)
         bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
-        return Score.score(QuantizerCelebi.quantize(pixels, 128), 1, 0).first()
+        return accentOf(pixels)
+    }
+
+    /**
+     * Black and gray have a hue as well, often a purple one, and there is a lot of them in most
+     * covers: counted, they would vote for a colour that is hardly to be seen.
+     */
+    internal fun accentOf(pixels: IntArray): Int {
+        // First of the pixels, roughly but fast, or they would also be mixed into the colors next to them.
+        val colored = pixels.filter { pixel ->
+            val red = pixel shr 16 and 0xFF
+            val green = pixel shr 8 and 0xFF
+            val blue = pixel and 0xFF
+            val brightest = maxOf(red, green, blue)
+            brightest >= 40 && brightest - minOf(red, green, blue) >= 24
+        }.toIntArray()
+        if (colored.isEmpty()) return 0
+        val colors = QuantizerCelebi.quantize(colored, 128).filterKeys { color ->
+            Hct.fromInt(color).let { it.chroma >= MIN_CHROMA && it.tone >= MIN_TONE }
+        }
+        if (colors.values.sum() < pixels.size * MIN_COLORED_SHARE) return 0
+        return Score.score(colors, 1, 0).first()
     }
 
     private fun selectForegroundColorForSwatches(

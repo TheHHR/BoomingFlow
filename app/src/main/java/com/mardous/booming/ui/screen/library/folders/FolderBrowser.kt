@@ -17,6 +17,9 @@
 
 package com.mardous.booming.ui.screen.library.folders
 
+import androidx.lifecycle.lifecycleScope
+import com.mardous.booming.ui.dialogs.library.MoveSongsDialog
+import kotlinx.coroutines.launch
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
@@ -172,6 +175,19 @@ class FolderBrowser(private val fragment: AbsMainActivityFragment) : IFileCallba
     }
 
     override fun filesMenuItemClick(selection: List<FileSystemItem>, menuItem: MenuItem): Boolean {
+        if (menuItem.itemId == R.id.action_move_to_folder) {
+            fragment.viewLifecycleOwner.lifecycleScope.launch {
+                // A folder is moved as one: its songs keep the folders around them.
+                MoveSongsDialog.show(fragment, selection.flatMap { file ->
+                    when (file) {
+                        is Song -> listOf(file to null)
+                        is Folder -> fragment.libraryViewModel.songsIn(file).map { it to File(file.filePath) }
+                        else -> emptyList()
+                    }
+                })
+            }
+            return true
+        }
         if (isFlatView) {
             fragment.libraryViewModel.songs(selection).observe(fragment.viewLifecycleOwner) {
                 it.onSongsMenu(fragment, menuItem)

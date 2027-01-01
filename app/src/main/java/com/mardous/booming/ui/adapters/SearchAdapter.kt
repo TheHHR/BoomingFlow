@@ -17,6 +17,8 @@
 
 package com.mardous.booming.ui.adapters
 
+import com.mardous.booming.ui.screen.discover.roundShape
+import com.google.android.material.imageview.ShapeableImageView
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuItem
@@ -208,7 +210,10 @@ class SearchAdapter(
             SPOTIFY_ALBUM -> R.layout.item_spotify_album
             else -> R.layout.item_list
         }
-        return ViewHolder(LayoutInflater.from(parent.context).inflate(layoutRes, parent, false), viewType)
+        return ViewHolder(LayoutInflater.from(parent.context).inflate(layoutRes, parent, false), viewType).also {
+            // Artists are round in every list.
+            if (viewType == ARTIST) (it.image as? ShapeableImageView)?.shapeAppearanceModel = roundShape
+        }
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {

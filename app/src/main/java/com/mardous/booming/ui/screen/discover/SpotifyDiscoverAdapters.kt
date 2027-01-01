@@ -1,5 +1,9 @@
 package com.mardous.booming.ui.screen.discover
 
+import android.widget.ImageView
+import com.mardous.booming.ui.component.menu.newPopupMenu
+import com.mardous.booming.data.model.Album
+import com.mardous.booming.online.spotify.toSong
 import com.mardous.booming.extensions.notifyChanges
 import android.view.LayoutInflater
 import android.view.MenuItem
@@ -39,14 +43,18 @@ class SpotifyCardAdapter(
     private val onClick: (SpotifyHomeItem, View) -> Unit
 ) : RecyclerView.Adapter<SpotifyCardAdapter.ViewHolder>() {
 
-    var dataSet: List<SpotifyHomeItem> by Delegates.observable(emptyList()) { _, _, _ ->
-        notifyDataSetChanged()
+    var dataSet: List<SpotifyHomeItem> by Delegates.observable(emptyList()) { _, old, new ->
+        notifyChanges(old, new) { it.uri }
     }
+
+    /** Those of the phone, by the uri they have here: they have their own cover, and a badge. */
+    var localAlbums: Map<String, Album> = emptyMap()
 
     class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         val image: ShapeableImageView = itemView.findViewById(R.id.image)
         val title: MaterialTextView = itemView.findViewById(R.id.title)
         val text: MaterialTextView = itemView.findViewById(R.id.text)
+        val badge: ImageView? = itemView.findViewById(R.id.badge)
         val squareShape = image.shapeAppearanceModel
     }
 
@@ -68,9 +76,12 @@ class SpotifyCardAdapter(
         holder.title.text = look.title
         holder.text.text = look.text
         holder.image.shapeAppearanceModel = if (look.round) roundShape else holder.squareShape
-        holder.image.load(look.image) {
+        val local = localAlbums[item.uri]
+        holder.image.load(local ?: look.image) {
             placeholderDrawableRes(holder.itemView.context, look.placeholder)
         }
+        holder.badge?.isVisible = local != null
+        if (local != null) holder.badge?.applyBadgePlayerAccent()
         holder.image.transitionName = "$name/${item.uri}"
         holder.itemView.setOnClickListener { onClick(item, holder.image) }
     }
@@ -84,6 +95,7 @@ class SpotifyTrackAdapter(
     private val onPlayNext: (Int) -> Unit,
     private val onAddToQueue: (Int) -> Unit,
     private val onDownload: (Int) -> Unit = {},
+    private val onLocalMenuItem: (com.mardous.booming.data.model.Song, MenuItem) -> Boolean = { _, _ -> false },
     private val onMultipleItemsAction: (MenuItem, List<com.mardous.booming.data.model.Song>) -> Unit = { _, _ -> }
 ) : AbsMultiSelectAdapter<SpotifyTrackAdapter.ViewHolder, com.mardous.booming.data.model.Song>(
     activity, R.menu.menu_media_selection
@@ -96,6 +108,9 @@ class SpotifyTrackAdapter(
         // stable IDs.
         setHasStableIds(true)
     }
+
+    /** The songs of the phone among the tracks, by the id of the track. */
+    var localSongs: Map<String, com.mardous.booming.data.model.Song> = emptyMap()
 
     var dataSet: List<SpotifyTrack> by Delegates.observable(emptyList()) { _, old, new ->
         notifyChanges(old, new) { it.id }
@@ -126,20 +141,8 @@ class SpotifyTrackAdapter(
     override fun getIdentifier(position: Int): com.mardous.booming.data.model.Song? {
         val item = dataSet.getOrNull(position) ?: return null
         if (item.id.isBlank()) return null
-        return item.toSong()
+        return localSongs[item.id] ?: item.toSong()
     }
-
-    private fun SpotifyTrack.toSong(): com.mardous.booming.data.model.Song =
-        UnindexedSong(
-            uri = android.net.Uri.parse("https://open.spotify.com"),
-            id = id.hashCode().toLong(),
-            data = "yt:$id",
-            title = name,
-            size = 0,
-            duration = durationMs.toLong(),
-            albumName = album?.name.orEmpty(),
-            artistName = artists.joinToString { it.name }
-        )
 
     override fun getName(item: com.mardous.booming.data.model.Song): String {
         return item.title
@@ -194,8 +197,11 @@ class SpotifyTrackAdapter(
         }
         holder.text.text = parts.joinToString(" \u2022 ")
 
+        val local = localSongs[track.id]
         val isDownloaded = downloadedTrackIds.contains(track.id)
-        if (isDownloaded) {
+        if (local != null) {
+            holder.image.songImage(local)
+        } else if (isDownloaded) {
             val localUri = DownloadRegistry.spotifyTrackUri(track.id)
             if (localUri != null) {
                 holder.image.songImage(
@@ -236,7 +242,7 @@ class SpotifyTrackAdapter(
             }
             true
         }
-        holder.badge.isVisible = isDownloaded
+        holder.badge.isVisible = isDownloaded || local != null
         val accent = if (headerAccent != 0) {
             headerAccent
         } else if (com.mardous.booming.util.Preferences.followPlayerColor) {
@@ -252,6 +258,13 @@ class SpotifyTrackAdapter(
         }
         holder.menu.isInvisible = isChecked
         holder.menu.setOnClickListener { view ->
+            if (local != null) {
+                newPopupMenu(view, R.menu.menu_item_song) { it.removeItem(R.id.action_play) }.apply {
+                    setOnMenuItemClickListener { onLocalMenuItem(local, it) }
+                    show()
+                }
+                return@setOnClickListener
+            }
             val popup = android.widget.PopupMenu(context, view)
             popup.menu.add(0, 1, 0, context.getString(R.string.play_next_label))
             popup.menu.add(0, 2, 1, context.getString(R.string.add_to_queue_label))

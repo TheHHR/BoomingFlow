@@ -1,5 +1,6 @@
 package com.mardous.booming.ui.screen.discover
 
+import com.mardous.booming.data.model.Album
 import android.graphics.Rect
 import androidx.dynamicanimation.animation.SpringForce
 import androidx.dynamicanimation.animation.SpringAnimation
@@ -54,9 +55,16 @@ class SingleItemAdapter<B : ViewBinding>(
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder<B> =
         ViewHolder(inflate(LayoutInflater.from(parent.context), parent, false))
 
+    var isVisible = true
+        set(value) {
+            if (field == value) return
+            field = value
+            if (value) notifyItemInserted(0) else notifyItemRemoved(0)
+        }
+
     override fun onBindViewHolder(holder: ViewHolder<B>, position: Int) = bind(holder.binding)
 
-    override fun getItemCount(): Int = 1
+    override fun getItemCount(): Int = if (isVisible) 1 else 0
 
     override fun getItemId(position: Int): Long = stableId
 }
@@ -139,15 +147,34 @@ fun connectAdapter(onClick: () -> Unit) = SingleItemAdapter(ItemSpotifyConnectBi
     row.connectButton.setOnClickListener { onClick() }
 }
 
-/** A title over cards that scroll sideways. The third card peeks in, which says that there is more. */
 fun shelfAdapter(
     title: String,
     items: List<SpotifyHomeItem>,
     onClick: (SpotifyHomeItem, View) -> Unit
-): RecyclerView.Adapter<*> {
-    val cards = SpotifyCardAdapter(R.layout.item_home_card, title, onClick)
-    cards.dataSet = items
-    return SingleItemAdapter(ItemHomeShelfBinding::inflate) { binding ->
+): RecyclerView.Adapter<*> = Shelf(title, onClick).also { it.show(items) }.adapter
+
+/**
+ * A title over cards that scroll sideways. The third card peeks in, which says that there is more.
+ * Without cards there is no title either.
+ */
+class Shelf(private val title: String, onClick: (SpotifyHomeItem, View) -> Unit) {
+
+    private val cards = SpotifyCardAdapter(R.layout.item_home_card, title, onClick)
+
+    /** [local] are the albums of the phone among the [items], by their uri. */
+    fun show(items: List<SpotifyHomeItem>, local: Map<String, Album> = emptyMap()) {
+        // What comes in before the first card is to be seen, unless the cards were scrolled.
+        val isAtStart = shelf?.canScrollHorizontally(if (shelf?.layoutDirection == View.LAYOUT_DIRECTION_RTL) 1 else -1) == false
+        cards.localAlbums = local
+        cards.dataSet = items
+        if (isAtStart) shelf?.scrollToPosition(0)
+        adapter.isVisible = items.isNotEmpty()
+    }
+
+    private var shelf: RecyclerView? = null
+
+    val adapter = SingleItemAdapter(ItemHomeShelfBinding::inflate) { binding ->
+        shelf = binding.shelf
         binding.title.text = title
         if (binding.shelf.layoutManager == null) {
             binding.shelf.layoutManager =

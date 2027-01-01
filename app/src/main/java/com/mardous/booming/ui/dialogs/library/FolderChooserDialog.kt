@@ -45,13 +45,16 @@ import java.io.IOException
 /**
  * @author Christians M. A. (mardous)
  */
-class FolderChooserDialog : DialogFragment(), SimpleItemAdapter.Callback<String> {
+open class FolderChooserDialog : DialogFragment(), SimpleItemAdapter.Callback<String> {
 
-    private var initialPath: String = getExternalStorageDirectory().absolutePath
+    protected var initialPath: String = getExternalStorageDirectory().absolutePath
     private var parentFolder: File? = null
     private var parentContents: Array<File>? = null
     private var canGoUp = false
     private var callback: FolderCallback? = null
+
+    protected open val positiveText = R.string.add_action
+    protected open val neutralText = 0
 
     private var _binding: DialogRecyclerViewBinding? = null
     private val binding get() = requireNotNull(_binding)
@@ -89,15 +92,25 @@ class FolderChooserDialog : DialogFragment(), SimpleItemAdapter.Callback<String>
         return MaterialAlertDialogBuilder(requireContext())
             .setTitle(getTitle(parentFolder))
             .setView(binding.root)
-            .setPositiveButton(R.string.add_action, null)
+            .setPositiveButton(positiveText, null)
+            .apply { if (neutralText != 0) setNeutralButton(neutralText, null) }
             .setNegativeButton(android.R.string.cancel, null)
             .create { dialog ->
                 dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
-                    callback?.onFolderSelection(this, parentFolder!!)
-                    dialog.dismiss()
+                    onFolderChosen(parentFolder!!)
+                }
+                dialog.getButton(DialogInterface.BUTTON_NEUTRAL)?.setOnClickListener {
+                    onNeutralClick(parentFolder!!)
                 }
             }
     }
+
+    protected open fun onFolderChosen(folder: File) {
+        callback?.onFolderSelection(this, folder)
+        dismiss()
+    }
+
+    protected open fun onNeutralClick(folder: File) = Unit
 
     private fun permissionErrorDialog(): AlertDialog =
         MaterialAlertDialogBuilder(requireContext())
@@ -160,7 +173,7 @@ class FolderChooserDialog : DialogFragment(), SimpleItemAdapter.Callback<String>
         }
         val results = mutableListOf<File>()
         parentFolder?.listFiles()?.let { files ->
-            files.forEach { file -> if (file.isDirectory) results.add(file) }
+            files.forEach { file -> if (file.isDirectory && !file.isHidden) results.add(file) }
             return results.sortedByName { it.name }.toTypedArray()
         }
         return null

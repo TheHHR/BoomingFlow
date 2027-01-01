@@ -1,5 +1,6 @@
 package com.mardous.booming.playback
 
+import com.mardous.booming.online.spotify.localSong
 import com.mardous.booming.online.data.spotify.SpotifySimpleAlbum
 import com.mardous.booming.online.data.spotify.SpotifySimpleArtist
 import com.mardous.booming.online.data.spotify.SpotifyTrack
@@ -11,6 +12,7 @@ import com.mardous.booming.data.model.Song
 import com.mardous.booming.data.model.UnindexedSong
 import com.mardous.booming.data.repository.Repository
 import com.mardous.booming.online.playback.isOnline
+import com.mardous.booming.online.spotify.toSong
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -54,8 +56,11 @@ data class SavedQueue(
     val index: Int = 0,
     val positionMs: Long = 0,
     val before: List<SpotifyTrack> = emptyList(),
-    val after: List<SpotifyTrack> = emptyList()
+    val after: List<SpotifyTrack> = emptyList(),
+    /** What the listener calls it. The [name] stays, as it is how the player knows its queue. */
+    val title: String? = null
 ) {
+    val shownName: String get() = title ?: name
     val isComplete: Boolean get() = before.isEmpty() && after.isEmpty()
 }
 
@@ -71,8 +76,9 @@ data class SavedQueues(
     /** Writes [queue] over the one of the same name, or puts it in front. */
     fun put(queue: SavedQueue): SavedQueues {
         val known = queues.any { it.name == queue.name }
+        val title = queue.title ?: queues.firstOrNull { it.name == queue.name }?.title
         return copy(
-            queues = if (known) queues.map { if (it.name == queue.name) queue else it }
+            queues = if (known) queues.map { if (it.name == queue.name) queue.copy(title = title) else it }
             else (listOf(queue) + queues).take(MAX_QUEUES)
         )
     }
@@ -94,6 +100,10 @@ data class SavedQueues(
                 .copy(songs = songs, index = index, positionMs = positionMs)
         )
     }
+
+    fun rename(name: String, title: String) = copy(
+        queues = queues.map { if (it.name == name) it.copy(title = title.trim().takeIf { new -> new.isNotEmpty() && new != name }) else it }
+    )
 
     fun remove(name: String) = copy(
         active = active.takeIf { it != name },
@@ -180,6 +190,11 @@ class RecentQueues(context: Context, private val repository: Repository) {
 
     fun remove(name: String) = change { it.remove(name) }
 
+    fun rename(name: String, title: String) = change { it.rename(name, title) }
+
+    /** Forgets all of them. What plays goes on, as a queue without a name. */
+    fun clear() = change { SavedQueues() }
+
     /** The songs of [queue] that still exist, and where in them it was left. */
     suspend fun songsOf(queue: SavedQueue): Pair<List<Song>, Int> = withContext(Dispatchers.IO) {
         queue.songs.forEach { song -> song.online()?.let { repository.registerOnlineSong(song.id, it) } }
@@ -189,6 +204,11 @@ class RecentQueues(context: Context, private val repository: Repository) {
         val gone = queue.songs.take(queue.index).count { it.id in missingIds }
         songs to (queue.index - gone).coerceIn(0, maxOf(songs.lastIndex, 0))
     }
+
+    /** All of [queue], with those that were not looked up yet. */
+    suspend fun allSongsOf(queue: SavedQueue): List<Song> =
+        queue.before.map { it.localSong() ?: it.toSong() } + songsOf(queue).first +
+            queue.after.map { it.localSong() ?: it.toSong() }
 
     /** The queue that was playing when the app was closed. */
     suspend fun lastActive(): SavedQueue? {

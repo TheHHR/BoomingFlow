@@ -1,5 +1,6 @@
 package com.mardous.booming.ui.screen.library.playlists
 
+import com.mardous.booming.ui.component.FoldItemAnimator
 import com.mardous.booming.extensions.notifyChanges
 import com.mardous.booming.ui.component.base.MediaEntryViewHolder
 import com.google.android.material.imageview.ShapeableImageView
@@ -127,7 +128,7 @@ class LibrarySectionAdapter(
         val collapsed = isCollapsed()
         val angle = if (collapsed) -90f else 0f
         holder.binding.arrow.animate().cancel()
-        if (animate) holder.binding.arrow.animate().rotation(angle) else holder.binding.arrow.rotation = angle
+        if (animate) holder.binding.arrow.animate().setDuration(FoldItemAnimator.DURATION).rotation(angle) else holder.binding.arrow.rotation = angle
         ViewCompat.setStateDescription(
             holder.itemView,
             holder.itemView.context.getString(if (collapsed) R.string.section_collapsed else R.string.section_expanded)

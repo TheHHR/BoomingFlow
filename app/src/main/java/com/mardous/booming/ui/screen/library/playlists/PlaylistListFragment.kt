@@ -17,6 +17,7 @@
 
 package com.mardous.booming.ui.screen.library.playlists
 
+import com.mardous.booming.ui.component.FoldItemAnimator
 import com.google.android.material.appbar.AppBarLayout
 import androidx.core.view.updateLayoutParams
 import com.mardous.booming.extensions.navigation.asCoverExtras
@@ -145,6 +146,7 @@ class PlaylistListFragment : AbsListOrGridFragment<RecyclerView.Adapter<*>>(),
         }
         libraryViewModel.getFileSystem().observe(viewLifecycleOwner) { refreshFolders() }
         updateReorderState()
+        recyclerView.itemAnimator = FoldItemAnimator()
         // In the bar, not in the list: that is made anew for a filter, and the chips could not move.
         val chips = ItemSpotifyChipsBinding.inflate(layoutInflater, appBar, true)
         chips.root.updateLayoutParams<AppBarLayout.LayoutParams> { scrollFlags = 0 }
@@ -212,7 +214,8 @@ class PlaylistListFragment : AbsListOrGridFragment<RecyclerView.Adapter<*>>(),
         finishSelection()
         val collapsed = Preferences.collapsedLibrarySections
         Preferences.collapsedLibrarySections = if (section in collapsed) collapsed - section else collapsed + section
-        refreshSections()
+        // Not with a scroll to the top, which would end the animation.
+        updateSections()
         updateReorderState()
     }
 
@@ -227,6 +230,8 @@ class PlaylistListFragment : AbsListOrGridFragment<RecyclerView.Adapter<*>>(),
         if (playlistAdapter?.isDragging == true) return
         finishSelection()
         sectionsViewModel.filter.value = LibraryFilter.of(name)
+        // Another list comes in as a whole, the way it does when the tab is opened.
+        recyclerView.itemAnimator = null
         refreshSections()
         refreshFolders()
         if (filter == LibraryFilter.Folders) folders.reload()
@@ -234,6 +239,8 @@ class PlaylistListFragment : AbsListOrGridFragment<RecyclerView.Adapter<*>>(),
         requireActivity().invalidateMenu()
         updateReorderState()
         recyclerView.scrollToPosition(0)
+        recyclerView.scheduleLayoutAnimation()
+        recyclerView.post { view?.let { recyclerView.itemAnimator = FoldItemAnimator() } }
     }
 
     private fun refreshSections() {

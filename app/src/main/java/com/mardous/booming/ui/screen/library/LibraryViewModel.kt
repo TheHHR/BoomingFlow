@@ -17,6 +17,8 @@
 
 package com.mardous.booming.ui.screen.library
 
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import android.animation.Animator
 import android.animation.AnimatorSet
 import android.animation.ValueAnimator
@@ -82,6 +84,9 @@ class LibraryViewModel(
         viewModelScope.launch(IO) {
             initializeBlacklist()
             deleteMissingContent()
+            // When the first screen is there, and before an artist is opened.
+            delay(2_000)
+            repository.prepareArtists()
         }
     }
 
@@ -235,6 +240,11 @@ class LibraryViewModel(
             }
             addAll(files.filterIsInstance<Song>())
         }
+    }
+
+    /** The songs of [folder]; of its own only in the flat view, where the folders in it stand beside it. */
+    suspend fun songsIn(folder: Folder): List<Song> = withContext(IO) {
+        repository.songsByFolder(folder.filePath, Preferences.hierarchyFolderView)
     }
 
     fun navigateToPath(

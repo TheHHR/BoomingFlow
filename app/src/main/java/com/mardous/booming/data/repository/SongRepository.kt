@@ -17,6 +17,13 @@
 
 package com.mardous.booming.data.repository
 
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.ConcurrentHashMap
+import com.mardous.booming.util.Remembered
+import com.mardous.booming.extensions.hasT
+import androidx.core.content.ContextCompat
+import android.database.ContentObserver
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ClipDescription
 import android.content.ContentResolver
@@ -60,7 +67,8 @@ interface SongRepository {
     suspend fun songsByMediaItems(mediaItems: List<MediaItem>, ignoreLibrarySettings: Boolean): Pair<List<Song>, List<MediaItem>>
     suspend fun songByMediaItem(mediaItem: MediaItem?, ignoreLibrarySettings: Boolean): Song
     fun songByFilePath(filePath: String, ignoreLibrarySettings: Boolean = false): Song
-    fun registerOnlineSong(key: String, song: UnindexedSong)
+    /** Keeps what is known of a streamed song. Those of the library are known already. */
+    fun registerOnlineSong(key: String, song: Song)
     suspend fun initializeBlacklist()
 }
 
@@ -70,10 +78,44 @@ class RealSongRepository(
     private val inclExclDao: InclExclDao
 ) : SongRepository {
 
-    private val nonIndexedFiles = java.util.concurrent.ConcurrentHashMap<String, UnindexedSong>()
+    private val changes = AtomicInteger()
 
-    override fun registerOnlineSong(key: String, song: UnindexedSong) {
-        nonIndexedFiles[key] = song
+    init {
+        context.contentResolver.registerContentObserver(
+            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, true,
+            object : ContentObserver(null) {
+                override fun onChange(selfChange: Boolean) {
+                    changes.incrementAndGet()
+                }
+            }
+        )
+    }
+
+    private val libraries = ConcurrentHashMap<String, Remembered<List<Song>>>()
+
+    /** Is another one as soon as [library] may have something else in it. */
+    fun libraryState(): Any = listOf(
+        // The observer hears of a change a moment after it, this knows at once.
+        if (hasR()) runCatching { MediaStore.getGeneration(context, MediaStore.VOLUME_EXTERNAL) }.getOrNull() else null,
+        // Before that there is nothing to read, and nothing tells when there is.
+        ContextCompat.checkSelfPermission(
+            context, if (hasT()) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
+        ),
+        changes.get(),
+        Preferences.minimumSongDuration,
+        if (Preferences.whitelistEnabled) inclExclDao.whitelistPaths().map { it.path } else null,
+        if (Preferences.blacklistEnabled) inclExclDao.blackListPaths().map { it.path } else null
+    )
+
+    /** All songs, which are only read again after something changed. */
+    fun library(sortOrder: String = MediaStore.Audio.Media.DEFAULT_SORT_ORDER): List<Song> =
+        libraries.getOrPut(sortOrder) { Remembered() }
+            .get(libraryState()) { songs(makeSongCursor(null, null, sortOrder)) }
+
+    private val nonIndexedFiles = ConcurrentHashMap<String, UnindexedSong>()
+
+    override fun registerOnlineSong(key: String, song: Song) {
+        if (song is UnindexedSong) nonIndexedFiles[key] = song
     }
 
     override fun song(songId: Long): Song {
@@ -85,7 +127,7 @@ class RealSongRepository(
     }
 
     override fun songs(): List<Song> {
-        val songs = songs(makeSongCursor(null, null))
+        val songs = library()
         return with(SongSortMode.AllSongs) { songs.sorted() }
     }
 

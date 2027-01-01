@@ -31,6 +31,8 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.google.android.material.color.DynamicColors
 import com.google.android.material.color.DynamicColorsOptions
 import com.mardous.booming.R
+import com.mardous.booming.core.PlayerAccentState
+import com.mardous.booming.core.model.theme.AccentSchemes
 import com.mardous.booming.core.model.theme.AppTheme
 import com.mardous.booming.extensions.hasQ
 import com.mardous.booming.extensions.resources.isColorLight
@@ -60,6 +62,9 @@ abstract class AbsThemeActivity : AppCompatActivity() {
         ViewGroupCompat.installCompatInsetsDispatch(window.decorView)
     }
 
+    /** Opened for a moment: it is in the colors of the song that plays then. Others paint each new song themselves. */
+    protected open val isShortLived = true
+
     private fun updateTheme() {
         val appTheme = AppTheme.createAppTheme()
         setTheme(appTheme.themeRes)
@@ -77,6 +82,12 @@ abstract class AbsThemeActivity : AppCompatActivity() {
             // so the black-theme overlay must be applied directly instead of
             // riding on the dynamic-colors callback. The overlay only
             // resolves under night/v31 resources; below that it no-ops.
+            val accent = PlayerAccentState.accentColor.value
+            if (isShortLived && accent != 0) {
+                DynamicColors.applyToActivityIfAvailable(
+                    this, DynamicColorsOptions.Builder().setContentBasedSource(AccentSchemes.seedOf(accent)).build()
+                )
+            }
             if (isNightModeActive()) {
                 appTheme.dynamicColorOverlay?.let { setTheme(it) }
             }

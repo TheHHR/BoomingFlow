@@ -1,5 +1,6 @@
 package com.mardous.booming.ui.screen.player
 
+import com.mardous.booming.online.spotify.localSongId
 import androidx.media3.common.util.Util
 import kotlinx.coroutines.ensureActive
 import com.mardous.booming.extensions.systemContrast
@@ -381,16 +382,20 @@ class PlayerViewModel(
                 val isAfter = later.isNotEmpty() && queue.size - current <= ONLINE_BATCH
                 val chunk = if (isAfter) later.take(ONLINE_BATCH) else earlier.takeLast(ONLINE_BATCH)
                 val items = withContext(IO) { chunk.resolveBatchForPlayback(ONLINE_BATCH) }
-                if (items.isEmpty() && failures < 3) {
-                    // More likely no connection than twenty songs that do not exist.
+                // More likely no connection than twenty songs that do not exist. Those on the phone play
+                // without it, and the others wait for it.
+                val isOffline = chunk.any { it.localSongId == null } && items.none { it.song.isOnline }
+                val waiting = if (isOffline) chunk.filter { it.localSongId == null } else emptyList()
+                if (items.isEmpty()) {
+                    if (!isOffline || failures == 3) return@launch
                     failures++
                     delay(10_000L * failures)
                     continue
                 }
-                if (items.isEmpty()) return@launch
-                failures = 0
+                if (!isOffline) failures = 0
                 listIds += items.map { it.song.data }
-                if (isAfter) later = later.drop(chunk.size) else earlier = earlier.dropLast(chunk.size)
+                if (isAfter) later = waiting + later.drop(chunk.size)
+                else earlier = earlier.dropLast(chunk.size) + waiting
                 addOnlineItems(controller, items, if (isAfter) null else 0)
                 if (!queueName.isNullOrEmpty()) recentQueues.saveRest(queueName, earlier, later)
                 // Until the queue shows them, it would seem that more are needed.
@@ -408,9 +413,13 @@ class PlayerViewModel(
     private fun continueFilling(name: String?, queue: List<Song>) {
         val saved = recentQueues.state.value.queues.firstOrNull { it.name == name } ?: return
         if (saved.isComplete) return
-        val ids = queue.filter { it.isOnline }.mapTo(LinkedHashSet()) { it.data }
-        if (ids == saved.songs.filter { it.uri != null }.mapTo(LinkedHashSet()) { it.id }) {
-            fillQueue(saved.name, ids, saved.before, saved.after)
+        val (online, local) = queue.partition { it.isOnline }
+        val (savedOnline, savedLocal) = saved.songs.partition { it.uri != null }
+        // Of the phone some may be gone since.
+        if (queue.isNotEmpty() && online.mapTo(HashSet()) { it.data } == savedOnline.mapTo(HashSet()) { it.id } &&
+            savedLocal.mapTo(HashSet()) { it.id }.containsAll(local.map { it.id.toString() })
+        ) {
+            fillQueue(saved.name, queue.mapTo(HashSet()) { it.data }, saved.before, saved.after)
         } else {
             recentQueues.saveRest(saved.name, emptyList(), emptyList())
         }

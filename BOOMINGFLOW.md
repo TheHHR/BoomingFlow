@@ -154,8 +154,15 @@ Key mechanics (all in `app/src/main/java/com/mardous/booming/`):
   - **Build & Release BoomingFlow APK** — triggers automatically on pushing a `v*` tag (and `workflow_dispatch`). Signs (`CN=BoomingFlow`) and publishes `BoomingFlow-<version>-github-arm64-v8a.apk` to the GitHub release with auto-generated notes.
 - **Release procedure:** bump `versionMajor/Minor/Patch` + matching `versionCode` → push → tag `v1.x.y` → push the tag → the release workflow builds and publishes the APK automatically → verify (`aapt2 dump badging` = expected id/version, `apksigner verify` = `CN=BoomingFlow`).
 
+### The phone first (1.1.141)
+- What is on the phone is never held back for the network. `RealSongRepository.library` keeps all songs in memory until something changes (`libraryState`), `RealArtistRepository` keeps the songs of every name, and search, artist and album pages publish what is local before they ask Spotify.
+- There is one artist page (`ArtistDetailFragment`) and one album page (`AlbumDetailFragment`), for both `nav_artist_detail`/`nav_album_detail` (opened from the phone) and `nav_spotify_artist`/`nav_spotify_album`. `LocalMatch` finds the songs and albums of the phone among those of Spotify; such a track has the id `local:<MediaStore id>` and plays from its file.
+- `values-v31` must not override `Base.Theme.Booming*`: without the colors, Android 12+ falls back to the purple of Material.
+- `LockScreenPlayer` opens the player over the lock screen with a full screen intent. Some phones (Xiaomi, Oppo, Vivo) have a setting of their own that can forbid it.
+
 ## Known limitations (v1)
 
+- Songs can only be moved to folders that Android allows for audio (Music, Podcasts, Audiobooks, Ringtones, Alarms, Notifications, Recordings, Download, Documents), and not to another storage (`SongMover`).
 - Queues with a name are kept, streamed songs included (`RecentQueues`, `files/recent_queues.json`, at most 20). A Spotify list is looked up on YouTube 20 songs at a time as the queue gets near them (`PlayerViewModel.fillQueue`); the songs that were not reached are saved with the queue, and looked up when it goes on.
 - ~~In-app cover for online tracks falls back to Deezer/placeholder~~ **Fixed in 1.0.5** — `AudioCoverFetcher` now delegates http(s) cover URIs (the YT thumbnail stored on `UnindexedSong.uri`) to Coil's network fetcher; downloaded tracks read embedded art via TagLib.
 - Spotify home parser keeps **playlist** items only (upstream `filterIsInstance<Playlist>()`); album/artist cards need `parseHomeItem` branches.

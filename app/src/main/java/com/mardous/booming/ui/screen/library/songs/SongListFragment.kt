@@ -17,6 +17,11 @@
 
 package com.mardous.booming.ui.screen.library.songs
 
+import androidx.core.view.isVisible
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.mardous.booming.databinding.DialogRenameBinding
+import com.mardous.booming.extensions.resources.showAccent
+import com.mardous.booming.ui.dialogs.playlists.AddToPlaylistDialog
 import com.google.android.material.appbar.AppBarLayout
 import androidx.core.view.updateLayoutParams
 import org.koin.android.ext.android.inject
@@ -77,13 +82,18 @@ class SongListFragment : AbsListOrGridFragment<SongAdapter>(), ISongCallback {
         chips.root.updateLayoutParams<AppBarLayout.LayoutParams> { scrollFlags = 0 }
         // The list of the view is new, and empty.
         shownSongs = null
-        fun showChips() = chips.show(
-            entries = listOf(SpotifyHomeChip(ALL_SONGS_QUEUE, getString(R.string.discover_chip_all))) +
-                recentQueues.state.value.queues.map { SpotifyHomeChip(it.name, it.name) },
-            chosen = { shownQueue },
-            onChoose = ::showQueue,
-            onLongPress = ::showQueueMenu
-        )
+        fun showChips() {
+            val queues = recentQueues.state.value.queues
+            // There is nothing to choose from when there is only "All".
+            chips.root.isVisible = queues.isNotEmpty()
+            chips.show(
+                entries = listOf(SpotifyHomeChip(ALL_SONGS_QUEUE, getString(R.string.discover_chip_all))) +
+                    queues.map { SpotifyHomeChip(it.name, it.shownName) },
+                chosen = { shownQueue },
+                onChoose = ::showQueue,
+                onLongPress = ::showQueueMenu
+            )
+        }
         collectPlayerAccent { showChips() }
         viewLifecycleOwner.launchAndRepeatWithViewLifecycle {
             recentQueues.state.map { it.queues }.distinctUntilChanged().collect { queues ->
@@ -128,14 +138,53 @@ class SongListFragment : AbsListOrGridFragment<SongAdapter>(), ISongCallback {
     }
 
     private fun showQueueMenu(chip: View, name: String) {
-        if (name == ALL_SONGS_QUEUE) return
+        val actions: List<Pair<Int, () -> Unit>> = if (name == ALL_SONGS_QUEUE) {
+            listOf(R.string.clear_queues to ::clearQueues)
+        } else {
+            listOf(
+                R.string.rename_queue to { renameQueue(name) },
+                R.string.action_add_to_playlist to { addQueueToPlaylist(name) },
+                R.string.remove_recent_queue to { recentQueues.remove(name) }
+            )
+        }
         PopupMenu(requireContext(), chip).apply {
-            menu.add(R.string.remove_recent_queue)
-            setOnMenuItemClickListener {
-                recentQueues.remove(name)
-                true
+            actions.forEach { (title, action) ->
+                menu.add(title).setOnMenuItemClickListener {
+                    action()
+                    true
+                }
             }
         }.show()
+    }
+
+    private fun clearQueues() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.clear_queues)
+            .setMessage(R.string.clear_queues_message)
+            .setPositiveButton(R.string.clear_queues) { _, _ -> recentQueues.clear() }
+            .setNegativeButton(android.R.string.cancel, null)
+            .showAccent()
+    }
+
+    private fun renameQueue(name: String) {
+        val queue = recentQueues.state.value.queues.firstOrNull { it.name == name } ?: return
+        val input = DialogRenameBinding.inflate(layoutInflater)
+        input.name.setText(queue.shownName)
+        input.name.setSelection(queue.shownName.length)
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.rename_queue)
+            .setView(input.root)
+            .setPositiveButton(android.R.string.ok) { _, _ -> recentQueues.rename(name, input.name.text.toString()) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .showAccent()
+    }
+
+    private fun addQueueToPlaylist(name: String) {
+        val queue = recentQueues.state.value.queues.firstOrNull { it.name == name } ?: return
+        viewLifecycleOwner.lifecycleScope.launch {
+            val songs = recentQueues.allSongsOf(queue)
+            if (songs.isNotEmpty()) AddToPlaylistDialog.create(songs).show(childFragmentManager, "ADD_PLAYLIST")
+        }
     }
 
     override fun onShuffleClicked() {

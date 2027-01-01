@@ -17,6 +17,7 @@
 
 package com.mardous.booming
 
+import com.mardous.booming.online.data.spotify.SpotifyAlbum
 import com.mardous.booming.playback.RecentQueues
 import androidx.preference.PreferenceManager
 import androidx.room.Room
@@ -318,20 +319,13 @@ private val viewModule = module {
         )
     }
 
-    viewModel { (albumId: Long) ->
-        AlbumDetailViewModel(
-            application = androidApplication(),
-            repository = get(),
-            albumId = albumId
-        )
+    viewModel { (localId: Long, album: SpotifyAlbum?) ->
+        AlbumDetailViewModel(repository = get(), localId = localId, given = album)
     }
 
-    viewModel { (artistId: Long, artistName: String?) ->
+    viewModel { (artistId: Long, artistName: String?, spotifyId: String?) ->
         ArtistDetailViewModel(
-            application = androidApplication(),
-            repository = get(),
-            artistId = artistId,
-            artistName = artistName
+            repository = get(), artistId = artistId, artistName = artistName, spotifyId = spotifyId
         )
     }
 
@@ -394,14 +388,6 @@ private val viewModule = module {
 
     viewModel {
         com.mardous.booming.ui.screen.discover.SpotifyPlaylistViewModel(application = androidApplication())
-    }
-
-    viewModel {
-        com.mardous.booming.ui.screen.discover.SpotifyArtistViewModel()
-    }
-
-    viewModel {
-        com.mardous.booming.ui.screen.discover.SpotifyAlbumViewModel(application = androidApplication())
     }
 
     viewModel {

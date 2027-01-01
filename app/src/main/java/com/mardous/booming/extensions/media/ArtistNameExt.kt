@@ -8,6 +8,7 @@ import com.mardous.booming.extensions.utilities.collapseSpaces
 import com.mardous.booming.extensions.utilities.deserialize
 import com.mardous.booming.util.Preferences
 import org.koin.core.context.GlobalContext
+import java.util.concurrent.ConcurrentHashMap
 import java.util.regex.Pattern
 
 /**
@@ -27,14 +28,31 @@ import java.util.regex.Pattern
 private var cachedPattern: Pair<String, Pattern>? = null
 private var cachedExceptions: Pair<String, List<String>>? = null
 
+/** The settings that decide how a name is split. */
+fun artistNamesState(): Any = listOf(
+    Preferences.artistSeparatorsRaw, Preferences.artistSeparatorExceptionsRaw, Preferences.artistAliases
+)
+
+/** Names that were split already: every list and page of artists goes through those of the whole library. */
+private class KnownNames(val state: Any) {
+    val split = ConcurrentHashMap<String, List<String>>()
+    val canonical = ConcurrentHashMap<String, List<String>>()
+}
+
+@Volatile
+private var knownNames: KnownNames? = null
+
+private fun knownNames(): KnownNames {
+    val state = artistNamesState()
+    return knownNames?.takeIf { it.state == state } ?: KnownNames(state).also { knownNames = it }
+}
+
 /**
  * Pattern that matches a single separator occurrence (used with find() to
  * cut the name at every separator, left to right).
  */
 private fun currentSeparatorPattern(): Pattern {
-    val tokenKey = Preferences.artistSeparatorsRaw
-        .deserialize(Preferences.defaultArtistSeparators)
-        .joinToString("\u0000")
+    val tokenKey = Preferences.artistSeparatorsRaw.orEmpty()
     cachedPattern?.let { (key, pattern) ->
         if (key == tokenKey) return pattern
     }
@@ -69,7 +87,7 @@ private fun currentSeparatorPattern(): Pattern {
 private fun currentExceptions(): List<String> {
     val raw = Preferences.artistSeparatorExceptionsRaw
     cachedExceptions?.let { (key, list) ->
-        if (key == raw) return list
+        if (key == raw.orEmpty()) return list
     }
     val list = raw.deserialize(emptyList<String>()).map { it.trim() }.filter { it.isNotEmpty() }
     cachedExceptions = (raw ?: "") to list
@@ -82,7 +100,9 @@ private fun currentExceptions(): List<String> {
  * Artist separators) are masked before splitting and restored afterward,
  * so e.g. "JAY-Z" stays whole when "-" is a separator.
  */
-fun String.splitArtistName(): List<String> {
+fun String.splitArtistName(): List<String> = knownNames().split.getOrPut(this) { splitName() }
+
+private fun String.splitName(): List<String> {
     val exceptions = currentExceptions()
     var masked = this
     val placeholders = mutableListOf<Pair<String, String>>()
@@ -147,7 +167,9 @@ fun String.resolveArtistAlias(): String =
  * artists are NOT filtered here - callers keep their existing ignore
  * checks on the resolved name.
  */
-fun String.splitCanonicalArtistNames(): List<String> {
+fun String.splitCanonicalArtistNames(): List<String> = knownNames().canonical.getOrPut(this) { splitCanonicalNames() }
+
+private fun String.splitCanonicalNames(): List<String> {
     val parts = splitArtistName()
     // No merges defined: identical to the pre-merge split, zero extra
     // cost on the artists list.

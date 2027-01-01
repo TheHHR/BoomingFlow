@@ -67,6 +67,9 @@ open class SongAdapter(
     /** What the queue is called that is made of these songs. */
     var queueName: String? = null
 
+    /** What can be done with the songs that are selected. */
+    var selectionMenuRes: Int by this::menuRes
+
     /** Plays the song at a position in place of the usual click, for a list that is a queue itself. */
     var onSongClick: ((Int) -> Unit)? = null
 

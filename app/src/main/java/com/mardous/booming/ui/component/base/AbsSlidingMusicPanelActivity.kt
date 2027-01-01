@@ -127,6 +127,8 @@ import org.koin.androidx.viewmodel.ext.android.viewModel
 abstract class AbsSlidingMusicPanelActivity : AbsBaseActivity(),
     MediaController.Listener, SharedPreferences.OnSharedPreferenceChangeListener {
 
+    override val isShortLived = false
+
     protected lateinit var binding: SlidingMusicPanelLayoutBinding
 
     protected val mediaControllerOwner by lazy { MediaControllerOwner(this, this) }

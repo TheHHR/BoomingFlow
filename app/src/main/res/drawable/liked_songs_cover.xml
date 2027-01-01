@@ -1,4 +1,4 @@
-<!-- The cover of the liked songs, as Spotify draws it. -->
+<!-- The cover of the liked songs. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="300dp"
@@ -13,8 +13,8 @@
                 android:startY="0"
                 android:endX="960"
                 android:endY="960">
-                <item android:offset="0" android:color="#4A0DF5"/>
-                <item android:offset="0.5" android:color="#8B83E6"/>
+                <item android:offset="0" android:color="#0B57D0"/>
+                <item android:offset="0.5" android:color="#4FA3E0"/>
                 <item android:offset="1" android:color="#C3EFDA"/>
             </gradient>
         </aapt:attr>

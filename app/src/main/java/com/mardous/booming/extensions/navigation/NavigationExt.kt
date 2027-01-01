@@ -17,6 +17,11 @@
 
 package com.mardous.booming.extensions.navigation
 
+import com.mardous.booming.ui.screen.library.artists.ArtistDetailFragment
+import com.mardous.booming.ui.screen.library.albums.AlbumDetailFragment
+import com.mardous.booming.online.data.spotify.SpotifyArtist
+import com.mardous.booming.online.data.spotify.SpotifyAlbum
+import androidx.core.os.bundleOf
 import com.mardous.booming.coil.sendCover
 import com.mardous.booming.ui.screen.discover.SpotifyPlaylistFragment
 import android.view.View
@@ -114,6 +119,22 @@ fun artistDetailArgs(artistId: Long, artistName: String? = null) =
     ArtistDetailFragmentArgs.Builder(artistId, artistName)
         .build()
         .toBundle()
+
+fun spotifyArtistArgs(artist: SpotifyArtist) = bundleOf(
+    ArtistDetailFragment.ARG_SPOTIFY_ID to artist.id,
+    ArtistDetailFragment.ARG_NAME to artist.name,
+    ArtistDetailFragment.ARG_IMAGE_URL to artist.imageUrl
+)
+
+/** [localId] is that of the album on the phone, if it is there as well. */
+fun spotifyAlbumArgs(album: SpotifyAlbum, localId: Long? = null) = bundleOf(
+    AlbumDetailFragment.ARG_LOCAL_ID to (localId ?: -1L),
+    AlbumDetailFragment.ARG_SPOTIFY_ID to album.id,
+    AlbumDetailFragment.ARG_NAME to album.name,
+    AlbumDetailFragment.ARG_ARTIST_NAME to album.artistName,
+    AlbumDetailFragment.ARG_YEAR to album.year?.toString(),
+    AlbumDetailFragment.ARG_IMAGE_URL to album.imageUrl
+)
 
 fun searchArgs(filter: SearchFilter? = null, query: String? = null) =
     SearchFragmentArgs.Builder(query, filter)

@@ -25,14 +25,16 @@ import com.mardous.booming.data.model.Album
 import com.mardous.booming.data.model.Artist
 import com.mardous.booming.data.model.Song
 import com.mardous.booming.util.Preferences
+import com.mardous.booming.util.Remembered
 
 interface AlbumRepository {
     fun album(albumId: Long): Album
     fun albums(): List<Album>
-    fun similarAlbums(album: Album): List<Album>
 }
 
 class RealAlbumRepository(private val songRepository: RealSongRepository) : AlbumRepository {
+
+    private val allAlbums = Remembered<List<Album>>()
 
     override fun album(albumId: Long): Album {
         val cursor = songRepository.makeSongCursor(
@@ -47,32 +49,11 @@ class RealAlbumRepository(private val songRepository: RealSongRepository) : Albu
     }
 
     override fun albums(): List<Album> {
-        val songs = songRepository.songs(
-            songRepository.makeSongCursor(null, null, DEFAULT_SORT_ORDER)
-        )
         val minSongCount = Preferences.minimumSongCountForAlbum
-        return splitIntoAlbums(songs).filter {
-            it.songCount >= minSongCount && !Preferences.isIgnoredAlbum(it)
+        val grouped = allAlbums.get(songRepository.libraryState()) {
+            splitIntoAlbums(songRepository.library(DEFAULT_SORT_ORDER), sorted = false)
         }
-    }
-
-    override fun similarAlbums(album: Album): List<Album> {
-        val songCursor = if (!album.albumArtistName.isNullOrEmpty()) {
-            songRepository.makeSongCursor(
-                "${AudioColumns.ALBUM_ARTIST} = ? AND ${AudioColumns.ALBUM_ID} != ?",
-                arrayOf(album.albumArtistName, album.id.toString()),
-                DEFAULT_SORT_ORDER
-            )
-        } else {
-            songRepository.makeSongCursor(
-                "${AudioColumns.ARTIST_ID} = ? AND ${AudioColumns.ALBUM_ID} != ?",
-                arrayOf(album.artistId.toString(), album.id.toString()),
-                DEFAULT_SORT_ORDER
-            )
-        }
-        val minSongCount = Preferences.minimumSongCountForAlbum
-        val songs = songRepository.songs(songCursor)
-        return splitIntoAlbums(songs, sortMode = AlbumSortMode.SimilarAlbums).filter {
+        return with(AlbumSortMode.AllAlbums) { grouped.sorted() }.filter {
             it.songCount >= minSongCount && !Preferences.isIgnoredAlbum(it)
         }
     }

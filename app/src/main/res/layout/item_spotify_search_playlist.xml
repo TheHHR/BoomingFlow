@@ -9,7 +9,7 @@
     android:orientation="horizontal"
     android:paddingStart="16dp"
     android:paddingEnd="8dp"
-    android:minHeight="56dp">
+    android:minHeight="64dp">
 
     <com.google.android.material.imageview.ShapeableImageView
         android:id="@+id/image"
@@ -33,7 +33,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textAppearance="?textAppearanceBody1"
+            android:textAppearance="?textAppearanceTitleMedium"
             android:textColor="?android:attr/textColorPrimary"
             tools:text="Playlist name"/>
 
@@ -43,17 +43,14 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textAppearance="?textAppearanceCaption"
+            android:textAppearance="?textAppearanceBodyMedium"
             android:textColor="?android:attr/textColorSecondary"
             tools:text="Spotify Playlist • by owner"/>
 
     </LinearLayout>
 
-    <ImageButton
+    <com.google.android.material.button.MaterialButton
         android:id="@+id/menu"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:background="?attr/selectableItemBackgroundBorderless"
-        android:src="@drawable/ic_more_vert_24dp"/>
+        style="@style/MenuButtonStyle"/>
 
 </LinearLayout>

@@ -17,6 +17,7 @@
 
 package com.mardous.booming.ui.adapters
 
+import com.mardous.booming.extensions.notifyChanges
 import android.annotation.SuppressLint
 import android.os.Handler
 import android.os.Looper
@@ -62,8 +63,8 @@ class PlaylistAdapter(
     private val onDragSessionChanged: ((Boolean) -> Unit)? = null
 ) : AbsMultiSelectAdapter<PlaylistAdapter.ViewHolder, PlaylistWithSongs>(activity, R.menu.menu_playlists_selection) {
 
-    var dataSet by Delegates.observable(dataSet) { _: KProperty<*>, _: List<Any>, _: List<Any> ->
-        notifyDataSetChanged()
+    var dataSet by Delegates.observable(dataSet) { _: KProperty<*>, old: List<PlaylistWithSongs>, new: List<PlaylistWithSongs> ->
+        notifyChanges(old, new) { it.playlistEntity.playListId }
     }
 
     var canReorder = false

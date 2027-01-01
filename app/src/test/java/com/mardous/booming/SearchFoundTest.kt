@@ -46,8 +46,15 @@ class SearchFoundTest {
         val local = mapOf(FilterMode.Songs to listOf(track("1", "Blinding Lights", "The Weeknd")))
         assertNull(SearchFound.sureOf("the weeknd", local))
         assertEquals(local.values.single().single(), SearchFound.sureOf("blinding", local))
-        val late = SearchFound("the weeknd", null, local, SpotifySearchResults(artists = listOf(weeknd)), isComplete = true)
-        assertEquals(weeknd, late.rows[1])
+    }
+
+    @Test
+    fun `what comes late from Spotify moves nothing of the phone`() {
+        val local = mapOf(FilterMode.Songs to (1..7).map { track("l$it", "Here $it", "The Weeknd") })
+        val early = SearchFound("the weeknd", null, local)
+        val late = early.copy(spotify = SpotifySearchResults(tracks = songs, artists = listOf(weeknd)), isComplete = true)
+        assertEquals(early.rows, late.rows.take(early.rows.size))
+        assertEquals(songs.take(5), late.rows.drop(early.rows.size).take(5))
     }
 
     @Test
@@ -60,7 +67,7 @@ class SearchFoundTest {
     fun `what is on the phone is not shown again from Spotify`() {
         val here = track("local", "Talagh", "Googoosh")
         val there = track("remote", "talagh", "Googoosh, Hassan")
-        assertEquals(listOf(here), SearchFound.merged(listOf(here), listOf(there)))
+        assertEquals(emptyList<Any>(), SearchFound.notHere(listOf(here), listOf(there)))
     }
 
     @Test
