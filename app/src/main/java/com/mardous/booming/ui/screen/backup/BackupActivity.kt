@@ -105,7 +105,7 @@ import com.mardous.booming.ui.component.compose.EmptyViewDefaults
 import com.mardous.booming.ui.component.compose.ObserveAsEvent
 import com.mardous.booming.ui.component.compose.menu.MenuItem
 import com.mardous.booming.ui.component.compose.menu.TopAppBarMenu
-import com.mardous.booming.ui.theme.BoomingMusicTheme
+import com.mardous.booming.ui.theme.BoomingFlowTheme
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import org.koin.compose.viewmodel.koinActivityViewModel
 
@@ -125,7 +125,7 @@ class BackupActivity : AbsThemeActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            BoomingMusicTheme {
+            BoomingFlowTheme {
                 BackupScreen(onBack = { finish() })
             }
         }

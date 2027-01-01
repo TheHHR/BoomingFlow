@@ -68,7 +68,7 @@ import com.mardous.booming.extensions.withArgs
 import com.mardous.booming.ui.component.compose.BottomSheetDialogSurface
 import com.mardous.booming.ui.component.compose.TipView
 import com.mardous.booming.ui.screen.library.LibraryViewModel
-import com.mardous.booming.ui.theme.BoomingMusicTheme
+import com.mardous.booming.ui.theme.BoomingFlowTheme
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 class ScrobblingServiceLoginFragment : BottomSheetDialogFragment() {
@@ -94,7 +94,7 @@ class ScrobblingServiceLoginFragment : BottomSheetDialogFragment() {
                 ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
             )
             setContent {
-                BoomingMusicTheme {
+                BoomingFlowTheme {
                     LoginScreen(service, viewModel)
                 }
             }

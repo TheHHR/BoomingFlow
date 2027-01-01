@@ -97,7 +97,7 @@ import com.mardous.booming.ui.component.compose.BottomSheetDialogSurface
 import com.mardous.booming.ui.component.compose.EmptyView
 import com.mardous.booming.ui.component.compose.MediaImage
 import com.mardous.booming.ui.screen.library.LibraryViewModel
-import com.mardous.booming.ui.theme.BoomingMusicTheme
+import com.mardous.booming.ui.theme.BoomingFlowTheme
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 sealed class AddToPlaylistUiState(open val isLoading: Boolean) {
@@ -134,7 +134,7 @@ class AddToPlaylistDialog : BottomSheetDialogFragment() {
                 ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
             )
             setContent {
-                BoomingMusicTheme {
+                BoomingFlowTheme {
                     AddToPlaylistScreen(
                         songs = songs,
                         onCreatePlaylistClick = {

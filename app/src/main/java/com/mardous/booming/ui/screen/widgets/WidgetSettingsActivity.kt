@@ -42,7 +42,7 @@ import com.mardous.booming.core.appwidgets.widgetsByReceiver
 import com.mardous.booming.ui.component.base.AbsThemeActivity
 import com.mardous.booming.ui.component.compose.CollapsibleAppBarScaffold
 import com.mardous.booming.ui.component.compose.DialogListItemWithRadio
-import com.mardous.booming.ui.theme.BoomingMusicTheme
+import com.mardous.booming.ui.theme.BoomingFlowTheme
 import com.mardous.booming.util.Preferences
 import kotlinx.coroutines.launch
 
@@ -68,7 +68,7 @@ class WidgetSettingsActivity : AbsThemeActivity() {
         val stored = WidgetConfigStore.read(this, appWidgetId, widget.settings)
 
         setContent {
-            BoomingMusicTheme {
+            BoomingFlowTheme {
                 CollapsibleAppBarScaffold(
                     title = info.loadLabel(packageManager),
                     headerMode = Preferences.appBarMode,

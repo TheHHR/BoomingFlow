@@ -208,7 +208,7 @@
     <string name="label_channels">تورگه یل</string>
     <string name="label_variable_bitrate">VBR</string>
     <string name="playlist_description_hint">توزیهات نومگه پشک (اختیاری)</string>
-    <string name="permission_read_images_summary">ای موجوز سی Booming Music لازوم هڌ تا فایلا هونری آلبوم ن من دوبلگه یل آرنگ ایسا بجۊره. ٱر نؽخۊین ای ویژیی ن و کار بوورین، ترین ای موجوز ن نڌین.</string>
+    <string name="permission_read_images_summary">ای موجوز سی BoomingFlow لازوم هڌ تا فایلا هونری آلبوم ن من دوبلگه یل آرنگ ایسا بجۊره. ٱر نؽخۊین ای ویژیی ن و کار بوورین، ترین ای موجوز ن نڌین.</string>
     <string name="permission_read_images_denied">سی خوندن شؽواتا ز دسگا وا موجوز ن بڌین.</string>
     <string name="select_storage_title">جاگه زفت کردنی ن پسند کۊنین</string>
     <string name="playing_queue_label">هونی سف ن پشک اکونه</string>
@@ -325,7 +325,7 @@
     <string name="profiles_exported_successfully">پوروفایلا وا مووفقیت و در کشیڌه وابین.</string>
     <string name="import_profiles">و من ٱووردن پوروفایلا</string>
     <string name="select_profiles_to_import">پوروفایلا ن سی و من ٱووردن پسند کۊنین:</string>
-    <string name="select_a_file_containing_booming_eq_profiles">ی فایل ک Booming Music EQ Profiles ن داشته بۊ پسند کۊنین.</string>
+    <string name="select_a_file_containing_booming_eq_profiles">ی فایل ک BoomingFlow EQ Profiles ن داشته بۊ پسند کۊنین.</string>
     <string name="imported_x_profiles">پوروفایلا %d و من ٱوورده وابین.</string>
     <string name="no_profile_imported">هیچ پوروفایلی و من نووڌه.</string>
     <string name="import_autoeq_profile">پوروفایل AutoEq ن و من بیارین</string>
@@ -382,10 +382,10 @@
     <string name="app_widget_library">کتاوهووه</string>
     <string name="app_widget_library_desc">شبکه‌ای ز جلدا ز نومگهی ک پسند اکۊنین</string>
     <string name="app_widget_nothing_playing">هیچی پشک نؽبۊ</string>
-    <string name="app_widget_tap_to_play">سی گۊشیڌن Booming Music زربه بزنین</string>
+    <string name="app_widget_tap_to_play">سی گۊشیڌن BoomingFlow زربه بزنین</string>
     <string name="permissions_subtitle">سی بؽڌرین تجروبه پشک، و فایلا آرنگ وو دسگایل نهنگ خوتووݩ دسرسی بڌین.</string>
     <string name="initial_configuration_title">سامووݩ ٱولیه</string>
-    <string name="initial_configuration_subtitle">پؽش ز شۊرۊع، Booming Music ن باو دل خوتووݩ سفارشی کۊنین.</string>
+    <string name="initial_configuration_subtitle">پؽش ز شۊرۊع، BoomingFlow ن باو دل خوتووݩ سفارشی کۊنین.</string>
     <string name="initial_configuration_note">هی ترین ای سامووا ن دینداتر هم آلشت کۊنین.</string>
     <string name="restore_from_backup">وورگندن ز نوسخه لادرار</string>
     <string name="reorder_action">ترتیب دووارته</string>
@@ -460,7 +460,7 @@
     <string name="licenses">لایسنس</string>
     <string name="legal">قانۊوی</string>
     <string name="translators_title">ولرنی کارووݩ</string>
-    <string name="translators_summary">ممنووݩ دار هونووی هڌیم ک Booming Music ن و زووا موختلف من دسرس انن.</string>
+    <string name="translators_summary">ممنووݩ دار هونووی هڌیم ک BoomingFlow ن و زووا موختلف من دسرس انن.</string>
     <string name="enable_equalizer">EQ ن فعال کۊنین</string>
     <string name="autoeq_profile_x_deleted">پوروفایل AutoEq \" %s\" پاک وابی.</string>
     <string name="loudness_enhancer">تقویت کوننده</string>

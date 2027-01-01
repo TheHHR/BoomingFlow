@@ -23,7 +23,7 @@ import com.mardous.booming.ui.screen.lyrics.CoverLyricsScreen
 import com.mardous.booming.ui.screen.lyrics.LyricsEditorFragmentArgs
 import com.mardous.booming.ui.screen.lyrics.LyricsViewModel
 import com.mardous.booming.ui.screen.player.PlayerViewModel
-import com.mardous.booming.ui.theme.BoomingMusicTheme
+import com.mardous.booming.ui.theme.BoomingFlowTheme
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 class CoverLyricsFragment : Fragment() {
@@ -63,7 +63,7 @@ class CoverLyricsFragment : Fragment() {
             }
             setContent {
                 // Hidden lyrics would follow every song too, right while the cover is moving.
-                if (isSeen) BoomingMusicTheme {
+                if (isSeen) BoomingFlowTheme {
                     CompositionLocalProvider(LocalLyricsLineBounds provides lineBounds) {
                     CoverLyricsScreen(
                         lyricsViewModel = lyricsViewModel,

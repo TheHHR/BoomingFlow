@@ -136,7 +136,7 @@ private inline fun Int.toColor(): Color = Color(this)
 /**
  * Non-Compose derivation of the follow-player-color scheme roles the
  * player needs (primary + secondary container). Same family selection
- * as [BoomingMusicTheme]: TonalSpot when the accent is colorful,
+ * as [BoomingFlowTheme]: TonalSpot when the accent is colorful,
  * Neutral otherwise.
  */
 @Stable

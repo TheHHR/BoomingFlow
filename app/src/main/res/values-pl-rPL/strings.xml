@@ -108,7 +108,7 @@
     <string name="permission_bluetooth_title">Urządzenia w pobliżu (opcjonalne)</string>
     <string name="permission_bluetooth_description">Dostęp do pobliskich urządzeń jest wymagany do wykrywania urządzeń Bluetooth</string>
     <string name="permission_read_images_title">Dostęp do zdjęć (opcjonalny)</string>
-    <string name="permission_read_images_summary">Pozwala aplikacji Booming Music znajdować okładki albumów w folderach z muzyką. Nie jest wymagane, jeśli nie zależy ci na tej funkcji.</string>
+    <string name="permission_read_images_summary">Pozwala aplikacji BoomingFlow znajdować okładki albumów w folderach z muzyką. Nie jest wymagane, jeśli nie zależy ci na tej funkcji.</string>
     <string name="permission_read_images_denied">Wymagane jest uprawnienie do odczytu obrazów z urządzenia.</string>
     <string name="permissions_denied">Nie przyznano uprawnień</string>
     <string name="permissions_needed">Wymagane uprawnienia</string>
@@ -357,7 +357,7 @@
     <string name="profiles_exported_successfully">Wyeksportowano profile</string>
     <string name="import_profiles">Importuj profile</string>
     <string name="select_profiles_to_import">Wybierz profile do importu:</string>
-    <string name="select_a_file_containing_booming_eq_profiles">Wybierz plik zawierający profile EQ Booming Music.</string>
+    <string name="select_a_file_containing_booming_eq_profiles">Wybierz plik zawierający profile EQ BoomingFlow.</string>
     <string name="imported_x_profiles">Zaimportowano %d profili.</string>
     <string name="no_profile_imported">Nie zaimportowano profilu.</string>
     <string name="import_autoeq_profile">Importuj profil AutoEq</string>
@@ -417,7 +417,7 @@
     <string name="synced_lyrics">Zsynchronizowany</string>
     <string name="embedded_lyrics">Osadzone w pliku</string>
     <string name="downloaded_lyrics">Pobrano</string>
-    <string name="cannot_download_lyrics">Booming Music nie udało się znaleźć tekstu dla tego utworu. Czy chcesz wyszukać ręcznie?</string>
+    <string name="cannot_download_lyrics">BoomingFlow nie udało się znaleźć tekstu dla tego utworu. Czy chcesz wyszukać ręcznie?</string>
     <string name="search_lyrics">Szukaj tekstu utworu</string>
     <string name="choose_lyrics">Wybierz typ tekstu utworu</string>
     <string name="download_lyrics">Pobierz tekst</string>
@@ -449,16 +449,16 @@
     <!-- About page -->
     <string name="licenses">Licencje</string>
     <string name="translators_title">Tłumacze</string>
-    <string name="translators_summary">Podziękowania dla tych, którzy umożliwiają korzystanie z Booming Music w wielu językach.</string>
+    <string name="translators_summary">Podziękowania dla tych, którzy umożliwiają korzystanie z BoomingFlow w wielu językach.</string>
     <string name="support_development">Wesprzyj rozwój</string>
     <string name="share_app">Udostępnij aplikację</string>
     <string name="share_app_summary">Możesz pomóc w rozwoju tej aplikacji, jeśli podzielisz się nią ze znajomymi.</string>
     <string name="send_invitation_message">Wyślij wiadomość z zaproszeniem</string>
-    <string name="invitation_message_content">Cześć. Sprawdź Booming Music! Najlepsza aplikacja do słuchania lokalnej muzyki na Androida. Możesz ją pobrać tutaj: %s</string>
+    <string name="invitation_message_content">Cześć. Sprawdź BoomingFlow! Najlepsza aplikacja do słuchania lokalnej muzyki na Androida. Możesz ją pobrać tutaj: %s</string>
     <!-- Bug report -->
     <!-- SAF -->
     <string name="saf_access_required_title">Wymagany dostęp do pamięci</string>
-    <string name="saf_access_required_message">Booming Music potrzebuje uprawnień, by mieć dostęp do plików. Proszę wybrać główny folder z Twoją muzyką.</string>
+    <string name="saf_access_required_message">BoomingFlow potrzebuje uprawnień, by mieć dostęp do plików. Proszę wybrać główny folder z Twoją muzyką.</string>
     <string name="saf_show_files_button">Pokaż pliki</string>
     <string name="saf_error_uri">Nie można uzyskać URI SAF</string>
     <string name="saf_delete_failed">Nie udało się usunąć pliku: %s</string>
@@ -477,7 +477,7 @@
     <string name="advanced_summary">Język aplikacji i inne ustawienia dla zaawansowanych użytkowników.</string>
     <string name="update_title">Aktualizacje</string>
     <string name="about_title">O programie</string>
-    <string name="about_summary">Booming Music %s, naciśnij, aby dowiedzieć się więcej.</string>
+    <string name="about_summary">BoomingFlow %s, naciśnij, aby dowiedzieć się więcej.</string>
     <!-- Preference headers -->
     <string name="library_header">Biblioteka</string>
     <string name="album_cover_header">Okładka</string>
@@ -752,7 +752,7 @@
     <string name="file_lyrics">Plik</string>
     <string name="lrc_file_lyrics">LRC</string>
     <string name="undo_changes">Cofnij zmiany</string>
-    <string name="cannot_edit_lyrics_file">Nie możesz edytować pliku bezpośrednio z poziomu Booming Music.</string>
+    <string name="cannot_edit_lyrics_file">Nie możesz edytować pliku bezpośrednio z poziomu BoomingFlow.</string>
     <string name="lyrics_by_x">Tekst %s</string>
     <string name="sign_in_to_x_title">Zaloguj się do %s</string>
     <string name="connected_account_label">Połączone konto:</string>
@@ -803,7 +803,7 @@
     <string name="app_widget_library">Biblioteka</string>
     <string name="app_widget_library_desc">Siatka okładek z wybranej listy</string>
     <string name="app_widget_nothing_playing">Brak odtwarzania</string>
-    <string name="app_widget_tap_to_play">Naciśnij, aby otworzyć Booming Music</string>
+    <string name="app_widget_tap_to_play">Naciśnij, aby otworzyć BoomingFlow</string>
     <string name="action_auto_fill_from_musicbrainz">Automatyczne uzupełnianie z MusicBrainz</string>
     <string name="searching">Wyszukiwanie…</string>
     <string name="musicbrainz_search_message">Wyszukuj metadane utworów w MusicBrainz na podstawie tytułu i wykonawcy.</string>
@@ -870,7 +870,7 @@
     <string name="auto_theme_name">Auto</string>
     <string name="permissions_subtitle">Przyznaj dostęp do Muzyki i dźwięku oraz Urządzeń w pobliżu, aby poprawić komfort odtwarzania.</string>
     <string name="initial_configuration_title">Konfiguracja początkowa</string>
-    <string name="initial_configuration_subtitle">Zanim zaczniemy, dostosuj Booming Music do swoich preferencji.</string>
+    <string name="initial_configuration_subtitle">Zanim zaczniemy, dostosuj BoomingFlow do swoich preferencji.</string>
     <string name="initial_configuration_note">Wszystkie te ustawienia możesz zmienić później.</string>
     <string name="restore_from_backup">Przywróć z kopii zapasowej</string>
     <string name="network_features_summary">Włącza scrobblowanie oraz pobieranie okładek albumów i tekstów utworów.</string>
@@ -900,8 +900,8 @@
     <string name="backup_content_artist_images">Obrazy wykonawców</string>
     <string name="backup_app_version">Stworzono w</string>
     <string name="backup_warning_legacy_format">Ten format kopii zapasowej jest przestarzały. Możesz go jeszcze przywrócić, ale w przyszłości ta opcja może zostać usunięta.</string>
-    <string name="backup_warning_ver_newer">Format tej kopii zapasowej jest zbyt nowy dla tej wersji Booming Music.</string>
-    <string name="backup_warning_app_ver_newer">Ta kopia zapasowa pochodzi z nowszej wersji Booming Music. Jej przywrócenie może powodować błędy lub nie przywrócić wszystkich danych.</string>
+    <string name="backup_warning_ver_newer">Format tej kopii zapasowej jest zbyt nowy dla tej wersji BoomingFlow.</string>
+    <string name="backup_warning_app_ver_newer">Ta kopia zapasowa pochodzi z nowszej wersji BoomingFlow. Jej przywrócenie może powodować błędy lub nie przywrócić wszystkich danych.</string>
     <string name="restoring_data">Przywracanie danych…</string>
     <string name="home_artists_title">Rekomendowani wykonawcy</string>
     <string name="action_play_x">Odtwórz %s</string>

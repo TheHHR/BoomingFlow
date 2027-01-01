@@ -32,7 +32,7 @@ import com.mardous.booming.online.ui.SpotifySignInScreen
 import com.mardous.booming.online.ui.YouTubeManualCookieBottomSheet
 import com.mardous.booming.online.ui.YoutubeSignInScreen
 import com.mardous.booming.online.viewmodel.StreamingAuthViewModel
-import com.mardous.booming.ui.theme.BoomingMusicTheme
+import com.mardous.booming.ui.theme.BoomingFlowTheme
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 import java.io.Serializable
 
@@ -63,7 +63,7 @@ class StreamingLoginDialogFragment : DialogFragment() {
                 ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
             )
             setContent {
-                BoomingMusicTheme {
+                BoomingFlowTheme {
                     StreamingLoginContent(
                         service = service,
                         mode = mode,

@@ -316,7 +316,7 @@ private fun WelcomeAppContent(
                 modifier = Modifier.fillMaxSize()
             ) {
                 Icon(
-                    painter = painterResource(R.drawable.ic_booming_music_24dp),
+                    painter = painterResource(R.drawable.ic_boomingflow_24dp),
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(54.dp)

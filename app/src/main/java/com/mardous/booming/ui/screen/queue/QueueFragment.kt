@@ -38,7 +38,7 @@ import com.mardous.booming.extensions.toChooser
 import com.mardous.booming.ui.dialogs.playlists.AddToPlaylistDialog
 import com.mardous.booming.ui.dialogs.songs.DeleteSongsDialog
 import com.mardous.booming.ui.screen.player.PlayerViewModel
-import com.mardous.booming.ui.theme.BoomingMusicTheme
+import com.mardous.booming.ui.theme.BoomingFlowTheme
 import org.koin.androidx.viewmodel.ext.android.activityViewModel
 
 class QueueFragment : BottomSheetDialogFragment() {
@@ -62,7 +62,7 @@ class QueueFragment : BottomSheetDialogFragment() {
                 ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
             )
             setContent {
-                BoomingMusicTheme {
+                BoomingFlowTheme {
                     QueueScreen(
                         onAddToPlaylistClick = { songs ->
                             AddToPlaylistDialog.create(songs)

@@ -1,22 +1,13 @@
-Booming Music is a modern and powerful local music player for Android, designed for a smooth, customizable, and visually appealing experience. Built with Material You design and powered by Media3, it combines simplicity with advanced playback features.
+BoomingFlow is a music player for Android. It plays the files on your phone first, offline and at once, and finds the rest through your Spotify.
 
-Enjoy your favorite songs with word-by-word synced lyrics, translated lyric support (TTML/LRC), and a beautiful Now Playing interface featuring enhanced visuals, smooth transitions, and deep customization options.
-
-Fine-tune your listening with a built-in equalizer, ReplayGain, Audio Offload, and gapless playback for seamless transitions. Organize your music your way with smart playlists, customizable sorting, and a hierarchical folder view.
-
-Main features:
-
-* Automatic lyric download and in-app lyric editor
-* Word-by-word and translated lyrics (TTML, LRC)
-* Media3-based playback engine with audio offload support
-* ReplayGain for consistent volume across tracks
-* Native ALAC decoding
-* ListenBrainz scrobbling
-* Adaptive mini player and gesture controls
-* Custom covers and descriptions for playlists
-* Tag editor with instant library updates
-* Smart auto playlists (Recently Played, Most Played, History)
-* Sleep timer, widgets, and Android Auto support
-* Material You theming with dark and black modes
-* Multi-language support
-* Lightweight, open-source, and ad-free
+* Search, artist and album pages that show your own music immediately
+* Your Spotify home page, playlists and Liked Songs, streamed from YouTube Music
+* Downloads with tags and covers
+* Synced lyrics, some of them word by word, with an editor
+* Several named queues, endless music, sleep timer
+* Equalizer with AutoEq profiles, ReplayGain, gapless playback
+* Tag editor, folders, custom playlist covers
+* Widgets, lock screen player, Android Auto
+* ListenBrainz and Last.fm scrobbling
+* Light, dark and black themes that take the colours of the cover
+* Open source and free of ads

@@ -39,6 +39,7 @@ fun String.encodeMd5(): String {
 object CryptoUtil {
 
     private const val ANDROID_KEY_STORE = "AndroidKeyStore"
+    // Never rename it: what is encrypted on the phones could not be read any more.
     private const val KEY_ALIAS = "BoomingMusicCryptoKey"
     private const val ALGORITHM = KeyProperties.KEY_ALGORITHM_AES
     private const val BLOCK_MODE = KeyProperties.BLOCK_MODE_GCM

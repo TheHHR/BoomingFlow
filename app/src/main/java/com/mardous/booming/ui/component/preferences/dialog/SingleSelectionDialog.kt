@@ -22,7 +22,7 @@ import androidx.preference.ListPreference
 import androidx.preference.PreferenceDialogFragmentCompat
 import com.mardous.booming.extensions.withArgs
 import com.mardous.booming.ui.component.compose.DialogListItemWithRadio
-import com.mardous.booming.ui.theme.BoomingMusicTheme
+import com.mardous.booming.ui.theme.BoomingFlowTheme
 
 open class SingleSelectionDialog : PreferenceDialogFragmentCompat() {
 
@@ -78,7 +78,7 @@ open class SingleSelectionDialog : PreferenceDialogFragmentCompat() {
                 ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
             )
             setContent {
-                BoomingMusicTheme {
+                BoomingFlowTheme {
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         modifier = Modifier.wrapContentHeight()

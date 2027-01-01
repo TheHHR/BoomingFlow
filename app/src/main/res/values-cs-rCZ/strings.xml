@@ -108,7 +108,7 @@
     <string name="permission_bluetooth_title">Blízká zařízení</string>
     <string name="permission_bluetooth_description">Aplikace potřebuje oprávnění zařízení v blízkosti pro kontrolu bluetooth zařízení</string>
     <string name="permission_read_images_title">Číst obrázky (volitelné)</string>
-    <string name="permission_read_images_summary">Toto oprávnění je vyžadováno pro Booming Music pro nalezení souborů s obaly alba ve vašich hudebních složkách. Pokud neplánujete používat tuto funkci, můžete se rozhodnout, že ji neudělíte.</string>
+    <string name="permission_read_images_summary">Toto oprávnění je vyžadováno pro BoomingFlow pro nalezení souborů s obaly alba ve vašich hudebních složkách. Pokud neplánujete používat tuto funkci, můžete se rozhodnout, že ji neudělíte.</string>
     <string name="permission_read_images_denied">Musíte udělit oprávnění ke čtení obrázků ze zařízení.</string>
     <string name="permissions_denied">Oprávnění odepřena</string>
     <string name="permissions_needed">Potřebná oprávnění</string>
@@ -358,7 +358,7 @@
     <string name="profiles_exported_successfully">Profiles exported successfully.</string>
     <string name="import_profiles">Import profiles</string>
     <string name="select_profiles_to_import">Select profiles to import:</string>
-    <string name="select_a_file_containing_booming_eq_profiles">Select a file containing Booming Music EQ Profiles.</string>
+    <string name="select_a_file_containing_booming_eq_profiles">Select a file containing BoomingFlow EQ Profiles.</string>
     <string name="imported_x_profiles">Imported %d profiles.</string>
     <string name="no_profile_imported">No profile imported.</string>
     <string name="import_autoeq_profile">Import AutoEq profile</string>
@@ -450,16 +450,16 @@
     <!-- About page -->
     <string name="licenses">Licence</string>
     <string name="translators_title">Překladatelé</string>
-    <string name="translators_summary">Díky těm, kteří zpřístupňují Booming Music v mnoha jazycích.</string>
+    <string name="translators_summary">Díky těm, kteří zpřístupňují BoomingFlow v mnoha jazycích.</string>
     <string name="support_development">Podpořte vývoj</string>
     <string name="share_app">Sdílet tuto aplikaci</string>
     <string name="share_app_summary">Můžete pomoci této aplikaci růst, pokud ji sdílíte s přáteli.</string>
     <string name="send_invitation_message">Odeslat pozvánku</string>
-    <string name="invitation_message_content">Ahoj. Podívejte se na Booming Musice! Nejlepší aplikace pro poslech místní hudby na Android. Můžete si ji stáhnout zde: %s</string>
+    <string name="invitation_message_content">Ahoj. Podívejte se na BoomingFlowe! Nejlepší aplikace pro poslech místní hudby na Android. Můžete si ji stáhnout zde: %s</string>
     <!-- Bug report -->
     <!-- SAF -->
     <string name="saf_access_required_title">Vyžadován přístup k úložišti</string>
-    <string name="saf_access_required_message">Booming Music vyžaduje oprávnění pro přístup k těmto souborům. Prosím vyberte kořenovou složku, kde jsou vaše hudební soubory uloženy.</string>
+    <string name="saf_access_required_message">BoomingFlow vyžaduje oprávnění pro přístup k těmto souborům. Prosím vyberte kořenovou složku, kde jsou vaše hudební soubory uloženy.</string>
     <string name="saf_show_files_button">Zobrazit soubory</string>
     <string name="saf_error_uri">Nelze získat SAF URI</string>
     <string name="saf_delete_failed">Odstranění souboru se nezdařilo: %s</string>
@@ -621,7 +621,7 @@
     <string name="online_album_covers_title">Stáhnout chybějící obaly alba</string>
     <string name="online_album_covers_summary">Stažené obrázky nejsou vloženy do zvukových souborů; jsou viditelné pouze v aplikaci. To závisí na zásadách stahování metadat.</string>
     <string name="delete_downloaded_lyrics_title">Odstranit stažené texty</string>
-    <string name="delete_downloaded_lyrics_summary">Pouze texty stažené z Booming Music. Nemá vliv na texty vložené do ID3v2 značek nebo LRC souborů.</string>
+    <string name="delete_downloaded_lyrics_summary">Pouze texty stažené z BoomingFlow. Nemá vliv na texty vložené do ID3v2 značek nebo LRC souborů.</string>
     <string name="lyrics_cleared">Texty vymazány.</string>
     <!-- Library preferences -->
     <string name="ignore_articles_when_sorting_title">Ignorovat články při třídění</string>

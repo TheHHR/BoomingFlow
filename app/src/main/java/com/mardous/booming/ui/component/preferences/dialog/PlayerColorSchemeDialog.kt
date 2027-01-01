@@ -41,7 +41,7 @@ import androidx.fragment.app.DialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.mardous.booming.core.model.player.PlayerColorSchemeMode
 import com.mardous.booming.ui.component.compose.DialogListItemWithRadio
-import com.mardous.booming.ui.theme.BoomingMusicTheme
+import com.mardous.booming.ui.theme.BoomingFlowTheme
 import com.mardous.booming.extensions.create
 import com.mardous.booming.extensions.resources.applyPlayerAccent
 import com.mardous.booming.util.Preferences
@@ -71,7 +71,7 @@ class PlayerColorSchemeDialog : DialogFragment() {
                         ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
                     )
                     setContent {
-                        BoomingMusicTheme {
+                        BoomingFlowTheme {
                             var selectedMode by remember {
                                 mutableStateOf(Preferences.nowPlayingColorSchemeMode)
                             }

@@ -290,7 +290,7 @@
         <!-- Android Auto -->
         <meta-data
             android:name="androidx.car.app.TintableAttributionIcon"
-            android:resource="@drawable/ic_booming_music_24dp" />
+            android:resource="@drawable/ic_boomingflow_24dp" />
         <meta-data
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc"/>

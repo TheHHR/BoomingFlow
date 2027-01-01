@@ -1,59 +1,72 @@
 <div align="center">
 
-<img src="metadata/en-US/images/icon.png" width="160" height="160" alt="BoomingFlow icon">
+<img src="metadata/en-US/images/icon.png" width="128" height="128" alt="">
 
 # BoomingFlow
 
-### Your files and your Spotify, in one player.
+**Your files and your Spotify, in one Android player.**
 
-**[thehhr.github.io/BoomingFlow](https://thehhr.github.io/BoomingFlow/)**
+[Website](https://thehhr.github.io/BoomingFlow/) · [Download](https://github.com/TheHHR/BoomingFlow/releases/latest) · [All releases](https://github.com/TheHHR/BoomingFlow/releases)
 
-[![Latest Release](https://img.shields.io/github/v/release/TheHHR/BoomingFlow?style=for-the-badge&label=Release&logo=github)](https://github.com/TheHHR/BoomingFlow/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/TheHHR/BoomingFlow/total?style=for-the-badge&logo=github&label=Downloads)](https://github.com/TheHHR/BoomingFlow/releases)
-[![License: GPL v3](https://img.shields.io/github/license/TheHHR/BoomingFlow?style=for-the-badge&color=orange&label=License&logo=gnu)](LICENSE.txt)
+[![Release](https://img.shields.io/github/v/release/TheHHR/BoomingFlow?label=release)](https://github.com/TheHHR/BoomingFlow/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/TheHHR/BoomingFlow/total?label=downloads)](https://github.com/TheHHR/BoomingFlow/releases)
+[![License](https://img.shields.io/github/license/TheHHR/BoomingFlow?label=license)](LICENSE.txt)
+
+<img src="docs/img/screens/player-salt-lines.webp" width="24%" alt="The player, in the colours of a blue cover"> <img src="docs/img/screens/player-paper-suns.webp" width="24%" alt="The player, in the colours of a yellow cover"> <img src="docs/img/screens/artist.webp" width="24%" alt="An artist page with songs and albums from the phone"> <img src="docs/img/screens/lyrics.webp" width="24%" alt="Fullscreen synced lyrics">
 
 </div>
 
-**BoomingFlow** is a local-first music player for Android with a **Spotify discovery front end** and a **YouTube Music streaming back end**. Browse your own library and your Spotify account side by side, stream anything you don't have, and download what you want to keep — all in one app.
+BoomingFlow plays the music on your phone first, offline and at once. What you don't have, it finds through your Spotify and streams from YouTube Music. Without any account it is a complete offline player.
 
-## Features
+## What it does
 
-**Local library**
-- Albums, artists, genres, folders and playlists, with tabs you can hide and reorder
-- Search that shows what is on the phone at once, with or without a connection
-- One page per artist and album, with what you have and what is on Spotify
-- Tag editor, moving songs between folders, blacklists/whitelists, smart sorting
-- Several named queues, each of which goes on where you left it
-- Gapless playback, ReplayGain, equalizer, sleep timer, Android widgets
+**Your music**
+- Search shows your own songs, albums and artists while you type, with or without a connection.
+- Each artist and album has one page, with what you have and what is on Spotify.
+- Browse by album, artist, genre, folder or playlist. Hide the tabs you don't use.
+- Edit tags, covers and lyrics, and move songs between folders.
 
-**Spotify integration (Discover)**
-- Your personalized Spotify home feed, public playlists and Liked Songs
-- Spotify search (songs, artists, albums and public playlists) with endless scrolling
-- Every remote track is matched on YouTube Music and streamed through Media3
-- Playlists are cached, so downloaded ones keep working offline
+**Spotify and streaming**
+- Your Spotify home page, playlists and Liked Songs are in the app.
+- A song plays from your phone if it is there, and is streamed otherwise (Opus, AAC or data saver).
+- Download songs or whole playlists, with tags and covers.
+- Songs you streamed to the end stay available offline for a while.
 
-**Streaming & downloads**
-- Stream quality setting: Opus (~160 kbps), AAC (~256 kbps) or data saver
-- Download entire playlists or Liked Songs (M4A/AAC or Opus), with a track picker and a download manager
-- Downloaded tracks are tagged (title, artist, album, genre, year, track number) with embedded album art and land in your library automatically
-- Playback prefers the copy on your phone, and streams played to the end work offline as well
-- Like a remote song and it downloads itself into Favorites
+**Listening**
+- Synced lyrics, some word by word, with a built-in editor.
+- Several named queues that go on where you left them, and endless music.
+- Equalizer with AutoEq profiles, ReplayGain, gapless playback and a sleep timer.
+- Widgets, a lock screen player, Android Auto, and scrobbling to ListenBrainz and Last.fm.
 
-**Lyrics**
-- Synced lyrics from Spotify's catalog, with LRCLib / BetterLyrics / Lyrically fallbacks
-- Editable, saveable, embedded — plain or synced
-
-**Look & feel**
-- An expressive player that takes the colours of the cover, light, dark and black themes, widgets and a lock screen player
+**Looks**
+- The player takes the colours of the cover. Light, dark and black themes.
 
 ## Install
 
-1. Grab the latest APK from [Releases](https://github.com/TheHHR/BoomingFlow/releases/latest) (`arm64-v8a`).
-2. Install it (Android 8.0+). It runs alongside the original Booming Music if you have it.
-3. Open **Settings → Streaming** to connect your Spotify account (web login or `sp_dc` cookie) and optionally YouTube.
+You need Android 8.0 or newer on a 64-bit ARM phone (`arm64-v8a`).
 
-Streaming and Spotify features need a Spotify account and internet; everything local works fully offline.
+1. Download the APK from the [latest release](https://github.com/TheHHR/BoomingFlow/releases/latest) and open it.
+2. Allow your browser to install apps when Android asks.
+3. For streaming, sign in to Spotify, and to YouTube if you like, in **Settings → Streaming**.
 
-BoomingFlow is not made or approved by Spotify or YouTube.
+The app tells you about new versions and installs them.
 
-It is built on [Booming Music](https://github.com/mardous/BoomingMusic) by Christians Martínez Alvarado, and free software under the [GNU GPL 3.0](LICENSE.txt).
+## Good to know
+
+- Songs are matched with YouTube Music automatically. Sometimes that is another version of the song.
+- BoomingFlow is not made or approved by Spotify or YouTube, and uses them in ways they don't officially support. A change on their side can break streaming for a while. Your own files always play.
+- There is no BoomingFlow server. Your sign-ins stay on your phone.
+
+## Build it yourself
+
+With JDK 21 and the Android SDK:
+
+```sh
+./gradlew assembleGithubDebug
+```
+
+[BOOMINGFLOW.md](BOOMINGFLOW.md) explains how the app works inside, and [PERMISSIONS.md](PERMISSIONS.md) what each permission is for.
+
+## License and credit
+
+BoomingFlow is free software under the [GNU GPL 3.0](LICENSE.txt). It is based on [Booming Music](https://github.com/mardous/BoomingMusic) by Christians Martínez Alvarado.

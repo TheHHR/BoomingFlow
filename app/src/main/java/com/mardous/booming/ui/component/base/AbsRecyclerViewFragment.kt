@@ -39,7 +39,7 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.mardous.booming.R
 import com.mardous.booming.core.model.MediaEvent
 import com.mardous.booming.databinding.FragmentMainRecyclerBinding
-import com.mardous.booming.extensions.createBoomingMusicBalloon
+import com.mardous.booming.extensions.createBoomingFlowBalloon
 import com.mardous.booming.extensions.collectPlayerAccent
 import com.mardous.booming.extensions.dp
 import com.mardous.booming.extensions.launchAndRepeatWithViewLifecycle
@@ -138,7 +138,7 @@ abstract class AbsRecyclerViewFragment<A : RecyclerView.Adapter<*>, LM : Recycle
         _binding?.shuffleButton?.doOnLayout {
             viewLifecycleOwner.lifecycleScope.launch {
                 delay(1000)
-                val balloon = createBoomingMusicBalloon("shuffle_button_tip") {
+                val balloon = createBoomingFlowBalloon("shuffle_button_tip") {
                     setDismissWhenClicked(true)
                     setText(getString(R.string.shuffle_button_tip))
                 }

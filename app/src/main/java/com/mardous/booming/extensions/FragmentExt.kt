@@ -45,7 +45,7 @@ import com.google.android.material.transition.MaterialSharedAxis
 import com.mardous.booming.R
 import com.mardous.booming.core.PlayerAccentState
 import com.mardous.booming.extensions.resources.applyPlayerAccent
-import com.mardous.booming.extensions.resources.createBoomingMusicBalloon
+import com.mardous.booming.extensions.resources.createBoomingFlowBalloon
 import com.mardous.booming.util.Preferences
 import com.skydoves.balloon.Balloon
 import kotlinx.coroutines.CoroutineScope
@@ -92,10 +92,10 @@ inline fun <R> Fragment.requestView(crossinline consumer: (View) -> R) =
 inline fun <T : Fragment> T.withArgs(argsBuilder: Bundle.() -> Unit): T =
     this.apply { arguments = Bundle().apply(argsBuilder) }
 
-inline fun Fragment.createBoomingMusicBalloon(
+inline fun Fragment.createBoomingFlowBalloon(
     tooltipId: String,
     crossinline block: Balloon.Builder.() -> Unit
-) = requestContext { it.createBoomingMusicBalloon(tooltipId, viewLifecycleOwner, block = block) }
+) = requestContext { it.createBoomingFlowBalloon(tooltipId, viewLifecycleOwner, block = block) }
 
 fun Fragment.plurals(resId: Int, quantity: Int) = requireContext().plurals(resId, quantity)
 

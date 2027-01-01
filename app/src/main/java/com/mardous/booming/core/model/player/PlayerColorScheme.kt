@@ -160,7 +160,7 @@ data class PlayerColorScheme(
          * surfaces and text, but tint primary + secondary container from
          * the song's accent — the same derivation the app scheme uses
          * (TonalSpot family when colorful, Neutral when not). Mirrors
-         * `BoomingMusicTheme`'s follow-player-color branch.
+         * `BoomingFlowTheme`'s follow-player-color branch.
          */
         private fun appThemeFollowColorScheme(
             context: Context,

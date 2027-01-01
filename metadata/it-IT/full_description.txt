@@ -1,4 +1,4 @@
-Booming Music è un lettore musicale locale moderno e potente per Android, progettato per offrire un'esperienza fluida, personalizzabile e visivamente accattivante. Sviluppato con il design Material You e basato su Media3, unisce semplicità e funzioni di riproduzione avanzate.
+BoomingFlow è un lettore musicale locale moderno e potente per Android, progettato per offrire un'esperienza fluida, personalizzabile e visivamente accattivante. Sviluppato con il design Material You e basato su Media3, unisce semplicità e funzioni di riproduzione avanzate.
 
 Ascolta i tuoi brani preferiti con testi sincronizzati parola per parola, supporto per testi tradotti (TTML/LRC) e uno splendida schermata "In riproduzione" caratterizzata da elementi visivi potenziati, transizioni fluide e opzioni di personalizzazione profonda.
 

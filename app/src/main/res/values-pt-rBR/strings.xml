@@ -108,7 +108,7 @@
     <string name="permission_bluetooth_title">Dispositivos próximos</string>
     <string name="permission_bluetooth_description">O aplicativo precisa da permissão de dispositivos próximos para localizar dispositivos via Bluetooth</string>
     <string name="permission_read_images_title">Ler imagens (opcional)</string>
-    <string name="permission_read_images_summary">Essa permissão é necessária para que o Booming Music encontre arquivos de capas de álbuns nas suas pastas de música. Se você não pretende usar esse recurso, pode optar por não conceder a permissão.</string>
+    <string name="permission_read_images_summary">Essa permissão é necessária para que o BoomingFlow encontre arquivos de capas de álbuns nas suas pastas de música. Se você não pretende usar esse recurso, pode optar por não conceder a permissão.</string>
     <string name="permission_read_images_denied">Você precisa conceder permissão para ler imagens do dispositivo.</string>
     <string name="permissions_denied">Permissões negadas</string>
     <string name="permissions_needed">Permissões necessárias</string>
@@ -350,7 +350,7 @@
     <string name="profiles_exported_successfully">Perfis exportados com sucesso.</string>
     <string name="import_profiles">Importar perfis</string>
     <string name="select_profiles_to_import">Selecione perfis para importar:</string>
-    <string name="select_a_file_containing_booming_eq_profiles">Selecionar um arquivo contendo Perfis de Equalizador Booming Music.</string>
+    <string name="select_a_file_containing_booming_eq_profiles">Selecionar um arquivo contendo Perfis de Equalizador BoomingFlow.</string>
     <string name="imported_x_profiles">Foram importados %d perfis.</string>
     <string name="no_profile_imported">Nenhum perfil importado.</string>
     <string name="import_autoeq_profile">Importe perfil AutoEq</string>
@@ -410,7 +410,7 @@
     <string name="synced_lyrics">Sincronizada</string>
     <string name="embedded_lyrics">Incorporada</string>
     <string name="downloaded_lyrics">Baixada</string>
-    <string name="cannot_download_lyrics">O Booming Music não encontrou a letra desta música. Você deseja procurar manualmente?</string>
+    <string name="cannot_download_lyrics">O BoomingFlow não encontrou a letra desta música. Você deseja procurar manualmente?</string>
     <string name="search_lyrics">Buscar letras</string>
     <string name="choose_lyrics">Escolha o tipo de letra</string>
     <string name="download_lyrics">Baixar letras</string>
@@ -442,16 +442,16 @@
     <!-- About page -->
     <string name="licenses">Licenças</string>
     <string name="translators_title">Tradutores</string>
-    <string name="translators_summary">Agradecemos a todos que disponibilizam o Booming Music em diversos idiomas.</string>
+    <string name="translators_summary">Agradecemos a todos que disponibilizam o BoomingFlow em diversos idiomas.</string>
     <string name="support_development">Apoie o desenvolvimento</string>
     <string name="share_app">Compartilhar este aplicativo</string>
     <string name="share_app_summary">Você pode ajudar este aplicativo a crescer compartilhando-o com os amigos.</string>
     <string name="send_invitation_message">Enviar mensagem de convite</string>
-    <string name="invitation_message_content">Olá! Confira o Booming Music! O melhor aplicativo para ouvir música local no Android. Você pode baixá-lo aqui: %s</string>
+    <string name="invitation_message_content">Olá! Confira o BoomingFlow! O melhor aplicativo para ouvir música local no Android. Você pode baixá-lo aqui: %s</string>
     <!-- Bug report -->
     <!-- SAF -->
     <string name="saf_access_required_title">Acesso ao armazenamento necessário</string>
-    <string name="saf_access_required_message">O Booming Music requer permissão para acessar esses arquivos. Por favor, selecione a pasta raiz onde seus arquivos de música são armazenados.</string>
+    <string name="saf_access_required_message">O BoomingFlow requer permissão para acessar esses arquivos. Por favor, selecione a pasta raiz onde seus arquivos de música são armazenados.</string>
     <string name="saf_show_files_button">Mostrar arquivos</string>
     <string name="saf_error_uri">Falha ao obter o URI do SAF</string>
     <string name="saf_delete_failed">Falha ao excluir arquivo: %s</string>
@@ -470,7 +470,7 @@
     <string name="advanced_summary">Idioma do aplicativo e outras configurações para usuários avançados.</string>
     <string name="update_title">Atualização</string>
     <string name="about_title">Sobre</string>
-    <string name="about_summary">Booming Music %s, toque para obter mais informações.</string>
+    <string name="about_summary">BoomingFlow %s, toque para obter mais informações.</string>
     <!-- Preference headers -->
     <string name="library_header">Biblioteca</string>
     <string name="album_cover_header">Capa</string>
@@ -613,7 +613,7 @@
     <string name="online_album_covers_title">Baixar capas de álbuns ausentes</string>
     <string name="online_album_covers_summary">As imagens baixadas não são incorporadas nos arquivos de áudio; ficam disponíveis apenas no aplicativo.</string>
     <string name="delete_downloaded_lyrics_title">Excluir letras baixadas</string>
-    <string name="delete_downloaded_lyrics_summary">Somente letras baixadas pelo Booming Music. Não afeta letras incorporadas em tags ID3v2 ou arquivos LRC.</string>
+    <string name="delete_downloaded_lyrics_summary">Somente letras baixadas pelo BoomingFlow. Não afeta letras incorporadas em tags ID3v2 ou arquivos LRC.</string>
     <string name="lyrics_cleared">Letra excluída.</string>
     <!-- Library preferences -->
     <string name="ignore_articles_when_sorting_title">Ignorar artigos ao ordenar</string>
@@ -785,7 +785,7 @@
     <string name="ttml_file_lyrics">TTML</string>
     <string name="lrc_file_lyrics">LRC</string>
     <string name="undo_changes">Desfazer alterações</string>
-    <string name="cannot_edit_lyrics_file">Não é possível editar o conteúdo do arquivo diretamente no Booming Music.</string>
+    <string name="cannot_edit_lyrics_file">Não é possível editar o conteúdo do arquivo diretamente no BoomingFlow.</string>
     <string name="preferred_lyrics_file_format_title">Formato de arquivo preferido</string>
     <string name="preferred_lyrics_file_format_summary">Se uma música tiver arquivos de letras em formatos diferentes, esta opção permite que você escolha qual terá prioridade.</string>
     <string name="lyrics_by_x">Letra de %s</string>

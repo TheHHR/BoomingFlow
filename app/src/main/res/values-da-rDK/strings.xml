@@ -108,7 +108,7 @@
     <string name="permission_bluetooth_title">Enheder I Nærheden</string>
     <string name="permission_bluetooth_description">Appen har brug for tilladelse i nærheden af enheder for at tjekke for bluetooth-enheder</string>
     <string name="permission_read_images_title">Læs billeder (valgfrit)</string>
-    <string name="permission_read_images_summary">Denne tilladelse kræves for Booming Music til at finde album cover filer i dine musikmapper. Hvis du ikke planlægger at bruge denne funktion, kan du vælge ikke at give den.</string>
+    <string name="permission_read_images_summary">Denne tilladelse kræves for BoomingFlow til at finde album cover filer i dine musikmapper. Hvis du ikke planlægger at bruge denne funktion, kan du vælge ikke at give den.</string>
     <string name="permission_read_images_denied">Du skal give tilladelse til at læse billeder fra enheden.</string>
     <string name="permissions_denied">Tilladelser nægtet</string>
     <string name="permissions_needed">Tilladelser nødvendig</string>
@@ -342,7 +342,7 @@
     <string name="profiles_exported_successfully">Profiles exported successfully.</string>
     <string name="import_profiles">Import profiles</string>
     <string name="select_profiles_to_import">Select profiles to import:</string>
-    <string name="select_a_file_containing_booming_eq_profiles">Select a file containing Booming Music EQ Profiles.</string>
+    <string name="select_a_file_containing_booming_eq_profiles">Select a file containing BoomingFlow EQ Profiles.</string>
     <string name="imported_x_profiles">Imported %d profiles.</string>
     <string name="no_profile_imported">No profile imported.</string>
     <string name="import_autoeq_profile">Import AutoEq profile</string>
@@ -439,11 +439,11 @@
     <string name="share_app">Del denne app</string>
     <string name="share_app_summary">Du kan hjælpe denne app med at vokse, hvis du deler den med venner.</string>
     <string name="send_invitation_message">Send invitationsbesked</string>
-    <string name="invitation_message_content">Hi. Tjek Booming Music! Den bedste app til at lytte til lokal musik på Android. Du kan downloade den herfra: %s</string>
+    <string name="invitation_message_content">Hi. Tjek BoomingFlow! Den bedste app til at lytte til lokal musik på Android. Du kan downloade den herfra: %s</string>
     <!-- Bug report -->
     <!-- SAF -->
     <string name="saf_access_required_title">Lagerplads Påkrævet</string>
-    <string name="saf_access_required_message">Booming Music kræver tilladelse til at få adgang til disse filer. Vælg rodmappen, hvor dine musikfiler er gemt.</string>
+    <string name="saf_access_required_message">BoomingFlow kræver tilladelse til at få adgang til disse filer. Vælg rodmappen, hvor dine musikfiler er gemt.</string>
     <string name="saf_show_files_button">Vis filer</string>
     <string name="saf_error_uri">Kan ikke hente SAF URI</string>
     <string name="saf_delete_failed">Sletning af fil mislykkedes: %s</string>
@@ -462,7 +462,7 @@
     <string name="advanced_summary">In-app sprog og andre indstillinger for avancerede brugere.</string>
     <string name="update_title">Opdater</string>
     <string name="about_title">Om</string>
-    <string name="about_summary">Booming Music %s, touch for more info.</string>
+    <string name="about_summary">BoomingFlow %s, touch for more info.</string>
     <!-- Preference headers -->
     <string name="library_header">Bibliotek</string>
     <string name="album_cover_header">Omslag</string>
@@ -605,7 +605,7 @@
     <string name="online_album_covers_title">Download manglende albumomslag</string>
     <string name="online_album_covers_summary">Downloadede billeder er ikke indlejret i lydfiler; de er kun synlige i appen. Dette afhænger af din metadata download politik.</string>
     <string name="delete_downloaded_lyrics_title">Slet downloadede sangtekster</string>
-    <string name="delete_downloaded_lyrics_summary">Kun sangtekster hentet af Booming Music. Påvirker ikke sangtekster indlejret i ID3v2 tags eller LRC filer.</string>
+    <string name="delete_downloaded_lyrics_summary">Kun sangtekster hentet af BoomingFlow. Påvirker ikke sangtekster indlejret i ID3v2 tags eller LRC filer.</string>
     <string name="lyrics_cleared">Sangtekster ryddet.</string>
     <!-- Library preferences -->
     <string name="ignore_articles_when_sorting_title">Ignorér artikler ved sortering</string>

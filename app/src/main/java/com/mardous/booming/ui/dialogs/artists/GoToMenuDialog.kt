@@ -28,12 +28,12 @@ import androidx.compose.ui.unit.dp
 import androidx.fragment.app.DialogFragment
 import com.mardous.booming.R
 import com.mardous.booming.ui.component.compose.DialogListItemWithIcon
-import com.mardous.booming.ui.theme.BoomingMusicTheme
+import com.mardous.booming.ui.theme.BoomingFlowTheme
 
 /**
  * One-tap Go To menu: artist rows first, then Album and Genre rows, then
  * Close. Flat icon rows (musician, album, genre, close icons) instead of
- * radio dots, inside [BoomingMusicTheme] so rows and icons follow
+ * radio dots, inside [BoomingFlowTheme] so rows and icons follow
  * follow-player-color like the rest of the app. Row taps navigate
  * directly (dialog dismisses first) instead of going through the
  * system list callback that occasionally dropped taps.
@@ -54,7 +54,7 @@ class GoToMenuDialog(
     ): View = ComposeView(requireContext()).apply {
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         setContent {
-            BoomingMusicTheme {
+            BoomingFlowTheme {
                 GoToMenuContent(
                     artistNames = artistNames,
                     showAlbumRow = showAlbumRow,

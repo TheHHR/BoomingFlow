@@ -559,7 +559,7 @@ fun Slider.setTrackingTouchListener(
     })
 }
 
-inline fun Context.createBoomingMusicBalloon(
+inline fun Context.createBoomingFlowBalloon(
     tooltipId: String,
     lifecycleOwner: LifecycleOwner,
     crossinline block: Balloon.Builder.() -> Unit

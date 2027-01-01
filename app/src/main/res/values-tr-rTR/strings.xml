@@ -108,7 +108,7 @@
     <string name="permission_bluetooth_title">Yakındaki Cihazlar</string>
     <string name="permission_bluetooth_description">Uygulamanın bluetooth cihazlarını kontrol etmek için yakındaki cihazlar iznine ihtiyacı var</string>
     <string name="permission_read_images_title">Görselleri okuma (isteğe bağlı)</string>
-    <string name="permission_read_images_summary">Booming Music\'in müzik klasörlerinizdeki albüm kapağı dosyalarını bulabilmesi için bu izin gereklidir. Bu özelliği kullanmayı planlamıyorsanız, izin vermemeyi seçebilirsiniz.</string>
+    <string name="permission_read_images_summary">BoomingFlow\'in müzik klasörlerinizdeki albüm kapağı dosyalarını bulabilmesi için bu izin gereklidir. Bu özelliği kullanmayı planlamıyorsanız, izin vermemeyi seçebilirsiniz.</string>
     <string name="permission_read_images_denied">Cihazdan görselleri okuma izni vermelisiniz.</string>
     <string name="permissions_denied">İzinler reddedildi</string>
     <string name="permissions_needed">İzinler gerekli</string>
@@ -342,7 +342,7 @@
     <string name="profiles_exported_successfully">Profiller başarıyla dışa aktarıldı.</string>
     <string name="import_profiles">Profilleri içe aktar</string>
     <string name="select_profiles_to_import">İçe aktarılacak profilleri seçin:</string>
-    <string name="select_a_file_containing_booming_eq_profiles">Booming Music EQ Profillerini içeren bir dosya seçin.</string>
+    <string name="select_a_file_containing_booming_eq_profiles">BoomingFlow EQ Profillerini içeren bir dosya seçin.</string>
     <string name="imported_x_profiles">İçe aktarılan %d profili.</string>
     <string name="no_profile_imported">Profil içe aktarılmadı.</string>
     <string name="import_autoeq_profile">İçe aktarılan AutoEq profili</string>
@@ -402,7 +402,7 @@
     <string name="synced_lyrics">Senkronize</string>
     <string name="embedded_lyrics">Gömülü</string>
     <string name="downloaded_lyrics">İndirilmiş</string>
-    <string name="cannot_download_lyrics">Booming Music bu şarkının sözlerini bulamadı. Manuel olarak aramak ister misiniz?</string>
+    <string name="cannot_download_lyrics">BoomingFlow bu şarkının sözlerini bulamadı. Manuel olarak aramak ister misiniz?</string>
     <string name="search_lyrics">Şarkı sözlerini ara</string>
     <string name="choose_lyrics">Şarkı sözü türünü seçin</string>
     <string name="download_lyrics">Şarkı sözlerini indir</string>
@@ -434,16 +434,16 @@
     <!-- About page -->
     <string name="licenses">Lisanslar</string>
     <string name="translators_title">Çevirmenler</string>
-    <string name="translators_summary">Booming Music\'i birçok dilde kullanılabilir hale getirenlere teşekkürler.</string>
+    <string name="translators_summary">BoomingFlow\'i birçok dilde kullanılabilir hale getirenlere teşekkürler.</string>
     <string name="support_development">Geliştirmeyi destekle</string>
     <string name="share_app">Bu uygulamayı paylaş</string>
     <string name="share_app_summary">Arkadaşlarınızla paylaşarak bu uygulamanın büyümesine yardımcı olabilirsiniz.</string>
     <string name="send_invitation_message">Davet mesajı gönder</string>
-    <string name="invitation_message_content">Merhaba. Booming Music\'e bir göz at! Android\'de yerel müzik dinlemek için en iyi uygulama. Buradan indirebilirsin: %s</string>
+    <string name="invitation_message_content">Merhaba. BoomingFlow\'e bir göz at! Android\'de yerel müzik dinlemek için en iyi uygulama. Buradan indirebilirsin: %s</string>
     <!-- Bug report -->
     <!-- SAF -->
     <string name="saf_access_required_title">Depolama Erişimi Gerekli</string>
-    <string name="saf_access_required_message">Booming Music\'in bu dosyalara erişmek için izne ihtiyacı var. Lütfen müzik dosyalarınızın depolandığı kök klasörü seçin.</string>
+    <string name="saf_access_required_message">BoomingFlow\'in bu dosyalara erişmek için izne ihtiyacı var. Lütfen müzik dosyalarınızın depolandığı kök klasörü seçin.</string>
     <string name="saf_show_files_button">Dosyaları göster</string>
     <string name="saf_error_uri">SAF URI\'si alınamıyor</string>
     <string name="saf_delete_failed">Dosya silme başarısız: %s</string>
@@ -462,7 +462,7 @@
     <string name="advanced_summary">Uygulama içi dil ve ileri düzey kullanıcılar için diğer ayarlar.</string>
     <string name="update_title">Güncelleme</string>
     <string name="about_title">Hakkında</string>
-    <string name="about_summary">Booming Music %s, daha fazla bilgi için dokunun.</string>
+    <string name="about_summary">BoomingFlow %s, daha fazla bilgi için dokunun.</string>
     <!-- Preference headers -->
     <string name="library_header">Kütüphane</string>
     <string name="album_cover_header">Kapak</string>
@@ -605,7 +605,7 @@
     <string name="online_album_covers_title">Eksik albüm kapaklarını indir</string>
     <string name="online_album_covers_summary">İndirilen görseller ses dosyalarına gömülmez; yalnızca uygulama içinde görünürler. Bu, üstveri indirme politikanıza bağlıdır.</string>
     <string name="delete_downloaded_lyrics_title">İndirilen şarkı sözlerini sil</string>
-    <string name="delete_downloaded_lyrics_summary">Yalnızca Booming Music tarafından indirilen şarkı sözleri. ID3v2 etiketlerine veya LRC dosyalarına gömülü şarkı sözlerini etkilemez.</string>
+    <string name="delete_downloaded_lyrics_summary">Yalnızca BoomingFlow tarafından indirilen şarkı sözleri. ID3v2 etiketlerine veya LRC dosyalarına gömülü şarkı sözlerini etkilemez.</string>
     <string name="lyrics_cleared">Şarkı sözleri temizlendi.</string>
     <!-- Library preferences -->
     <string name="ignore_articles_when_sorting_title">Sıralarken makaleleri yoksay</string>

@@ -108,7 +108,7 @@
     <string name="permission_bluetooth_title">Nærliggende enheter</string>
     <string name="permission_bluetooth_description">Appen trenger nærliggende enheter tillatelse til å sjekke etter bluetooth-enheter</string>
     <string name="permission_read_images_title">Read images (optional)</string>
-    <string name="permission_read_images_summary">This permission is required for Booming Music to find album art files in your music folders. If you don\'t plan to use this feature, you can choose not to grant it.</string>
+    <string name="permission_read_images_summary">This permission is required for BoomingFlow to find album art files in your music folders. If you don\'t plan to use this feature, you can choose not to grant it.</string>
     <string name="permission_read_images_denied">You must grant permission to read images from the device.</string>
     <string name="permissions_denied">Tillatelser avvist</string>
     <string name="permissions_needed">Tillatelser nødvendig</string>
@@ -342,7 +342,7 @@
     <string name="profiles_exported_successfully">Profiles exported successfully.</string>
     <string name="import_profiles">Import profiles</string>
     <string name="select_profiles_to_import">Select profiles to import:</string>
-    <string name="select_a_file_containing_booming_eq_profiles">Select a file containing Booming Music EQ Profiles.</string>
+    <string name="select_a_file_containing_booming_eq_profiles">Select a file containing BoomingFlow EQ Profiles.</string>
     <string name="imported_x_profiles">Imported %d profiles.</string>
     <string name="no_profile_imported">No profile imported.</string>
     <string name="import_autoeq_profile">Import AutoEq profile</string>
@@ -402,7 +402,7 @@
     <string name="synced_lyrics">Synkronisert</string>
     <string name="embedded_lyrics">Embedded</string>
     <string name="downloaded_lyrics">Nedlastet</string>
-    <string name="cannot_download_lyrics">Booming Music kunne ikke finne sangteksten for denne sangen. Vil du søke manuelt?</string>
+    <string name="cannot_download_lyrics">BoomingFlow kunne ikke finne sangteksten for denne sangen. Vil du søke manuelt?</string>
     <string name="search_lyrics">Søk etter tekster</string>
     <string name="choose_lyrics">Velg type tekst</string>
     <string name="download_lyrics">Last ned tekster</string>
@@ -434,16 +434,16 @@
     <!-- About page -->
     <string name="licenses">Lisenser</string>
     <string name="translators_title">Translators</string>
-    <string name="translators_summary">Thanks to those who make Booming Music available in many languages.</string>
+    <string name="translators_summary">Thanks to those who make BoomingFlow available in many languages.</string>
     <string name="support_development">Støtt utviklingen</string>
     <string name="share_app">Del denne appen</string>
     <string name="share_app_summary">Du kan hjelpe denne appen med å vokse hvis du deler den med venner.</string>
     <string name="send_invitation_message">Send invitasjons melding</string>
-    <string name="invitation_message_content">Hi. Sjekk ut Booming Music! Den beste appen for å høre lokal musikk på Android. Du kan laste den ned her: %s</string>
+    <string name="invitation_message_content">Hi. Sjekk ut BoomingFlow! Den beste appen for å høre lokal musikk på Android. Du kan laste den ned her: %s</string>
     <!-- Bug report -->
     <!-- SAF -->
     <string name="saf_access_required_title">Lagringstilgang kreves</string>
-    <string name="saf_access_required_message">Booming Music requires permission to access these files. Please select the root folder where your music files are stored.</string>
+    <string name="saf_access_required_message">BoomingFlow requires permission to access these files. Please select the root folder where your music files are stored.</string>
     <string name="saf_show_files_button">Vis filer</string>
     <string name="saf_error_uri">Kan ikke motta AF-URI</string>
     <string name="saf_delete_failed">Vellykket sletting av filer: %s</string>
@@ -462,7 +462,7 @@
     <string name="advanced_summary">I app-språk og andre innstillinger for avanserte brukere.</string>
     <string name="update_title">Oppdater</string>
     <string name="about_title">Om</string>
-    <string name="about_summary">Booming Music %s, trykk for mer info.</string>
+    <string name="about_summary">BoomingFlow %s, trykk for mer info.</string>
     <!-- Preference headers -->
     <string name="library_header">Bibliotek</string>
     <string name="album_cover_header">Omslag</string>
@@ -605,7 +605,7 @@
     <string name="online_album_covers_title">Download missing album covers</string>
     <string name="online_album_covers_summary">Downloaded images aren’t embedded into audio files; they’re only visible within the app. This depends on your metadata download policy.</string>
     <string name="delete_downloaded_lyrics_title">Slett nedlastede tekster</string>
-    <string name="delete_downloaded_lyrics_summary">Bare tekster lastet ned av Booming Music. Påvirker ikke tekster innebygd i ID3v2 tagger eller LRC-filer.</string>
+    <string name="delete_downloaded_lyrics_summary">Bare tekster lastet ned av BoomingFlow. Påvirker ikke tekster innebygd i ID3v2 tagger eller LRC-filer.</string>
     <string name="lyrics_cleared">Teksten er tømt.</string>
     <!-- Library preferences -->
     <string name="ignore_articles_when_sorting_title">Ignore articles when sorting</string>

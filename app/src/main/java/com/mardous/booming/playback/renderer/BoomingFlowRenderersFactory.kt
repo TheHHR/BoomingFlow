@@ -27,7 +27,7 @@ import com.mardous.booming.playback.processor.BalanceAudioProcessor
 import com.mardous.booming.playback.processor.ReplayGainAudioProcessor
 
 @OptIn(UnstableApi::class)
-class BoomingMusicRenderersFactory(
+class BoomingFlowRenderersFactory(
     context: Context,
     private val balanceProcessor: BalanceAudioProcessor,
     private val replayGainProcessor: ReplayGainAudioProcessor

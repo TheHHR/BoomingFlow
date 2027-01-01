@@ -27,7 +27,7 @@ import com.mardous.booming.extensions.create
 import com.mardous.booming.extensions.resources.applyPlayerAccent
 import com.mardous.booming.core.model.action.SongClickBehavior
 import com.mardous.booming.ui.component.compose.DialogListItemWithRadio
-import com.mardous.booming.ui.theme.BoomingMusicTheme
+import com.mardous.booming.ui.theme.BoomingFlowTheme
 import com.mardous.booming.util.Preferences
 
 class SongClickActionPreferenceDialog : DialogFragment() {
@@ -44,7 +44,7 @@ class SongClickActionPreferenceDialog : DialogFragment() {
                         ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
                     )
                     setContent {
-                        BoomingMusicTheme {
+                        BoomingFlowTheme {
                             var selectedAction by remember {
                                 mutableStateOf(Preferences.songClickAction)
                             }

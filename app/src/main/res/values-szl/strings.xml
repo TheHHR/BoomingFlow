@@ -14,7 +14,7 @@
     <string name="support_development">Wesprzij rozwōj</string>
     <string name="appearance_title">Wyglōnd</string>
     <string name="about_title">Ô aplikacyji</string>
-    <string name="about_summary">Booming Music %s, tyknij, coby mieć wiyncyj info.</string>
+    <string name="about_summary">BoomingFlow %s, tyknij, coby mieć wiyncyj info.</string>
     <string name="library_categories_title">Reskyruj kartami</string>
     <string name="lyrics_blur_effect_title">Efekt rozmyciŏ</string>
     <string name="light_theme_name">Widny</string>
@@ -120,11 +120,11 @@
     <string name="app_shortcut_top_tracks_short">Najczynścij grane</string>
     <string name="share_app">Udostympnij ta aplikacyjo</string>
     <string name="resume_on_connect_title">Puść dalij po połōnczyniu</string>
-    <string name="initial_configuration_subtitle">Nim zaczniesz, dopasuj Booming Music do swojich upodobań.</string>
+    <string name="initial_configuration_subtitle">Nim zaczniesz, dopasuj BoomingFlow do swojich upodobań.</string>
     <string name="backup_restore_title">Kopije zapasowe</string>
     <string name="initial_configuration_note">Wszystke te sztalowania możesz zmjynić niyskorzyj.</string>
     <string name="restore_from_backup">Prziwrōć z kopije zapasowej</string>
-    <string name="app_widget_tap_to_play">Tyknij, coby ôdewrzić Booming Music</string>
+    <string name="app_widget_tap_to_play">Tyknij, coby ôdewrzić BoomingFlow</string>
     <string name="web_search">Wysznupej w necu</string>
     <string name="action_add_to_playing_queue">Przidaj do raji</string>
     <string name="added_title_to_playing_queue">Przidano 1 śpiywka do raji.</string>

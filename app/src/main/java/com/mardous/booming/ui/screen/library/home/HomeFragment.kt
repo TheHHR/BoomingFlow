@@ -47,7 +47,7 @@ import com.mardous.booming.extensions.requestView
 import com.mardous.booming.extensions.topLevelTransition
 import com.mardous.booming.ui.IScrollHelper
 import com.mardous.booming.ui.component.base.AbsMainActivityFragment
-import com.mardous.booming.ui.theme.BoomingMusicTheme
+import com.mardous.booming.ui.theme.BoomingFlowTheme
 import com.mardous.booming.util.Preferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -65,7 +65,7 @@ class HomeFragment : AbsMainActivityFragment(), IScrollHelper {
         return ComposeView(requireContext()).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
-                BoomingMusicTheme {
+                BoomingFlowTheme {
                     HomeScreen(
                         onActionClick = { type ->
                             findNavController().navigate(R.id.nav_detail_list, detailArgs(type))

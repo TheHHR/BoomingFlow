@@ -101,7 +101,7 @@ private val darkScheme = darkColorScheme(
 )
 
 @Composable
-fun BoomingMusicTheme(
+fun BoomingFlowTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     blackTheme: Boolean = Preferences.blackTheme,
     customFont: Boolean = Preferences.isCustomFont,

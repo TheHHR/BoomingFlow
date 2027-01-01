@@ -80,7 +80,7 @@ fun CollapsibleAppBarScaffold(
             ),
         topBar = {
             if (multiSelectState?.hasSelectedItems == true) {
-                BoomingMusicTopAppBar(
+                BoomingFlowTopAppBar(
                     title = { TopAppBarTitle(multiSelectState.selectionTitle) },
                     actions = actions,
                     navigationButton = {
@@ -92,7 +92,7 @@ fun CollapsibleAppBarScaffold(
                     headerMode = headerMode
                 )
             } else {
-                BoomingMusicTopAppBar(
+                BoomingFlowTopAppBar(
                     title = { TopAppBarTitle(title.orEmpty()) },
                     actions = actions,
                     navigationButton = {
@@ -116,7 +116,7 @@ fun CollapsibleAppBarScaffold(
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun BoomingMusicTopAppBar(
+fun BoomingFlowTopAppBar(
     title: @Composable () -> Unit,
     actions: @Composable RowScope.() -> Unit,
     modifier: Modifier = Modifier,

@@ -108,7 +108,7 @@
     <string name="permission_bluetooth_title">מכשירים בקרבת מקום</string>
     <string name="permission_bluetooth_description">האפליקציה זקוקה להרשאה מכשירים בקרבת מקום כדי לבדוק אם יש מכשירי בלוטות\'</string>
     <string name="permission_read_images_title">קריאת תמונות (אופציונלי)</string>
-    <string name="permission_read_images_summary">הרשאה זו נדרשת כדי ש־Booming Music תוכל למצוא קובצי עטיפות אלבומים בתיקיות המוזיקה שלך. אם אינך מתכנן להשתמש בפונקציה זו, אפשר לבחור לא לאשר אותה.</string>
+    <string name="permission_read_images_summary">הרשאה זו נדרשת כדי ש־BoomingFlow תוכל למצוא קובצי עטיפות אלבומים בתיקיות המוזיקה שלך. אם אינך מתכנן להשתמש בפונקציה זו, אפשר לבחור לא לאשר אותה.</string>
     <string name="permission_read_images_denied">עליך להעניק הרשאה לקריאת תמונות מהמכשיר.</string>
     <string name="permissions_denied">הרשאות נדחו</string>
     <string name="permissions_needed">הרשאות נדרשות</string>
@@ -350,7 +350,7 @@
     <string name="profiles_exported_successfully">הפרופילים יוצאו בהצלחה.</string>
     <string name="import_profiles">ייבוא פרופילים</string>
     <string name="select_profiles_to_import">נא לבחור פרופילים לייבוא:</string>
-    <string name="select_a_file_containing_booming_eq_profiles">Select a file containing Booming Music EQ Profiles.</string>
+    <string name="select_a_file_containing_booming_eq_profiles">Select a file containing BoomingFlow EQ Profiles.</string>
     <string name="imported_x_profiles">יובאו %d פרופילים.</string>
     <string name="no_profile_imported">לא יובאו פרופילים.</string>
     <string name="import_autoeq_profile">ייבוא פרופיל AutoEq</string>
@@ -410,7 +410,7 @@
     <string name="synced_lyrics">מסונכרן</string>
     <string name="embedded_lyrics">מוטבע</string>
     <string name="downloaded_lyrics">הורד</string>
-    <string name="cannot_download_lyrics">Booming Music לא מצאה את מילות השיר הזה. לחפש ידנית?</string>
+    <string name="cannot_download_lyrics">BoomingFlow לא מצאה את מילות השיר הזה. לחפש ידנית?</string>
     <string name="search_lyrics">חפש מילות שיר</string>
     <string name="choose_lyrics">בחר את סוג מילות השיר</string>
     <string name="download_lyrics">הורד מילים</string>
@@ -442,16 +442,16 @@
     <!-- About page -->
     <string name="licenses">רשיונות</string>
     <string name="translators_title">מתרגמים</string>
-    <string name="translators_summary">תודה לאלו שעוזרים להפוך את Booming Music לזמין בשפות רבות.</string>
+    <string name="translators_summary">תודה לאלו שעוזרים להפוך את BoomingFlow לזמין בשפות רבות.</string>
     <string name="support_development">תמיכה בפיתוח</string>
     <string name="share_app">שיתוף יישומון זה</string>
     <string name="share_app_summary">תוכל לעזור לאפליקציה הזו לצמוח על ידי שיתוף לחברים.</string>
     <string name="send_invitation_message">שלח הודעת הזמנה</string>
-    <string name="invitation_message_content">אהלן. למה לא לבדוק את Booming Music! זה היישום הכי טוב להאזנה למוזיקה מקומית במכשירי אנדרואיד. אפשר להוריד אותו מכאן: %s</string>
+    <string name="invitation_message_content">אהלן. למה לא לבדוק את BoomingFlow! זה היישום הכי טוב להאזנה למוזיקה מקומית במכשירי אנדרואיד. אפשר להוריד אותו מכאן: %s</string>
     <!-- Bug report -->
     <!-- SAF -->
     <string name="saf_access_required_title">נדרש גישה לאחסון</string>
-    <string name="saf_access_required_message">האפליקציה Booming Music דורשת הרשאה לגישה לקבצים אלו. אנא בחר את התיקייה הראשית שבה מאוחסנים קבצי המוזיקה שלך.</string>
+    <string name="saf_access_required_message">האפליקציה BoomingFlow דורשת הרשאה לגישה לקבצים אלו. אנא בחר את התיקייה הראשית שבה מאוחסנים קבצי המוזיקה שלך.</string>
     <string name="saf_show_files_button">הצג קבצים</string>
     <string name="saf_error_uri">לא ניתן לקבל את מזהה ה-SAF</string>
     <string name="saf_delete_failed">מחיקת הקובץ נכשל: %s</string>
@@ -470,7 +470,7 @@
     <string name="advanced_summary">הגדרות שפה ואחרות באפליקציה למשתמשים מתקדמים.</string>
     <string name="update_title">עדכן</string>
     <string name="about_title">אודות</string>
-    <string name="about_summary">Booming Music %s, גע לקבלת מידע נוסף.</string>
+    <string name="about_summary">BoomingFlow %s, גע לקבלת מידע נוסף.</string>
     <!-- Preference headers -->
     <string name="library_header">ספרייה</string>
     <string name="album_cover_header">עטיפה</string>
@@ -613,7 +613,7 @@
     <string name="online_album_covers_title">הורד עטיפות אלבומים חסרות</string>
     <string name="online_album_covers_summary">התמונות שהורדו אינן משובצות בקובצי השמע; הן מוצגות רק בתוך האפליקציה. הפעולה תלויה במדיניות הורדת המטא־דאטה שלך.</string>
     <string name="delete_downloaded_lyrics_title">מחק מילים שהורדו</string>
-    <string name="delete_downloaded_lyrics_summary">רק מילות שיר שהורדו על ידי Booming Music. אינו משפיע על מילות שיר המשובצות בתגי ID3v2 או בקבצי LRC.</string>
+    <string name="delete_downloaded_lyrics_summary">רק מילות שיר שהורדו על ידי BoomingFlow. אינו משפיע על מילות שיר המשובצות בתגי ID3v2 או בקבצי LRC.</string>
     <string name="lyrics_cleared">מילות השיר נוקו.</string>
     <!-- Library preferences -->
     <string name="ignore_articles_when_sorting_title">התעלם ממילות יידוע בעת מיון</string>

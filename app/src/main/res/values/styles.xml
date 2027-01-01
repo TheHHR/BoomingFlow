@@ -10,7 +10,7 @@
     <style name="Theme.Booming.FollowSystem" parent="Base.Theme.Booming.Adaptive"/>
 
     <style name="Theme.Booming.SplashScreen" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenAnimatedIcon">@drawable/boomingmusic_logo_splash</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/boomingflow_logo_splash</item>
     </style>
 
     <style name="Theme.Booming.AudioPreview" parent="Theme.Booming.FollowSystem">

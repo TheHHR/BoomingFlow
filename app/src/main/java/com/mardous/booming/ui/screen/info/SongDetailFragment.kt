@@ -84,7 +84,7 @@ import com.mardous.booming.ui.component.compose.SmallHeader
 import com.mardous.booming.ui.component.compose.TitledCard
 import com.mardous.booming.ui.screen.lyrics.LyricsEditorFragmentArgs
 import com.mardous.booming.ui.screen.tageditor.SongTagEditorActivity
-import com.mardous.booming.ui.theme.BoomingMusicTheme
+import com.mardous.booming.ui.theme.BoomingFlowTheme
 import org.koin.compose.viewmodel.koinViewModel
 
 data class SongInfoUiState(
@@ -122,7 +122,7 @@ class SongDetailFragment : BottomSheetDialogFragment() {
                 ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
             )
             setContent {
-                BoomingMusicTheme {
+                BoomingFlowTheme {
                     SongInfoScreen(
                         song = song,
                         onLyricsEditorClick = {

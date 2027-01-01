@@ -5,7 +5,7 @@
          of the song is not painted. -->
 
     <style name="Theme.Booming.SplashScreen" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenAnimatedIcon">@drawable/boomingmusic_logo_splash</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/boomingflow_logo_splash</item>
         <item name="windowSplashScreenBackground">@color/splash_background_color</item>
     </style>
 

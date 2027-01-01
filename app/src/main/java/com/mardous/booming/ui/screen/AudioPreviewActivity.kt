@@ -79,7 +79,7 @@ import com.mardous.booming.ui.component.compose.MediaImage
 import com.mardous.booming.ui.component.compose.player.NowPlayingSlider
 import com.mardous.booming.ui.screen.library.LibraryViewModel
 import com.mardous.booming.ui.screen.player.PlayerViewModel
-import com.mardous.booming.ui.theme.BoomingMusicTheme
+import com.mardous.booming.ui.theme.BoomingFlowTheme
 import org.koin.androidx.viewmodel.ext.android.viewModel
 import android.graphics.Color as AndroidColor
 
@@ -103,7 +103,7 @@ class AudioPreviewActivity : ComponentActivity(), MediaController.Listener {
         )
         super.onCreate(savedInstanceState)
         setContent {
-            BoomingMusicTheme {
+            BoomingFlowTheme {
                 PlayerContent(
                     onDismiss = { dismiss() },
                     onOpenFullPlayer = { startActivity(Intent(this, MainActivity::class.java)) },

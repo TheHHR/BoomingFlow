@@ -108,7 +108,7 @@
     <string name="permission_bluetooth_title">الأجهزة القريبة</string>
     <string name="permission_bluetooth_description">يحتاج التطبيق إلى إذن الأجهزة القريبة للتحقق من أجهزة البلوتوث</string>
     <string name="permission_read_images_title">قراءة الصور (اختياري)</string>
-    <string name="permission_read_images_summary">هذا الإذن مطلوب كي يتمكن Booming Music من العثور على ملفات صور أغلفة الألبومات في مجلدات موسيقاك. إذا كنت لا تنوي استخدام هذه الميزة، يمكنك اختيار عدم منحه.</string>
+    <string name="permission_read_images_summary">هذا الإذن مطلوب كي يتمكن BoomingFlow من العثور على ملفات صور أغلفة الألبومات في مجلدات موسيقاك. إذا كنت لا تنوي استخدام هذه الميزة، يمكنك اختيار عدم منحه.</string>
     <string name="permission_read_images_denied">يجب منح إذن قراءة الصور من الجهاز.</string>
     <string name="permissions_denied">تم رفض الأذونات</string>
     <string name="permissions_needed">الأذونات المطلوبة</string>
@@ -374,7 +374,7 @@
     <string name="profiles_exported_successfully">تم تصدير ملفات التعريف بنجاح.</string>
     <string name="import_profiles">استيراد ملفات التعريف</string>
     <string name="select_profiles_to_import">اختر ملفات التعريف المراد استيرادها:</string>
-    <string name="select_a_file_containing_booming_eq_profiles">اختر ملفًا يحتوي على ملفات تعريف معادل Booming Music.</string>
+    <string name="select_a_file_containing_booming_eq_profiles">اختر ملفًا يحتوي على ملفات تعريف معادل BoomingFlow.</string>
     <string name="imported_x_profiles">تم استيراد %d ملف تعريف.</string>
     <string name="no_profile_imported">لم يُستورد أي ملف تعريف.</string>
     <string name="import_autoeq_profile">استيراد ملف تعريف المعادلة التلقائية</string>
@@ -434,7 +434,7 @@
     <string name="synced_lyrics">متزامنة</string>
     <string name="embedded_lyrics">مضمَّنة</string>
     <string name="downloaded_lyrics">منزَّلة</string>
-    <string name="cannot_download_lyrics">تعذّر على Booming Music العثور على كلمات هذه الأغنية. هل تريد البحث يدويًا؟</string>
+    <string name="cannot_download_lyrics">تعذّر على BoomingFlow العثور على كلمات هذه الأغنية. هل تريد البحث يدويًا؟</string>
     <string name="search_lyrics">البحث عن الكلمات</string>
     <string name="choose_lyrics">اختر نوع الكلمات</string>
     <string name="download_lyrics">تنزيل الكلمات</string>
@@ -466,16 +466,16 @@
     <!-- About page -->
     <string name="licenses">التراخيص</string>
     <string name="translators_title">المترجمون</string>
-    <string name="translators_summary">شكرًا لكل من ساهم في إتاحة Booming Music بلغات عديدة.</string>
+    <string name="translators_summary">شكرًا لكل من ساهم في إتاحة BoomingFlow بلغات عديدة.</string>
     <string name="support_development">دعم التطوير</string>
     <string name="share_app">مشاركة هذا التطبيق</string>
     <string name="share_app_summary">يمكنك مساعدة هذا التطبيق على الانتشار بمشاركته مع أصدقائك.</string>
     <string name="send_invitation_message">إرسال رسالة دعوة</string>
-    <string name="invitation_message_content">مرحبًا. جرّب Booming Music! أفضل تطبيق للاستماع إلى الموسيقى المحلية على أندرويد. يمكنك تنزيله من هنا: %s</string>
+    <string name="invitation_message_content">مرحبًا. جرّب BoomingFlow! أفضل تطبيق للاستماع إلى الموسيقى المحلية على أندرويد. يمكنك تنزيله من هنا: %s</string>
     <!-- Bug report -->
     <!-- SAF -->
     <string name="saf_access_required_title">الوصول إلى التخزين مطلوب</string>
-    <string name="saf_access_required_message">يحتاج Booming Music إلى إذن الوصول إلى هذه الملفات. يُرجى تحديد المجلد الجذر حيث تُخزَّن ملفات موسيقاك.</string>
+    <string name="saf_access_required_message">يحتاج BoomingFlow إلى إذن الوصول إلى هذه الملفات. يُرجى تحديد المجلد الجذر حيث تُخزَّن ملفات موسيقاك.</string>
     <string name="saf_show_files_button">إظهار الملفات</string>
     <string name="saf_error_uri">تعذّر الحصول على عنوان SAF</string>
     <string name="saf_delete_failed">فشل حذف الملف: %s</string>
@@ -494,7 +494,7 @@
     <string name="advanced_summary">لغة التطبيق وإعدادات أخرى للمستخدمين المتقدمين.</string>
     <string name="update_title">التحديث</string>
     <string name="about_title">حول</string>
-    <string name="about_summary">Booming Music %s، اضغط لمزيد من المعلومات.</string>
+    <string name="about_summary">BoomingFlow %s، اضغط لمزيد من المعلومات.</string>
     <!-- Preference headers -->
     <string name="library_header">المكتبة</string>
     <string name="album_cover_header">الغلاف</string>
@@ -637,7 +637,7 @@
     <string name="online_album_covers_title">تنزيل أغلفة الألبومات المفقودة</string>
     <string name="online_album_covers_summary">الصور المُنزَّلة غير مضمَّنة في الملفات الصوتية؛ تكون مرئية داخل التطبيق فقط.</string>
     <string name="delete_downloaded_lyrics_title">حذف الكلمات المنزَّلة</string>
-    <string name="delete_downloaded_lyrics_summary">الكلمات التي نزّلها Booming Music فقط. لا يؤثر هذا على الكلمات المضمَّنة في وسوم ID3v2 أو ملفات LRC.</string>
+    <string name="delete_downloaded_lyrics_summary">الكلمات التي نزّلها BoomingFlow فقط. لا يؤثر هذا على الكلمات المضمَّنة في وسوم ID3v2 أو ملفات LRC.</string>
     <string name="lyrics_cleared">تم مسح الكلمات.</string>
     <!-- Library preferences -->
     <string name="ignore_articles_when_sorting_title">تجاهل أدوات التعريف عند الترتيب</string>
@@ -785,7 +785,7 @@
     <string name="ttml_file_lyrics">TTML</string>
     <string name="lrc_file_lyrics">LRC</string>
     <string name="undo_changes">تراجع عن التغييرات</string>
-    <string name="cannot_edit_lyrics_file">لا يمكنك تعديل محتوى الملف مباشرة من Booming Music.</string>
+    <string name="cannot_edit_lyrics_file">لا يمكنك تعديل محتوى الملف مباشرة من BoomingFlow.</string>
     <string name="lyrics_by_x">كلمات: %s</string>
     <string name="sign_in_to_x_title">تسجيل الدخول إلى %s</string>
     <string name="connected_account_label">الحساب المتصل:</string>

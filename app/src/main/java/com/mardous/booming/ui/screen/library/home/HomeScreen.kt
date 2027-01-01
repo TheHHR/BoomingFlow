@@ -59,7 +59,7 @@ import com.mardous.booming.data.model.ContentType
 import com.mardous.booming.data.model.Song
 import com.mardous.booming.data.model.Suggestion
 import com.mardous.booming.extensions.observeKeyAsState
-import com.mardous.booming.ui.component.compose.BoomingMusicTopAppBar
+import com.mardous.booming.ui.component.compose.BoomingFlowTopAppBar
 import com.mardous.booming.ui.component.compose.EmptyView
 import com.mardous.booming.ui.component.compose.menu.MenuDefaults
 import com.mardous.booming.ui.component.compose.menu.MenuItem
@@ -117,7 +117,7 @@ fun HomeScreen(
 
     Scaffold(
         topBar = {
-            BoomingMusicTopAppBar(
+            BoomingFlowTopAppBar(
                 title = {
                     Text(
                         text = buildAnnotatedString {

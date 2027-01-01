@@ -108,7 +108,7 @@
     <string name="permission_bluetooth_title">Устройства поблизости (необязательно)</string>
     <string name="permission_bluetooth_description">Приложению требуется разрешение на доступ к устройствам поблизости для проверки Bluetooth-устройств</string>
     <string name="permission_read_images_title">Чтение изображений (необязательно)</string>
-    <string name="permission_read_images_summary">Это разрешение необходимо Booming Music для поиска обложек альбомов в ваших музыкальных папках. Если вы не планируете использовать эту функцию, вы можете не предоставлять его.</string>
+    <string name="permission_read_images_summary">Это разрешение необходимо BoomingFlow для поиска обложек альбомов в ваших музыкальных папках. Если вы не планируете использовать эту функцию, вы можете не предоставлять его.</string>
     <string name="permission_read_images_denied">Вы должны предоставить разрешение на чтение изображений с устройства.</string>
     <string name="permissions_denied">Разрешения отклонены</string>
     <string name="permissions_needed">Требуются разрешения</string>
@@ -357,7 +357,7 @@
     <string name="profiles_exported_successfully">Профили успешно экспортированы.</string>
     <string name="import_profiles">Импортировать профили</string>
     <string name="select_profiles_to_import">Выберите профили для импорта:</string>
-    <string name="select_a_file_containing_booming_eq_profiles">Выберите файл с профилями эквалайзера Booming Music.</string>
+    <string name="select_a_file_containing_booming_eq_profiles">Выберите файл с профилями эквалайзера BoomingFlow.</string>
     <string name="imported_x_profiles">Импортировано профилей: %d.</string>
     <string name="no_profile_imported">Ни один профиль не импортирован.</string>
     <string name="import_autoeq_profile">Импортировать профиль AutoEq</string>
@@ -417,7 +417,7 @@
     <string name="synced_lyrics">Синхронизированные</string>
     <string name="embedded_lyrics">Встроенные</string>
     <string name="downloaded_lyrics">Загруженные</string>
-    <string name="cannot_download_lyrics">Booming Music не смог найти текст песни. Хотите поискать вручную?</string>
+    <string name="cannot_download_lyrics">BoomingFlow не смог найти текст песни. Хотите поискать вручную?</string>
     <string name="search_lyrics">Поиск текстов песен</string>
     <string name="choose_lyrics">Выберите тип текста песни</string>
     <string name="download_lyrics">Загрузить текст песни</string>
@@ -449,16 +449,16 @@
     <!-- About page -->
     <string name="licenses">Лицензии</string>
     <string name="translators_title">Переводчики</string>
-    <string name="translators_summary">Спасибо всем, кто помогает переводить Booming Music на разные языки.</string>
+    <string name="translators_summary">Спасибо всем, кто помогает переводить BoomingFlow на разные языки.</string>
     <string name="support_development">Поддержка разработки</string>
     <string name="share_app">Поделиться приложением</string>
     <string name="share_app_summary">Вы можете помочь этому приложению расти, поделившись им с друзьями.</string>
     <string name="send_invitation_message">Отправить приглашение</string>
-    <string name="invitation_message_content">Привет. Попробуй Booming Music! Лучшее приложение для прослушивания локальной музыки на Android. Ты можешь скачать его здесь: %s</string>
+    <string name="invitation_message_content">Привет. Попробуй BoomingFlow! Лучшее приложение для прослушивания локальной музыки на Android. Ты можешь скачать его здесь: %s</string>
     <!-- Bug report -->
     <!-- SAF -->
     <string name="saf_access_required_title">Требуется доступ к хранилищу</string>
-    <string name="saf_access_required_message">Booming Music требует разрешения на доступ к этим файлам. Пожалуйста, выберите корневую папку, в которой хранятся ваши музыкальные файлы.</string>
+    <string name="saf_access_required_message">BoomingFlow требует разрешения на доступ к этим файлам. Пожалуйста, выберите корневую папку, в которой хранятся ваши музыкальные файлы.</string>
     <string name="saf_show_files_button">Показать файлы</string>
     <string name="saf_error_uri">Не удалось получить URI SAF</string>
     <string name="saf_delete_failed">Ошибка удаления файла: %s</string>
@@ -477,7 +477,7 @@
     <string name="advanced_summary">Язык приложения и другие настройки для опытных пользователей.</string>
     <string name="update_title">Обновление</string>
     <string name="about_title">О программе</string>
-    <string name="about_summary">Booming Music %s, нажмите для получения дополнительной информации.</string>
+    <string name="about_summary">BoomingFlow %s, нажмите для получения дополнительной информации.</string>
     <!-- Preference headers -->
     <string name="library_header">Библиотека</string>
     <string name="album_cover_header">Обложка</string>
@@ -620,7 +620,7 @@
     <string name="online_album_covers_title">Скачивать недостающие обложки</string>
     <string name="online_album_covers_summary">Скачанные изображения не встраиваются в файлы, а видны только в приложении.</string>
     <string name="delete_downloaded_lyrics_title">Удалить загруженные тексты песен</string>
-    <string name="delete_downloaded_lyrics_summary">Только тексты песен, загруженные Booming Music. Не влияет на тексты, встроенные в теги ID3v2 или файлы LRC.</string>
+    <string name="delete_downloaded_lyrics_summary">Только тексты песен, загруженные BoomingFlow. Не влияет на тексты, встроенные в теги ID3v2 или файлы LRC.</string>
     <string name="lyrics_cleared">Текст песни очищен.</string>
     <!-- Library preferences -->
     <string name="ignore_articles_when_sorting_title">Игнорировать артикли при сортировке</string>
@@ -776,7 +776,7 @@
     <string name="ttml_file_lyrics">TTML</string>
     <string name="lrc_file_lyrics">LRC</string>
     <string name="undo_changes">Отменить изменения</string>
-    <string name="cannot_edit_lyrics_file">Вы не можете изменять содержимое файла напрямую из Booming Music.</string>
+    <string name="cannot_edit_lyrics_file">Вы не можете изменять содержимое файла напрямую из BoomingFlow.</string>
     <string name="lyrics_by_x">Текст сделан %s</string>
     <string name="sign_in_to_x_title">Войти в %s</string>
     <string name="connected_account_label">Соединённый аккаунт:</string>
@@ -843,7 +843,7 @@
     <string name="backup_warning_database_ver">Некоторые данные из этой резервной копии, такие как плейлисты и тексты песен, несовместимы и не могут быть восстановлены.</string>
     <string name="app_widget_library">Библиотека</string>
     <string name="app_widget_nothing_playing">Ничего не играет</string>
-    <string name="app_widget_tap_to_play">Нажмите, чтобы открыть Booming Music</string>
+    <string name="app_widget_tap_to_play">Нажмите, чтобы открыть BoomingFlow</string>
     <string name="action_play_x">Воспроизвести %s</string>
     <string name="restore_from_backup">Восстановить из резервной копии</string>
     <string name="home_artists_title">Рекомендуемые исполнители</string>
